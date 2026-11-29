@@ -62,7 +62,9 @@ services:
     container_name: rapidselector-chat
     restart: unless-stopped
     environment:
-      # The gateway is the only connection, with chat's own virtual key.
+      # The gateway is the only connection, with the key key-open-webui. The picker shows
+      # all three vmodels the key allows: hiding vmodel-simple-agent with
+      # OPENAI_API_CONFIGS' model_ids also stops titles using it (docs/provider-facts.md).
       OPENAI_API_BASE_URL: http://gateway:4000/v1
       OPENAI_API_KEY: ${KEY_OPEN_WEBUI:?set KEY_OPEN_WEBUI}
       ENABLE_OLLAMA_API: "False"
@@ -72,10 +74,10 @@ services:
       ENABLE_PERSISTENT_CONFIG: "False"
       # Only the first account (the admin) can be created.
       ENABLE_SIGNUP: "False"
-      # Background calls: titles only, with the role chat-tasks; everything else off.
+      # Background calls: titles only, with vmodel-simple-agent; everything else off.
       ENABLE_TITLE_GENERATION: "True"
-      # A role every home's config/gateway.yaml defines, pointed at its cheapest model.
-      TASK_MODEL_EXTERNAL: chat-tasks
+      # A vmodel every home's config/gateway.yaml defines, pointed at a cheap model.
+      TASK_MODEL_EXTERNAL: vmodel-simple-agent
       ENABLE_TAGS_GENERATION: "False"
       ENABLE_FOLLOW_UP_GENERATION: "False"
       ENABLE_AUTOCOMPLETE_GENERATION: "False"

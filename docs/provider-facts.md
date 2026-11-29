@@ -228,6 +228,13 @@ For the roadmap's search and documents entries; read through a fetch helper, not
 - **Documents:** embedding engines are the built-in SentenceTransformers (skipped by the slim image, 2026-11-06), Ollama, OpenAI and Azure OpenAI. Extraction engines include Tika, Docling, Mistral OCR and External, among others. "Using Entire Document" and "Always Use Full Text" put the whole file into every message, and files below the "Full Text Threshold" go in whole automatically. Changing the embedding model needs a re-index. With native function calling, knowledge is not injected automatically. The RAG page says the token splitter is unavailable on the slim image.
 - Not found on the pages read: a global switch that turns file upload off for everyone, the names of the embedding base URL settings, and the default extraction engine.
 
+### Hiding a model from the picker, v0.13.3, 2026-11-29
+Sources: https://docs.openwebui.com/reference/env-configuration (`OPENAI_API_CONFIGS`, `TASK_MODEL_EXTERNAL`); `backend/open_webui/config.py`, `routers/openai.py`, `routers/tasks.py` and `utils/task.py` at tag `v0.13.3` on GitHub; `tests/chat.bats` in the sandbox.
+- **Docs:** `OPENAI_API_CONFIGS` is "a JSON object keyed by the connection's index in `OPENAI_API_BASE_URLS`", each entry mirroring the admin UI's per-connection settings (`enable`, `prefix_id`, `model_ids`, `tags`, `connection_type`). `TASK_MODEL_EXTERNAL` is "the default model to use for tasks such as title and web search query generation when using OpenAI-compatible endpoints". The docs do not say whether the task model must be in the model list.
+- **Source:** a non-empty `model_ids` replaces the connection's model list: the gateway's `/models` is not asked, and only those ids exist in Open WebUI. The title route picks the task model with `get_task_model_id`, which uses `TASK_MODEL_EXTERNAL` only `if task_model_external in models`, and otherwise keeps the chat's own model, silently.
+- **Sandbox:** with `model_ids` set to the two chat vmodels, the picker showed those two, but a title for a chat on `vmodel-simple-chat` reached the upstream as `openai/gpt-oss-120b` (the chat model), not `meta-llama/llama-3.1-8b-instruct`. So the filter cannot hide the task model while titles keep using it. Without `OPENAI_API_CONFIGS`, the picker shows all three vmodels the key allows, and titles use `vmodel-simple-agent`.
+- Other settings looked at: `DEFAULT_MODEL_METADATA` applies to every model, not one. No environment variable was found that hides one model. Per-model settings (Workspace → Models, 2026-11-08 above) are kept in the database, not in the environment; not tried.
+
 ## OpenRouter catalogue
 
 ### Price changes seen, 2026-11-03 and 2026-11-04
