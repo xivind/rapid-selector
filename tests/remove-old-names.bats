@@ -61,6 +61,19 @@ run_remove() {
   post /key/delete '{"key_aliases":["hand-made"]}'
 }
 
+@test "an old team with more keys than one page makes it refuse and delete nothing" {
+  # With smoke-test, the team holds 101 keys: one more than a page of 100.
+  for i in $(seq 1 100); do
+    post /key/generate "$(jq -nc --arg a "bulk-$i" '{key_alias:$a, team_id:"experiments"}')"
+  done
+  run_remove yes
+  echo "$output"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"more keys than one page"* && "$output" == *"experiments"* ]]
+  [ "$(old_names_left)" = "7" ]
+  post /key/delete "$(seq 1 100 | jq -Rsc '{key_aliases: (split("\n") | map(select(. != "") | "bulk-" + .))}')"
+}
+
 @test "anything but yes deletes nothing" {
   run_remove no
   echo "$output"

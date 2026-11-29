@@ -31,7 +31,7 @@
 2. **`remove-old-names.sh` run twice, or on a gateway where some old names are already gone:** it must succeed and delete nothing new. Test in Task 6.
 3. **`remove-old-names.sh` answered with anything but `yes`:** nothing is deleted. Test in Task 6.
 4. **A key value printed by any script's output** (setup-keys summary, remove-old-names listing): never. Tests in Tasks 2 and 6.
-5. **Open WebUI's title call when the picker filter hides `vmodel-simple-agent`:** the title must still reach the upstream as `meta-llama/llama-3.1-8b-instruct`. Test in Task 5.
+5. **Open WebUI's title call (amended):** the title must reach the upstream as `openai/gpt-oss-120b` (`vmodel-simple-chat`) while the chat is on `vmodel-advanced-chat`. Test in Task 5.
 
 ---
 

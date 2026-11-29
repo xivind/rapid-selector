@@ -79,6 +79,13 @@ Sources: https://openrouter.ai/docs/guides/features/zdr, `GET /api/v1/endpoints/
 - **Zero data retention has an exception:** "no routine storage of prompts or responses after processing, apart from the CSAM exception described on this page". The page also mentions a planned change dated 2026-10-27, not checked further.
 - **Not stated:** whether Gemma on CoreWeave counts as a Google model in the account setting. The account's eligibility count stayed at 121 models after choosing `ZDR only`; each model was not looked up by name.
 
+### Endpoints of the four new vmodel entries, 2026-11-29
+Source: `https://openrouter.ai/api/v1/models/<id>/endpoints` (public, no key). Prices in USD per million tokens, input / output; they match the prices in the spec, checked 2026-11-12 with `check-prices.sh`.
+- `openai/gpt-oss-120b` at `deepinfra/bf16`: $0.037 / $0.17.
+- `deepseek/deepseek-v4.1-flash` at `deepinfra/fp8`: $0.14 / $0.42 (also `deepinfra/fp8/flex` $0.112 / $0.336 and `deepinfra/fp8/priority` $0.21 / $0.63, not used).
+- `qwen/qwen3-coder-30b-a3b-instruct` at `siliconflow/fp8`: $0.07 / $0.28.
+- `meta-llama/llama-3.1-8b-instruct` at `deepinfra/fp8`: $0.02 / $0.04.
+
 ## LiteLLM
 
 ### 2026-11-02 (owner) and 2026-11-03 (checked)
@@ -198,7 +205,7 @@ From `tests/gateway-api.bats` (level 1, against the fake upstream). On 2026-11-0
 ### Deleting keys, teams and users, v1.106.6, 2026-11-29
 Source: the running gateway's `/openapi.json` and calls against the level 1 stack (fake upstream, nothing spent); docs: https://docs.litellm.ai/docs/proxy/virtual_keys.
 - **`POST /key/delete`** takes `{"keys": [...]}` or `{"key_aliases": [...]}` and answers `{"deleted_keys": [...]}`, listing every name sent, including one that does not exist. It deletes every key with an exact alias (`node-red` did not touch `node-red-x`). If none of the names exists it answers 404 "No keys found", so only send names that exist.
-- **`GET /key/list?key_alias=<alias>&return_full_object=true`** matches the alias exactly (no substring) and answers `{"keys": [...], "total_count": ...}`; an alias with no key gives an empty list, not an error.
+- **`GET /key/list?key_alias=<alias>&return_full_object=true`** matches the alias exactly (no substring) and answers `{"keys": [...], "total_count": ...}`; it pages: `size` defaults to 10 and is at most 100 (`page` from 1), and `total_count` counts all matches, not the page (`/openapi.json`, 2026-11-29); an alias with no key gives an empty list, not an error.
 - **`POST /team/delete`** takes `{"team_ids": [...]}` and **`POST /user/delete`** takes `{"user_ids": [...]}`. A missing id gives an error (`Team not found` / `User not found`).
 - **Deleting a team or a user deletes every key in it** (read in the v1.106.6 wheel: `delete_team` deletes the keys with those `team_id`s, `delete_user` those with those `user_id`s), listed or not. `GET /key/list` takes `team_id` and `user_id` filters to see them first.
 - **`GET /team/info?team_id=` and `GET /user/info?user_id=`** answer 404 for an id that does not exist, so they tell "exists" from "gone".

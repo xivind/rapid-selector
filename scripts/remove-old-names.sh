@@ -38,11 +38,15 @@ exists() {
   esac
 }
 
+# /key/list pages its answer: 10 keys by default, 100 at most (v1.106.6, docs/provider-facts.md).
+PAGE_SIZE=100
+
 keys=() teams=() users=()
 for alias in "${OLD_KEY_ALIASES[@]}"; do
   # key_alias on /key/list matches exactly.
-  list="$(api GET "/key/list?return_full_object=true&key_alias=$alias")" || die 1 "cannot list keys from the gateway"
-  [ "$(jq --arg a "$alias" '[.keys[] | select(.key_alias == $a)] | length' <<<"$list")" -gt 0 ] && keys+=("$alias")
+  list="$(api GET "/key/list?return_full_object=true&size=$PAGE_SIZE&key_alias=$alias")" || die 1 "cannot list keys from the gateway"
+  count="$(jq -e --arg a "$alias" '[.keys[] | select(.key_alias == $a)] | length' <<<"$list")" || die 1 "the gateway's key list for $alias has no keys field"
+  [ "$count" -gt 0 ] && keys+=("$alias")
 done
 for team in "${OLD_TEAMS[@]}"; do
   if exists /team/info "team_id=$team"; then teams+=("$team"); fi
@@ -53,9 +57,12 @@ if exists /user/info "user_id=$OLD_USER"; then users+=("$OLD_USER"); fi
 # one holds a key other than the old aliases: it would go without being listed here.
 check_holds_only_old_keys() { # <what> <list query>
   local list stray
-  list="$(api GET "/key/list?return_full_object=true&$2")" || die 1 "cannot list keys from the gateway"
-  stray="$(jq -r --argjson old "$(printf '%s\n' "${OLD_KEY_ALIASES[@]}" | jq -Rsc 'split("\n") | map(select(. != ""))')" \
-    '[.keys[] | select(.key_alias as $a | $old | index($a) | not) | (.key_alias // "(no alias)")] | join(", ")' <<<"$list")"
+  list="$(api GET "/key/list?return_full_object=true&size=$PAGE_SIZE&$2")" || die 1 "cannot list keys from the gateway"
+  # A key on a later page would go unseen, so refuse unless this page holds every key.
+  jq -e '(.total_count // 0) <= (.keys | length)' <<<"$list" >/dev/null \
+    || die 1 "$1 holds more keys than one page of $PAGE_SIZE, so they cannot all be checked. Nothing deleted; move or delete the keys that are not old ones in LiteLLM's admin UI first"
+  stray="$(jq -er --argjson old "$(printf '%s\n' "${OLD_KEY_ALIASES[@]}" | jq -Rsc 'split("\n") | map(select(. != ""))')" \
+    '[.keys[] | select(.key_alias as $a | $old | index($a) | not) | (.key_alias // "(no alias)")] | join(", ")' <<<"$list")" || die 1 "the gateway's key list for $1 has no keys field"
   [ -z "$stray" ] || die 1 "$1 holds a key that is not one of the old ones: $stray. Deleting it would delete that key too. Nothing deleted; move or delete it in LiteLLM's admin UI first"
 }
 for team in "${teams[@]}"; do check_holds_only_old_keys "team $team" "team_id=$team"; done

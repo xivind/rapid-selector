@@ -2,7 +2,7 @@
 
 Run this once, on the day the pull request with the vmodels and the new keys is merged. It moves the running host from the five roles, the four keys and the teams `permanent` and `experiments` to the five vmodels, one key per client, and the teams `team-production` and `team-experiments` (`docs/decisions.md`, 2026-11-29). Claude walks you through it one step at a time: you run a step, report what you see, and only then go on.
 
-**Cost ceiling:** at most about **$0.006** in all, and typically under $0.001: one chat with a title (step 6, at most about $0.005), the smoke test (step 7, below $0.001) and one more smoke test for the alert test (step 10, below $0.001). **Stop rule:** if LiteLLM's Logs page or OpenRouter's activity log shows more spent than a step's stated cost, or a step's output differs from "You should see", stop before the next step.
+**Cost ceiling:** at most about **$0.007** in all, and typically under $0.001: one chat with a title (step 6, at most about $0.005), the smoke test (step 7, below $0.001) and one more smoke test for the alert test (step 10, below $0.001). **Stop rule:** if LiteLLM's Logs page or OpenRouter's activity log shows more spent than a step's stated cost, or a step's output differs from "You should see", stop before the next step.
 
 **Steps 1 to 6 in one sitting,** about an hour. From step 1 until step 3 is done, every `./rapidselector.sh` command stops with a line naming a missing `KEY_…`; from step 4 until step 6, Open WebUI cannot answer. Node-RED stops working at step 4, when its old key is deleted, and stays down until "After the switch" below, when it gets its new key and its flows call the new vmodel names (the role names are gone from step 5). The containers keep running meanwhile. If the hourly `write-metrics.sh` run falls between step 1 and step 5, it keeps the old figures, and a stale-figures alert is possible but harmless.
 
@@ -14,7 +14,7 @@ Commands run on the host, in the clone (`cd ~/code/rapid-selector`), except in s
 
 ## 0. Only if the switch is on or after 1 December
 
-The monthly reset of OpenRouter's key limit and the gateway's budgets is still to be seen (`docs/decisions.md`, "Still to see"). Before 1 December it is seen on the new teams (step 9 and "On 1 December" below). On or after 1 December, see it on the old ones now, before anything changes:
+The monthly reset of OpenRouter's key limit and the gateway's budgets is still to be seen (`docs/decisions.md`, "Still to see"). Before 1 December it is seen on the new teams (step 9 and "On 1 December" below). On or after 1 December at 00:00 UTC (01:00 Norwegian time), see it on the old ones now, before anything changes:
 
 ```bash
 ./rapidselector.sh run-script scripts/status.sh
@@ -319,3 +319,4 @@ Then Claude, in a session in this repository, on a branch with a pull request:
 2. Deletes `scripts/remove-old-names.sh`, `tests/remove-old-names.bats` and the script's row in `scripts/README.md`, and updates any other doc that names the script.
 3. Deletes the spec and the plan: `docs/superpowers/specs/2026-11-29-names-and-keys-design.md` and `docs/superpowers/plans/2026-11-29-names-and-keys.md`.
 4. Updates `docs/roadmap.md`'s "Now": the switch is done.
+5. Keeps this procedure and adds one line at its top, under the title: "Done on <date>; `scripts/remove-old-names.sh` has since been removed." After that it no longer reads as runnable.
