@@ -16,18 +16,18 @@ What each service must do. The principles in `CLAUDE.md` apply to all of them. H
 - Every model is pinned to one upstream host, with fallbacks off and zero data retention on (`CLAUDE.md`, principles 1 and 4).
 - Every model has an explicit price, the pinned host's price, so recorded spend is correct and non-zero. A test confirms the recorded spend for each model.
 - Every model has a default `max_tokens` for calls that do not set one, large enough for reasoning models.
-- Two kinds of public names: **roles** for permanent use (e.g. `summarise`, `classify`, `code`, `chat`), each pointing to one model on one host, and **experiment names** in the form `model@host`.
-- Teams `permanent` and `experiments`, each with its own budget share. The team budgets add up to no more than LiteLLM's global budget, which is no more than the OpenRouter key's monthly limit.
-- Team `permanent`: one key per client (Node-RED, each app), allowed roles only, with a low cap and a rate limit. Team `experiments`: keys for `chat` and for benchmark runs.
+- Two kinds of public names: the five **vmodels** (`vmodel-simple-agent`, `vmodel-advanced-agent`, `vmodel-simple-chat`, `vmodel-advanced-chat`, `vmodel-coding`) for standing use, each pointing to one model on one host and all required in every home, and **experiment names** in the form `model@host`.
+- Teams `team-production` and `team-experiments`, each with its own budget share. The team budgets add up to no more than LiteLLM's global budget, which is no more than the OpenRouter key's monthly limit.
+- Team `team-production`: one key per client (Open WebUI, Node-RED, ThinkRail, each app), allowed vmodels only, with a low cap and, for automated clients, a rate limit. Team `team-experiments`: the system tests' key and keys for benchmark runs. `key-system-scripts` belongs to no team and calls no model.
 - `/metrics` for Prometheus.
 - Does not start without its secrets, and waits for `db` to be healthy.
 - Spend log with a retention period.
 
 ## `chat` (Open WebUI)
 
-- Connected to the gateway with its own virtual key in team `experiments`, and to nothing else.
+- Connected to the gateway with its own virtual key `key-open-webui` in team `team-production`, which may call only the two chat vmodels, and to nothing else.
 - The owner creates the admin account on first start. New sign-ups are then disabled.
-- Background model calls (titles, tags, suggestions, autocomplete) are disabled or pointed at the cheapest role. Check the current settings in the documentation.
+- Background model calls (titles, tags, suggestions, autocomplete) are disabled or pointed at the cheapest model the client's key may call (Open WebUI's titles use `vmodel-simple-chat`). Check the current settings in the documentation.
 
 ## Operator scripts
 
@@ -78,11 +78,11 @@ Bash with `jq`, in `scripts/`, documented in `scripts/README.md` for a person an
 ## Programmatic access
 
 - The gateway's OpenAI-compatible HTTP API is the default. A Docker app uses any OpenAI-compatible client with the gateway's address (`http://<host>:4000`) and its own virtual key. Node-RED uses its HTTP request node. No extra service is needed.
-- Clients call roles, never specific models.
+- Clients call vmodels, never specific models.
 - Every client handles a failed call by skipping that step and logging it: a fixed timeout, at most one retry on a timeout or 5xx, and no retry on budget or limit errors.
 - Every new use case, whatever it is:
-  - gets its own virtual key in team `permanent`, with its own cap, a call limit per run and a maximum input size;
-  - calls an existing role, or a new role added in `config/gateway.yaml`;
+  - gets its own virtual key in team `team-production`, with its own cap, a call limit per run and a maximum input size;
+  - calls an existing vmodel, or a new vmodel added in `config/gateway.yaml`;
   - has its input checked for personal data, according to what it sends (`CLAUDE.md`, principle 4);
   - is recorded in `decisions.md`: what it does, its key and its budget.
 - **MQTT is not decided.** An asynchronous layer is only added if a real use case needs it, for example a job that outlasts HTTP timeouts or a device that can only use MQTT. Try a Node-RED flow first (MQTT in, HTTP request to the gateway, MQTT out), since that needs no code of our own.

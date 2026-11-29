@@ -1,6 +1,6 @@
 # User guide
 
-The tasks done most often, one at a time, for the owner and an agent alike. Run every command from the repository on the host (`cd ~/code/rapid-selector`), unless a section says otherwise. This home's own settings (models, roles, budgets) are in `config/` ([`config/README.md`](../config/README.md)): edit them on the host, or in a clone on another machine and copy them over with `scripts/copy-config.sh to`. Each script and its exit codes are described in [`scripts/README.md`](../scripts/README.md); first setup is in the [README](../README.md). This guide does not tour LiteLLM's admin UI or OpenRouter's dashboard beyond the step needed: [`docs/onboarding.md`](onboarding.md) does.
+The tasks done most often, one at a time, for the owner and an agent alike. Run every command from the repository on the host (`cd ~/code/rapid-selector`), unless a section says otherwise. This home's own settings (models, vmodels, budgets) are in `config/` ([`config/README.md`](../config/README.md)): edit them on the host, or in a clone on another machine and copy them over with `scripts/copy-config.sh to`. Each script and its exit codes are described in [`scripts/README.md`](../scripts/README.md); first setup is in the [README](../README.md). This guide does not tour LiteLLM's admin UI or OpenRouter's dashboard beyond the step needed: [`docs/onboarding.md`](onboarding.md) does.
 
 Exit codes, in short: `0` all well, `1` read the output, `2` a source could not be read, `3` a missing setting or secret, `4` secrets-service, `5` `restart gateway` refused.
 
@@ -31,15 +31,15 @@ Exit codes, in short: `0` all well, `1` read the output, `2` a source could not 
 
 Without `--days`, `reconcile.sh` looks at the last 7 completed UTC days. Today is never included: OpenRouter reports only completed days. Without the management key, `reconcile.sh` does not run (exit 3), and only `check-prices.sh` is left of this check; comparing LiteLLM's usage with OpenRouter's activity page by hand is then the only reconciliation.
 
-**You should see:** from `reconcile.sh`, a table of day, model, the gateway's recorded spend, OpenRouter's charge and the difference, a total per day, and `Nothing flagged.` (exit 0). Names that share a model (such as `chat` and `gpt-oss-120b@deepinfra`) are one line, because LiteLLM's daily table merges them. From `check-prices.sh`, `rules ok: <n> entries` and one `ok` line per entry (exit 0).
+**You should see:** from `reconcile.sh`, a table of day, model, the gateway's recorded spend, OpenRouter's charge and the difference, a total per day, and `Nothing flagged.` (exit 0). Names that share a model (such as `vmodel-simple-chat` and `gpt-oss-120b@deepinfra`) are one line, because LiteLLM's daily table merges them. From `check-prices.sh`, `rules ok: <n> entries` and one `ok` line per entry (exit 0).
 
 **Cost:** nothing.
 
-**If it fails:** a line marked `!` (exit 1) is off by more than $0.05 or 5% of OpenRouter's figure. Small, one-off differences can come from a call that was cut off; a model that is off every day records the wrong price: check it with `check-prices.sh` and fix its price ([below](#point-a-role-at-another-model)). A `FAIL` line from `check-prices.sh` (exit 1) names the entry and what changed, usually a host's new price: update the price in `config/gateway.yaml` the same way. Exit 2 from `check-prices.sh`: OpenRouter's list could not be read; try again later.
+**If it fails:** a line marked `!` (exit 1) is off by more than $0.05 or 5% of OpenRouter's figure. Small, one-off differences can come from a call that was cut off; a model that is off every day records the wrong price: check it with `check-prices.sh` and fix its price ([below](#point-a-vmodel-at-another-model)). A `FAIL` line from `check-prices.sh` (exit 1) names the entry and what changed, usually a host's new price: update the price in `config/gateway.yaml` the same way. Exit 2 from `check-prices.sh`: OpenRouter's list could not be read; try again later.
 
 ## Add a model or an experiment name
 
-**When:** to try a model, or the same model at another host. Experiment names have the form `model@host` and can be called by `chat` and the smoke test, not by Node-RED.
+**When:** to try a model, or the same model at another host. Experiment names have the form `model@host` and can be called by the system tests' key (`key-system-tests`), not by Open WebUI, Node-RED or ThinkRail.
 
 1. In `config/gateway.yaml`, copy an entry with `rapidselector_kind: experiment` and change its name, `model`, both prices, `max_tokens`, and the host tag in both `order` and `only` (e.g. `"deepinfra/fp8"`). The host must be one of the account's allowed providers (`ALLOWED_HOSTS` in `config/home.env`). Set `reasoning: true` for a reasoning model, and give it a larger `max_tokens`.
 2. Check it, and fix every `FAIL` line:
@@ -55,7 +55,7 @@ Without `--days`, `reconcile.sh` looks at the last 7 completed UTC days. Today i
    ./rapidselector.sh restart gateway
    ./rapidselector.sh run-script scripts/setup-keys.sh
    ```
-   `restart gateway` gives the prompt back before the gateway is ready: wait a few seconds, until `./rapidselector.sh ps` shows it `healthy`, or the next command fails with `Failed to connect`. `setup-keys.sh` gives team `experiments` (and so `chat`) the new name.
+   `restart gateway` gives the prompt back before the gateway is ready: wait a few seconds, until `./rapidselector.sh ps` shows it `healthy`, or the next command fails with `Failed to connect`. `setup-keys.sh` gives team `team-experiments` (and so `key-system-tests`) the new name.
 4. One call to it, which costs a little real money (a fraction of a cent for a small model):
    ```bash
    ./rapidselector.sh run-script scripts/smoke-test.sh --name <name>
@@ -67,30 +67,30 @@ Without `--days`, `reconcile.sh` looks at the last 7 completed UTC days. Today i
 
 **If it fails:** `restart gateway` exits 5 with a `FAIL` line naming the entry and the rule: fix it in `config/` where you edit it (and copy it again if that is another machine), then restart. If you edit on another machine, a fix made on the host is overwritten by the next copy. A smoke test with cost 0 means a price is missing. The level 1 tests use the example config (`config/gateway.example.yaml`), so a change to your own needs no test change.
 
-## Point a role at another model
+## Point a vmodel at another model
 
-**When:** a role (an entry with `rapidselector_kind: role`, such as `chat-tasks`) should use another model or host, or its host changed its price. Keep `chat-tasks` on your cheapest model: Open WebUI makes its background calls (titles) with it.
+**When:** a vmodel (an entry with `rapidselector_kind: vmodel`, such as `vmodel-simple-chat`) should use another model or host, or its host changed its price. A client's background calls use the cheapest model its key may call: for Open WebUI, `vmodel-simple-chat` must stay the cheaper of its two vmodels, because its titles use it.
 
-Edit that role's entry in `config/gateway.yaml` (model, prices, `max_tokens`, the tag in `order` and `only`), then follow steps 2 to 4 above, with `--name <role>` for the smoke test. The role keeps its name, so Node-RED and every other client go on calling it unchanged; `setup-keys.sh` is only needed if a name was added or removed.
+Edit that vmodel's entry in `config/gateway.yaml` (model, prices, `max_tokens`, the tag in `order` and `only`), then follow steps 2 to 4 above, with `--name <vmodel>` for the smoke test. The vmodel keeps its name, so Node-RED and every other client go on calling it unchanged; `setup-keys.sh` is only needed if a name was added or removed.
 
 **Cost and failures:** as above. A day later, `reconcile.sh --days 1` shows whether the new model's spend is recorded correctly.
 
-## Add, rename or remove a role
+## Add, rename or remove a vmodel
 
-**When:** a new kind of task needs its own stable name, or a role is no longer used.
+**When:** a new kind of task needs its own stable name, or a vmodel is no longer used. The five vmodels (`vmodel-simple-agent`, `vmodel-advanced-agent`, `vmodel-simple-chat`, `vmodel-advanced-chat` and `vmodel-coding`) are the contract with the clients: renaming or removing one is a change to this repository, not only to your `config/`.
 
-- **Add:** a new entry with `rapidselector_kind: role`, then steps 2 to 4 above. `setup-keys.sh` adds the role to team `permanent`, so Node-RED's key may call it.
+- **Add:** a new entry with `rapidselector_kind: vmodel`, then steps 2 to 4 above. `setup-keys.sh` adds it to team `team-production` by itself. A key may call it only once it is added to that key's list in `scripts/setup-keys.sh` (`MODELS_OPEN_WEBUI`, `MODELS_NODE_RED` or `MODELS_THINKRAIL`).
 - **Rename or remove:** every client that calls the old name gets an error from the moment the gateway restarts. First find who calls it: Grafana's LLM dashboard, which counts per name, or LiteLLM's Logs page, one row per call (not the admin UI's usage view, which merges names sharing a model id); in Node-RED, every flow that calls it. Change them all at the same time as the gateway, or add the new name first, move the clients, and remove the old name last. Then run `setup-keys.sh`, which takes the old name off the keys' lists.
-- `chat-tasks` cannot be removed or renamed: `docker-compose.yml` names it for Open WebUI's titles.
-- Note the change in your home's notes (a role is part of the clients' contract).
+- `vmodel-simple-chat` is also Open WebUI's title model (`docker-compose.yml`), and a removed or renamed vmodel is refused by the rules check, `restart gateway` and `setup-keys.sh`.
+- Note the change in your home's notes (a vmodel is part of the clients' contract).
 
 **Cost:** the smoke test call.
 
 ## Add a key for a new client
 
-**When:** a new Node-RED flow family or app needs to call the gateway. Every automated client gets its own key, cap, call limit per run and maximum input size (`CLAUDE.md`, principle 1; `docs/requirements.md`, programmatic access).
+**When:** a new Node-RED flow family or app needs to call the gateway. One client has one key at a time: a second client doing the same job gets its own key, and a key gets a new value when the product behind it changes. Every automated client gets its own key, cap, call limit per run and maximum input size (`CLAUDE.md`, principle 1; `docs/requirements.md`, programmatic access).
 
-This is a change to the repository, not a command: a new secret name (`KEY_<CLIENT>`) in `scripts/lib.sh`'s list and in `.env.example`, a new `ensure_key` line in `scripts/setup-keys.sh` in team `permanent` with its rate limit and the roles only, its budget as a new name in `RAPIDSELECTOR_HOME_SETTINGS` (`scripts/lib.sh`), `config/home.example.env` and your `config/home.env`, and the value in `.env` or secrets-service (`echo "sk-$(openssl rand -hex 24)"`). Its budget comes out of team `permanent`'s, so check the order of limits ([next section](#change-a-budget)). Record the client, its key and its budget in `docs/decisions.md`. Then, on the host, `git pull` and `./rapidselector.sh run-script scripts/setup-keys.sh`; the new row appears in its summary.
+This is a change to the repository, not a command: a new secret name (`KEY_<CLIENT>`) in `scripts/lib.sh`'s list and in `.env.example`, a new `ensure_key` line in `scripts/setup-keys.sh` in team `team-production` with its rate limit and the list of vmodels it may call, its budget as a new name in `RAPIDSELECTOR_HOME_SETTINGS` (`scripts/lib.sh`), `config/home.example.env` and your `config/home.env`, and the value in `.env` or secrets-service (`echo "sk-$(openssl rand -hex 24)"`). Its budget comes out of `team-production`'s, so check the order of limits ([next section](#change-a-budget)). Record the client, its key and its budget in `docs/decisions.md`. Then, on the host, `git pull` and `./rapidselector.sh run-script scripts/setup-keys.sh`; the new row appears in its summary.
 
 **Cost:** nothing until the client calls.
 
@@ -102,8 +102,8 @@ The limits must stay in this order (`CLAUDE.md`, principle 1), from the top down
 
 1. OpenRouter's balance (the most you can lose), and the inference key's monthly limit (in OpenRouter's dashboard), the actual monthly cap.
 2. LiteLLM's global budget (`max_budget` under `litellm_settings` in `config/gateway.yaml`), below the key limit.
-3. The team budgets (`BUDGET_TEAM_PERMANENT` and `BUDGET_TEAM_EXPERIMENTS` in `config/home.env`), adding up to no more than the global budget. The rules check refuses a sum above it.
-4. The key budgets inside a team (`BUDGET_KEY_NODE_RED` and `BUDGET_KEY_SMOKE_TEST` in `config/home.env`), no more than their team's.
+3. The team budgets (`BUDGET_TEAM_PRODUCTION` and `BUDGET_TEAM_EXPERIMENTS` in `config/home.env`), adding up to no more than the global budget. The rules check refuses a sum above it.
+4. The key budgets inside a team (`BUDGET_KEY_OPEN_WEBUI`, `BUDGET_KEY_NODE_RED`, `BUDGET_KEY_THINKRAIL` and `BUDGET_KEY_SYSTEM_TESTS` in `config/home.env`), no more than their team's.
 
 Change the value in `config/`, run `scripts/check-prices.sh --rules-only` (and `scripts/copy-config.sh to` if you edit on another machine), then on the host either `./rapidselector.sh run-script scripts/setup-keys.sh` (teams and keys) or `./rapidselector.sh restart gateway` (the global budget). Raising a limit means more can be spent: flag it, and note it with the date and the reason in your home's own notes.
 

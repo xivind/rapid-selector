@@ -85,6 +85,13 @@ A home's allowlist (`config/gateway.yaml`) and budgets, limits and allowed provi
 ### 2026-11-12: The docs keep what is of use, not the history
 Docs hold what is of use to any home; a home's own facts go to that home's own repository, and the step-by-step history stays in git. Results go into "Tested in practice" below only when they add something (a new kind of test, or a different result). **A spec and its plan live only until their work is merged and verified**, then they are deleted.
 
+### 2026-11-29: vmodels, one key per client, teams renamed
+- **Why:** one name meant two things (`chat` was both a key and a model name), and the teams' names did not say what they were for. ThinkRail, an agentic coding tool, becomes a client and needs a key of its own.
+- **vmodels replace roles:** five stable names that say what kind of work they are for: `vmodel-simple-agent`, `vmodel-advanced-agent`, `vmodel-simple-chat`, `vmodel-advanced-chat` and `vmodel-coding`. Each is its own entry in `config/gateway.yaml` (`rapidselector_kind: vmodel`), a copy of one `model@host` entry. All five must exist in every home: the rules check, `restart gateway` and `setup-keys.sh` refuse without them.
+- **Keys follow clients, not vmodels:** `key-open-webui`, `key-node-red`, `key-thinkrail`, `key-system-tests` and `key-system-scripts`, one per client. Spend per vmodel and per key is already in the metrics (`requested_model`, `api_key_alias`), so a key per vmodel adds nothing. The names are product names, because a key gets a new value when the product behind it changes anyway. One client per key at a time.
+- **Teams:** `team-production` and `team-experiments` replace `permanent` and `experiments`. The owner's home: global budget $32, production $24, experiments $2; keys Open WebUI $8, Node-RED $4, ThinkRail $10, system tests $1. The $6 given to no team is headroom for the arena and promptfoo.
+- **Rule: a client's background calls use the cheapest model its key may call** (principle 1, reworded by the owner). Open WebUI's key may call only the two chat vmodels, so its titles use `vmodel-simple-chat`, which must stay the cheaper of the two. Reason: Open WebUI cannot hide its title model from the picker (`provider-facts.md`, 2026-11-29). Cost: a title is roughly $0.0001, about five times one on Llama 8B.
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.

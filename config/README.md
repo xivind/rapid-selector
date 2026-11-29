@@ -4,9 +4,9 @@
 
 | File | What it holds | Read by |
 |---|---|---|
-| `gateway.yaml` | The allowlist: roles and experiment names, each pinned to one model and host with its prices and `max_tokens`; the global budget (`litellm_settings.max_budget`); LiteLLM's other settings. LiteLLM's own format | The gateway (mounted at `/app/config.yaml`), `scripts/check-prices.sh`, `./rapidselector.sh restart gateway` |
-| `home.env` | The team and key budgets, Node-RED's limits, the account's allowed providers (`ALLOWED_HOSTS`), and optionally `RAPIDSELECTOR_REMOTE_DIR` for `copy-config.sh`. `KEY=VALUE` lines, read literally | `scripts/setup-keys.sh`, `scripts/check-prices.sh`, `scripts/copy-config.sh` |
-| `gateway.example.yaml`, `home.example.env` | The starting point: a small allowlist (one role, two experiment names) and modest budgets, with a comment on every setting | Only the tests, and you, once |
+| `gateway.yaml` | The allowlist: the five vmodels and the experiment names, each pinned to one model and host with its prices and `max_tokens`; the global budget (`litellm_settings.max_budget`); LiteLLM's other settings. LiteLLM's own format | The gateway (mounted at `/app/config.yaml`), `scripts/check-prices.sh`, `./rapidselector.sh restart gateway` |
+| `home.env` | The team and key budgets, the rate limits of Node-RED and ThinkRail, the account's allowed providers (`ALLOWED_HOSTS`), and optionally `RAPIDSELECTOR_REMOTE_DIR` for `copy-config.sh`. `KEY=VALUE` lines, read literally | `scripts/setup-keys.sh`, `scripts/check-prices.sh`, `scripts/copy-config.sh` |
+| `gateway.example.yaml`, `home.example.env` | The starting point: a small allowlist (the five vmodels, a few experiment names) and modest budgets, with a comment on every setting | Only the tests, and you, once |
 
 No secrets go here: they stay in `.env` (or secrets-service), which never leaves the host.
 
@@ -19,7 +19,8 @@ cp config/home.example.env config/home.env
 
 Then edit both. Every script refuses to run without its file, and never falls back to an example, so a home never runs on the example's budgets by accident.
 
-- **`chat-tasks` must stay** in `gateway.yaml`, as a role pointed at your cheapest model: Open WebUI makes its background calls (titles) with it (`docker-compose.yml`).
+- **All five vmodels must stay** in `gateway.yaml`: `vmodel-simple-agent`, `vmodel-advanced-agent`, `vmodel-simple-chat`, `vmodel-advanced-chat` and `vmodel-coding`. The rules check refuses a file with one missing (`FAIL vmodels: missing <name>`), and so do `restart gateway` and `setup-keys.sh`.
+- **A client's background calls use the cheapest model its key may call.** Open WebUI's titles use `vmodel-simple-chat` (`docker-compose.yml`), so it must stay the cheaper of Open WebUI's two vmodels: Open WebUI cannot hide its title model from the picker.
 - **`ALLOWED_HOSTS`** must match the allowed providers in your OpenRouter account's settings.
 - **The two team budgets add up to no more than `max_budget`** in `gateway.yaml`, and the key budgets fit inside their team's (`docs/user-guide.md`, "Change a budget").
 
