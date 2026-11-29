@@ -21,7 +21,7 @@ teardown_file() {
   calls=0
   status=""
   for _ in 1 2 3 4 5 6 7 8 9 10; do
-    gw_call "$(test_env KEY_CHAT)" chat-tasks
+    gw_call "$(test_env KEY_SYSTEM_TESTS)" vmodel-simple-agent
     if [ "$GW_STATUS" != "200" ]; then status="$GW_STATUS"; break; fi
     calls=$((calls + 1))
     sleep 12

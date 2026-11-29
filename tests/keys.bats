@@ -83,7 +83,7 @@ all_state() {
   [ "$GW_STATUS" = "200" ]
   upstream_reset
   gw_call "$(test_env KEY_NODE_RED)" vmodel-simple-chat
-  [ "$GW_STATUS" -ge 400 ] && [ "$GW_STATUS" -lt 500 ]
+  [[ "$GW_STATUS" -ge 400 && "$GW_STATUS" -lt 500 ]] || { echo "status: $GW_STATUS"; false; }
   [ "$(upstream_requests | jq length)" = "0" ]
 }
 
@@ -92,15 +92,16 @@ all_state() {
   [ "$GW_STATUS" = "200" ]
   upstream_reset
   gw_call "$(test_env KEY_OPEN_WEBUI)" vmodel-simple-agent
-  [ "$GW_STATUS" -ge 400 ] && [ "$GW_STATUS" -lt 500 ]
+  [[ "$GW_STATUS" -ge 400 && "$GW_STATUS" -lt 500 ]] || { echo "status: $GW_STATUS"; false; }
   [ "$(upstream_requests | jq length)" = "0" ]
 }
 
 @test "virtual keys are refused on pass-through and admin routes" {
   # The body names a model the key may use, so only allowed_routes can refuse it.
-  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_SYSTEM_TESTS; do
+  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS; do
     model=vmodel-simple-agent
-    [ "$k" = KEY_OPEN_WEBUI ] && model=vmodel-simple-chat
+    if [ "$k" = KEY_OPEN_WEBUI ]; then model=vmodel-simple-chat; fi
+    if [ "$k" = KEY_THINKRAIL ]; then model=vmodel-coding; fi
     for path in /openrouter/v1/chat/completions /anthropic/v1/messages /key/generate; do
       code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$GATEWAY_URL$path" \
         -H "Authorization: Bearer $(test_env "$k")" -H 'Content-Type: application/json' \
@@ -133,7 +134,7 @@ all_state() {
 @test "node-red key is refused for an underlying model string" {
   upstream_reset
   gw_call "$(test_env KEY_NODE_RED)" openrouter/qwen/qwen3.8-2.4t-a95b
-  [ "$GW_STATUS" -ge 400 ] && [ "$GW_STATUS" -lt 500 ]
+  [[ "$GW_STATUS" -ge 400 && "$GW_STATUS" -lt 500 ]] || { echo "status: $GW_STATUS"; false; }
   [ "$(upstream_requests | jq length)" = "0" ]
 }
 
@@ -158,7 +159,8 @@ all_state() {
   # The route list and the role are read from setup-keys.sh, the one place they are defined.
   routes="$(sed -n "s/^SCRIPTS_ROUTES='\(.*\)'$/\1/p" "$REPO/scripts/setup-keys.sh")"
   role="$(sed -n 's/^SCRIPTS_ROLE=//p' "$REPO/scripts/setup-keys.sh")"
-  [ -n "$routes" ] && [ -n "$role" ]
+  [ -n "$routes" ]
+  [ -n "$role" ]
   [ "$(jq -c '.allowed_routes' <<<"$state")" = "$(jq -c . <<<"$routes")" ]
   user="$(curl -sS -G -H "Authorization: Bearer $(test_env LITELLM_MASTER_KEY)" \
     --data-urlencode "user_id=key-system-scripts" "$GATEWAY_URL/user/info")"

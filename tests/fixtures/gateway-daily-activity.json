@@ -46,7 +46,7 @@
             },
             "metadata": {},
             "api_key_breakdown": {
-              "hash-node-red": {
+              "hash-key-node-red": {
                 "metrics": {
                   "spend": 3.5e-05,
                   "flat_cost": 0.0,
@@ -67,7 +67,7 @@
                   "timed_requests": 2
                 },
                 "metadata": {
-                  "key_alias": "node-red",
+                  "key_alias": "key-node-red",
                   "team_id": "team-production",
                   "user_id": null,
                   "user_email": null,
@@ -152,7 +152,7 @@
             },
             "metadata": {},
             "api_key_breakdown": {
-              "hash-node-red": {
+              "hash-key-node-red": {
                 "metrics": {
                   "spend": 3.5e-05,
                   "flat_cost": 0.0,
@@ -173,7 +173,7 @@
                   "timed_requests": 2
                 },
                 "metadata": {
-                  "key_alias": "node-red",
+                  "key_alias": "key-node-red",
                   "team_id": "team-production",
                   "user_id": null,
                   "user_email": null,
@@ -258,7 +258,7 @@
             },
             "metadata": {},
             "api_key_breakdown": {
-              "hash-node-red": {
+              "hash-key-node-red": {
                 "metrics": {
                   "spend": 3.5e-05,
                   "flat_cost": 0.0,
@@ -279,7 +279,7 @@
                   "timed_requests": 2
                 },
                 "metadata": {
-                  "key_alias": "node-red",
+                  "key_alias": "key-node-red",
                   "team_id": "team-production",
                   "user_id": null,
                   "user_email": null,
@@ -340,7 +340,7 @@
             },
             "metadata": {},
             "api_key_breakdown": {
-              "hash-node-red": {
+              "hash-key-node-red": {
                 "metrics": {
                   "spend": 3.5e-05,
                   "flat_cost": 0.0,
@@ -361,7 +361,7 @@
                   "timed_requests": 2
                 },
                 "metadata": {
-                  "key_alias": "node-red",
+                  "key_alias": "key-node-red",
                   "team_id": "team-production",
                   "user_id": null,
                   "user_email": null,
@@ -400,7 +400,7 @@
           }
         },
         "api_keys": {
-          "hash-node-red": {
+          "hash-key-node-red": {
             "metrics": {
               "spend": 3.5e-05,
               "flat_cost": 0.0,
@@ -421,7 +421,7 @@
               "timed_requests": 2
             },
             "metadata": {
-              "key_alias": "node-red",
+              "key_alias": "key-node-red",
               "team_id": "team-production",
               "user_id": null,
               "user_email": null,
@@ -480,7 +480,7 @@
             },
             "metadata": {},
             "api_key_breakdown": {
-              "hash-node-red": {
+              "hash-key-node-red": {
                 "metrics": {
                   "spend": 3.5e-05,
                   "flat_cost": 0.0,
@@ -501,7 +501,7 @@
                   "timed_requests": 2
                 },
                 "metadata": {
-                  "key_alias": "node-red",
+                  "key_alias": "key-node-red",
                   "team_id": "team-production",
                   "user_id": null,
                   "user_email": null,

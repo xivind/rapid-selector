@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Level 1: the LiteLLM API that scripts/status.sh and scripts/reconcile.sh rely on, called with
-# the scripts' own key (KEY_SCRIPTS). A probe written for v1.106.6, kept as a guard against
+# the scripts' own key (KEY_SYSTEM_SCRIPTS). A probe written for v1.106.6, kept as a guard against
 # LiteLLM upgrades. Findings are in docs/provider-facts.md, "The scripts' routes".
 # Raw responses are saved under tests/.artifacts/gateway-api/ (they hold test key values), so a
 # later run can refresh tests/fixtures/ by hand, with the key values replaced.
@@ -22,7 +22,7 @@ teardown_file() {
 setup() {
   upstream_reset
   upstream_mode 200
-  SCRIPTS_KEY="$(test_env KEY_SCRIPTS)"
+  SCRIPTS_KEY="$(test_env KEY_SYSTEM_SCRIPTS)"
 }
 
 # sk <method> <path> [json]: call the gateway with the scripts' key.
@@ -59,21 +59,21 @@ activity() {
 
 @test "spend per name, key and day is readable" {
   node_red="$(token_hash "$(test_env KEY_NODE_RED)")"
-  smoke="$(token_hash "$(test_env KEY_SMOKE_TEST)")"
+  smoke="$(token_hash "$(test_env KEY_SYSTEM_TESTS)")"
   # Let spend from earlier tests' calls reach the database first (written every 10 s).
   sleep 12
-  before_c="$(activity chat-tasks "$node_red")"
+  before_c="$(activity vmodel-simple-agent "$node_red")"
   before_g="$(activity gpt-oss-120b@coreweave "$smoke")"
-  gw_call "$(test_env KEY_NODE_RED)" chat-tasks
+  gw_call "$(test_env KEY_NODE_RED)" vmodel-simple-agent
   [ "$GW_STATUS" = "200" ]
   cost_c="$GW_COST"
-  gw_call "$(test_env KEY_SMOKE_TEST)" gpt-oss-120b@coreweave
+  gw_call "$(test_env KEY_SYSTEM_TESTS)" gpt-oss-120b@coreweave
   [ "$GW_STATUS" = "200" ]
   cost_g="$GW_COST"
   # Daily figures are written in batches; wait for both calls to show.
   deadline=$((SECONDS + 60))
   while :; do
-    after_c="$(activity chat-tasks "$node_red")"
+    after_c="$(activity vmodel-simple-agent "$node_red")"
     after_g="$(activity gpt-oss-120b@coreweave "$smoke")"
     [ "$(jq -n --argjson b "$before_c" --argjson a "$after_c" '$a.requests > $b.requests')" = "true" ] \
       && [ "$(jq -n --argjson b "$before_g" --argjson a "$after_g" '$a.requests > $b.requests')" = "true" ] && break
@@ -85,20 +85,20 @@ activity() {
   # One call each: 100 tokens in and 50 out (the fake's default), at the cost the gateway reported.
   check='($a.requests - $b.requests) == 1 and ($a.tokens_in - $b.tokens_in) == 100
     and ($a.tokens_out - $b.tokens_out) == 50 and ((($a.spend - $b.spend) - $c) | fabs) < 1e-12'
-  echo "chat-tasks: $before_c -> $after_c ($cost_c); gpt: $before_g -> $after_g ($cost_g)"
+  echo "vmodel-simple-agent: $before_c -> $after_c ($cost_c); gpt: $before_g -> $after_g ($cost_g)"
   [ "$(jq -n --argjson b "$before_c" --argjson a "$after_c" --argjson c "$cost_c" "$check")" = "true" ]
   [ "$(jq -n --argjson b "$before_g" --argjson a "$after_g" --argjson c "$cost_g" "$check")" = "true" ]
-  [ "$(jq -r .alias <<<"$after_c")" = "node-red" ]
-  [ "$(jq -r .alias <<<"$after_g")" = "smoke-test" ]
+  [ "$(jq -r .alias <<<"$after_c")" = "key-node-red" ]
+  [ "$(jq -r .alias <<<"$after_g")" = "key-system-tests" ]
 }
 
 @test "the scripts' key reads daily activity for every user" {
   # Decides SCRIPTS_ROLE in setup-keys.sh: proxy_admin_viewer if this passes, else proxy_admin.
-  smoke="$(token_hash "$(test_env KEY_SMOKE_TEST)")"
-  chat="$(token_hash "$(test_env KEY_CHAT)")"
-  gw_call "$(test_env KEY_SMOKE_TEST)" chat-tasks
+  smoke="$(token_hash "$(test_env KEY_SYSTEM_TESTS)")"
+  chat="$(token_hash "$(test_env KEY_OPEN_WEBUI)")"
+  gw_call "$(test_env KEY_SYSTEM_TESTS)" vmodel-simple-agent
   [ "$GW_STATUS" = "200" ]
-  gw_call "$(test_env KEY_CHAT)" chat-tasks
+  gw_call "$(test_env KEY_OPEN_WEBUI)" vmodel-simple-chat
   [ "$GW_STATUS" = "200" ]
   # Daily figures are written in batches; wait for both keys to show.
   deadline=$((SECONDS + 60))
@@ -113,7 +113,7 @@ activity() {
 }
 
 @test "team info shows budget and reset time" {
-  sk GET '/team/info?team_id=experiments'
+  sk GET '/team/info?team_id=team-experiments'
   [ "$SK_STATUS" = "200" ]
   save team-info
   [ "$(jq --argjson b "$(home_value BUDGET_TEAM_EXPERIMENTS)" '.team_info | .max_budget == $b and .budget_duration == "30d" and (.budget_reset_at | type) == "string"' <<<"$output")" = "true" ]
@@ -128,14 +128,14 @@ activity() {
 
 @test "the scripts' key can change nothing and call no model" {
   failures=()
-  body='{"model":"chat-tasks","messages":[{"role":"user","content":"hi"}]}'
+  body='{"model":"vmodel-simple-agent","messages":[{"role":"user","content":"hi"}]}'
   for call in \
     "POST /openrouter/v1/chat/completions $body" \
     "POST /v1/chat/completions $body" \
     'POST /model/new {"model_name":"x","litellm_params":{"model":"openrouter/openai/gpt-4o"}}' \
-    'POST /key/delete {"key_aliases":["chat"]}' \
+    'POST /key/delete {"key_aliases":["key-open-webui"]}' \
     'POST /key/generate {}' \
-    'POST /key/update {"key_alias":"chat","max_budget":1000}' \
+    'POST /key/update {"key_alias":"key-open-webui","max_budget":1000}' \
     'POST /key/block {"key":"x"}' \
     'POST /user/new {"user_id":"x"}' \
     'POST /global/spend/reset {}' \
@@ -150,5 +150,5 @@ activity() {
   [ "${#failures[@]}" -eq 0 ]
   [ "$(upstream_requests | jq length)" = "0" ]
   keys="$(curl -sS -H "Authorization: Bearer $(test_env LITELLM_MASTER_KEY)" "$GATEWAY_URL/key/list")"
-  [ "$(jq '.keys | length' <<<"$keys")" = "4" ]
+  [ "$(jq '.keys | length' <<<"$keys")" = "5" ]
 }

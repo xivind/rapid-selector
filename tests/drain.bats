@@ -278,8 +278,8 @@ drain_keys_left() {
 
 # Last in the file: the team's budget stays used up, apart from what run_setup_keys restores.
 @test "the gateway's own budget is told apart from OpenRouter's limit" {
-  gw_call "$(test_env KEY_SMOKE_TEST)" "qwen3.8-2.4t-a95b@siliconflow"
-  wait_for_key_spend_above "$(test_env KEY_SMOKE_TEST)" 0.006
+  gw_call "$(test_env KEY_SYSTEM_TESTS)" "qwen3.8-2.4t-a95b@siliconflow"
+  wait_for_key_spend_above "$(test_env KEY_SYSTEM_TESTS)" 0.006
   run_setup_keys BUDGET_TEAM_EXPERIMENTS=0.005 >/dev/null
   run drain "drain" --max-usd 0.004 --max-tokens 16 --parallel 1
   run_setup_keys >/dev/null

@@ -87,7 +87,7 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 
 key="$(api POST /key/generate "$(jq -nc --arg m "$MODEL" --argjson b "$max_usd" \
-  '{key_alias:"drain-test", team_id:"experiments", models:[$m], max_budget:$b, budget_duration:"30d",
+  '{key_alias:"drain-test", team_id:"team-experiments", models:[$m], max_budget:$b, budget_duration:"30d",
     allowed_routes:["/v1/chat/completions","/chat/completions"]}')" | jq -r '.key')" \
   || die 1 "could not create the temporary key"
 
