@@ -7,9 +7,9 @@ load helpers
 
 FX="$REPO/tests/fixtures"
 
-# teams_fixture [jq filter on the permanent team's response]: /team/info for both teams.
+# teams_fixture [jq filter on the production team's response]: /team/info for both teams.
 teams_fixture() {
-  jq -s --argjson f "null" '[.[0], (.[0] | .team_info |= (.team_id = "permanent" | .team_alias = "permanent"
+  jq -s --argjson f "null" '[.[0], (.[0] | .team_info |= (.team_id = "team-production" | .team_alias = "team-production"
     | .max_budget = 8 | .spend = 0.5))]' "$FX/gateway-team-info.json" | jq -c "${1:-.}"
 }
 
@@ -67,8 +67,8 @@ warning_with() {
   [ "$(jq -c '.warnings' <<<"$report")" = "[]" ]
   # Numbers are compared as values: jq 1.7 prints them as written in the input (32.0), 1.6 does not.
   jq -e '[.gateway.spend_usd, .gateway.budget_usd] == [1.23, 32]' <<<"$report"
-  [ "$(jq -c '[.teams[] | .id] | sort' <<<"$report")" = '["experiments","permanent"]' ]
-  [ "$(jq -r '.teams[] | select(.id == "experiments") | .reset_at' <<<"$report")" = "2026-12-01T00:00:00Z" ]
+  [ "$(jq -c '[.teams[] | .id] | sort' <<<"$report")" = '["team-experiments","team-production"]' ]
+  [ "$(jq -r '.teams[] | select(.id == "team-experiments") | .reset_at' <<<"$report")" = "2026-12-01T00:00:00Z" ]
 }
 
 @test "status: balance below \$10 warns" {
@@ -83,7 +83,7 @@ warning_with() {
 
 @test "status: a team above 80% warns" {
   status_report --argjson teams "$(teams_fixture '.[0].team_info.spend = 19.3')" \
-    | warning_with "experiments"
+    | warning_with "team-experiments"
 }
 
 @test "status: the global budget above 80% warns" {
@@ -200,9 +200,9 @@ C2_GATEWAY='{"2026-11-06": {"openai/gpt-oss-120b": 0.001018, "qwen/qwen3.8-2.4t-
 
 @test "test settings gain the secret names added since they were written" {
   TEST_ENV_FILE="$BATS_TEST_TMPDIR/test.env"
-  printf '%s\n' "RAPIDSELECTOR_LAN_ADDRESS=127.0.0.1" "KEY_CHAT=sk-test-old" > "$TEST_ENV_FILE"
+  printf '%s\n' "RAPIDSELECTOR_LAN_ADDRESS=127.0.0.1" "KEY_OPEN_WEBUI=sk-test-old" > "$TEST_ENV_FILE"
   ensure_test_env
-  grep -qx "KEY_CHAT=sk-test-old" "$TEST_ENV_FILE"
+  grep -qx "KEY_OPEN_WEBUI=sk-test-old" "$TEST_ENV_FILE"
   for name in "${RAPIDSELECTOR_SECRETS[@]}" "${RAPIDSELECTOR_OPTIONAL_SECRETS[@]}"; do
     [ "$(grep -c "^$name=." "$TEST_ENV_FILE")" = "1" ] || { echo "not once: $name"; false; }
   done

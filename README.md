@@ -1,6 +1,6 @@
 # rapid-selector
 
-A small, self-hosted gateway and lab for open-weight language models through OpenRouter, with hard cost control. It runs on a Raspberry Pi 5 on the home network and serves two uses: testing and comparing models, and permanent use from Node-RED and apps.
+A small, self-hosted gateway and lab for open-weight language models through OpenRouter, with hard cost control. It runs on a Raspberry Pi 5 on the home network and serves two uses: testing and comparing models, and standing use from Node-RED and apps.
 
 Everything goes through one gateway ([LiteLLM](https://docs.litellm.ai/)): only allowlisted models, each pinned to one OpenRouter host with zero data retention, budgets per team and key, and a spend log. Chat runs in [Open WebUI](https://docs.openwebui.com/). The rules behind the design are in `CLAUDE.md`; requirements, decisions and dated facts are in `docs/`.
 
@@ -13,7 +13,7 @@ Everything goes through one gateway ([LiteLLM](https://docs.litellm.ai/)): only 
 | Do an everyday task: check cost, change a model or a budget, update an image | [`docs/user-guide.md`](docs/user-guide.md) |
 | Stop all spending now | This README, ["Stopping all spending"](#stopping-all-spending-manual-kill-switch) |
 | Know which script to run when, and what its output and exit codes mean | [`scripts/README.md`](scripts/README.md) |
-| Change this home's own settings: models, roles, budgets | [`config/README.md`](config/README.md) |
+| Change this home's own settings: models, vmodels, budgets | [`config/README.md`](config/README.md) |
 | Find your way in LiteLLM's admin UI and OpenRouter's dashboard | [`docs/onboarding.md`](docs/onboarding.md) |
 | Understand why things are the way they are | `CLAUDE.md` (the rules), [`docs/requirements.md`](docs/requirements.md), [`docs/decisions.md`](docs/decisions.md), [`docs/provider-facts.md`](docs/provider-facts.md) |
 | See where the work stands and what is next | [`docs/roadmap.md`](docs/roadmap.md) |
@@ -88,10 +88,11 @@ set_secret LITELLM_MASTER_KEY "sk-$(openssl rand -hex 24)"
 set_secret LITELLM_SALT_KEY "$(openssl rand -hex 32)"
 set_secret LITELLM_UI_PASSWORD "$(openssl rand -hex 16)"
 set_secret WEBUI_SECRET_KEY "$(openssl rand -hex 32)"
-set_secret KEY_CHAT "sk-$(openssl rand -hex 24)"
+set_secret KEY_OPEN_WEBUI "sk-$(openssl rand -hex 24)"
 set_secret KEY_NODE_RED "sk-$(openssl rand -hex 24)"
-set_secret KEY_SMOKE_TEST "sk-$(openssl rand -hex 24)"
-set_secret KEY_SCRIPTS "sk-$(openssl rand -hex 24)"
+set_secret KEY_THINKRAIL "sk-$(openssl rand -hex 24)"
+set_secret KEY_SYSTEM_TESTS "sk-$(openssl rand -hex 24)"
+set_secret KEY_SYSTEM_SCRIPTS "sk-$(openssl rand -hex 24)"
 unset -f set_secret
 ```
 
@@ -107,7 +108,7 @@ Check the result. This prints each name and the length of its value, never the v
 awk -F= '/^[A-Z_]+=/ {print $1, length($2)}' .env
 ```
 
-The 10 required secrets must all have a length above 0: 64 for `POSTGRES_PASSWORD`, `LITELLM_SALT_KEY` and `WEBUI_SECRET_KEY`, 51 for `LITELLM_MASTER_KEY` and the four `KEY_*`, 32 for `LITELLM_UI_PASSWORD`, and about 70 for the gateway's OpenRouter key (73 seen). `OPENROUTER_MANAGEMENT_KEY` is about 70 too if you made one, and 0 if not. `SECRETS_SERVICE_TOKEN_FILE` stays empty.
+The 11 required secrets must all have a length above 0: 64 for `POSTGRES_PASSWORD`, `LITELLM_SALT_KEY` and `WEBUI_SECRET_KEY`, 51 for `LITELLM_MASTER_KEY` and the five `KEY_*`, 32 for `LITELLM_UI_PASSWORD`, and about 70 for the gateway's OpenRouter key (73 seen). `OPENROUTER_MANAGEMENT_KEY` is about 70 too if you made one, and 0 if not. `SECRETS_SERVICE_TOKEN_FILE` stays empty.
 
 **Keep a safe copy of `.env` away from the host,** for example in a password manager. It is the only copy of your secrets.
 
@@ -157,11 +158,12 @@ SECRET_ARGS=(
   --arg LITELLM_UI_PASSWORD "$(openssl rand -hex 16)"
   --arg RAPIDSELECTOR_OPENROUTER_KEY "$ORKEY"
   --arg WEBUI_SECRET_KEY "$(openssl rand -hex 32)"
-  --arg KEY_CHAT "sk-$(openssl rand -hex 24)"
+  --arg KEY_OPEN_WEBUI "sk-$(openssl rand -hex 24)"
   --arg KEY_NODE_RED "sk-$(openssl rand -hex 24)"
-  --arg KEY_SMOKE_TEST "sk-$(openssl rand -hex 24)"
+  --arg KEY_THINKRAIL "sk-$(openssl rand -hex 24)"
+  --arg KEY_SYSTEM_TESTS "sk-$(openssl rand -hex 24)"
   --arg OPENROUTER_MANAGEMENT_KEY "$MGMTKEY"
-  --arg KEY_SCRIPTS "sk-$(openssl rand -hex 24)"
+  --arg KEY_SYSTEM_SCRIPTS "sk-$(openssl rand -hex 24)"
 )
 jq -n "${SECRET_ARGS[@]}" '{blob: $ARGS.named}' > "$HOME/rapidselector-secrets.json"
 unset SECRET_ARGS ORKEY MGMTKEY
@@ -210,7 +212,7 @@ It prints a summary of each team and key. It is safe to run again; it resets bud
 
 ### 6. Create the Open WebUI admin account
 
-Open `http://<host>:4010` and create the account. Only this first account can be created; sign-ups are closed after it. The model list should show the names in `config/gateway.yaml`. Sending a chat message costs money.
+Open `http://<host>:4010` and create the account. Only this first account can be created; sign-ups are closed after it. The model list should show exactly two names, `vmodel-simple-chat` and `vmodel-advanced-chat`: the ones its key may call. Sending a chat message costs money.
 
 ### 7. Run the smoke test
 
@@ -220,7 +222,7 @@ This calls real models, and costs well under $0.01:
 ./rapidselector.sh run-script scripts/smoke-test.sh
 ```
 
-It calls each role once. Add `--all` to call every name, or `--name <name>` to call one, such as `--name gpt-oss-120b@coreweave`.
+It calls each vmodel once. Add `--all` to call every name, or `--name <name>` to call one, such as `--name gpt-oss-120b@coreweave`.
 
 ## Everyday commands
 
@@ -241,14 +243,17 @@ Always go through `./rapidselector.sh`: it loads the settings and secrets, then 
 
 All limits are in USD and reset on the 1st of the month at 00:00 UTC. The budgets are set in `config/home.env` (the example's values in brackets).
 
-| Team or key | Budget | May use |
+| Team or key | Budget | May call |
 |---|---|---|
-| Team `permanent` | `BUDGET_TEAM_PERMANENT` ($2) | The roles only |
-| Key `node-red` (`KEY_NODE_RED`) | `BUDGET_KEY_NODE_RED` ($1), and `NODE_RED_RPM` calls and `NODE_RED_TPM` tokens a minute (30 and 100,000) | The roles only |
-| Team `experiments` | `BUDGET_TEAM_EXPERIMENTS` ($8) | Every name |
-| Key `chat` (`KEY_CHAT`, used by Open WebUI) | the team's | Every name |
-| Key `smoke-test` (`KEY_SMOKE_TEST`) | `BUDGET_KEY_SMOKE_TEST` ($1) | Every name |
-| Key `scripts` (`KEY_SCRIPTS`, used by `status.sh` and `reconcile.sh`) | none | No model: it may only read spend and budgets |
+| Team `team-production` | `BUDGET_TEAM_PRODUCTION` ($6) | Every vmodel |
+| Key `key-open-webui` (`KEY_OPEN_WEBUI`, used by Open WebUI) | `BUDGET_KEY_OPEN_WEBUI` ($2) | `vmodel-simple-chat` and `vmodel-advanced-chat` |
+| Key `key-node-red` (`KEY_NODE_RED`) | `BUDGET_KEY_NODE_RED` ($1), and `NODE_RED_RPM` calls and `NODE_RED_TPM` tokens a minute (30 and 100,000) | `vmodel-simple-agent` and `vmodel-advanced-agent` |
+| Key `key-thinkrail` (`KEY_THINKRAIL`, used by ThinkRail) | `BUDGET_KEY_THINKRAIL` ($2), and `THINKRAIL_RPM` calls and `THINKRAIL_TPM` tokens a minute (30 and 300,000) | `vmodel-coding` |
+| Team `team-experiments` | `BUDGET_TEAM_EXPERIMENTS` ($2) | Every name |
+| Key `key-system-tests` (`KEY_SYSTEM_TESTS`, used by `smoke-test.sh`) | `BUDGET_KEY_SYSTEM_TESTS` ($1) | Every name |
+| Key `key-system-scripts` (`KEY_SYSTEM_SCRIPTS`, used by `status.sh` and `reconcile.sh`) | none | No model: it may only read spend and budgets |
+
+Every key belongs to one client, and a client has one key. Which vmodels a key may call is set in `scripts/setup-keys.sh`.
 
 Above these comes LiteLLM's global budget (`max_budget` in `config/gateway.yaml`, $10 in the example), and above that the OpenRouter key's own monthly limit (set in OpenRouter's dashboard), the actual cap. The two team budgets must add up to no more than the global budget; the rules check refuses otherwise. Virtual keys can call only chat completions and the model list, and a request cannot change the routing: the gateway removes `extra_body`, `provider`, `models`, `route`, `transforms` and `fallbacks` from every request (`gateway/request_guard.py`).
 
@@ -256,13 +261,13 @@ Budgets and limits live in `config/home.env`, the models in `config/gateway.yaml
 
 ## Calling a model from Node-RED or an app
 
-Clients call a **role**, never a specific model: a stable name defined in `config/gateway.yaml`, such as `classify` or `summarise`. The model behind a role can change without touching the client.
+Clients call a **vmodel**, never a specific model: a stable name defined in `config/gateway.yaml`, such as `vmodel-simple-agent`. The model behind a vmodel can change without touching the client.
 
 ```bash
 curl http://<host>:4000/v1/chat/completions \
   -H "Authorization: Bearer $KEY_NODE_RED" \
   -H "Content-Type: application/json" \
-  -d '{"model": "classify", "max_tokens": 200, "messages": [{"role": "user", "content": "Is this event important? Door opened at 03:12."}]}'
+  -d '{"model": "vmodel-simple-agent", "max_tokens": 200, "messages": [{"role": "user", "content": "Is this event important? Door opened at 03:12."}]}'
 ```
 
 `<host>` is the name of the host running the gateway. Any OpenAI-compatible client works with base URL `http://<host>:4000/v1` and the client's own key. In Node-RED, use an HTTP request node with these headers.
@@ -278,7 +283,7 @@ curl http://<host>:4000/v1/chat/completions \
 
 Open WebUI's settings are fixed by environment variables in `docker-compose.yml` (`ENABLE_PERSISTENT_CONFIG=False`). A switch flipped in its admin panel works until the next restart and is then gone. To change a setting, change `docker-compose.yml`, commit it, and run `./rapidselector.sh up`, which recreates only `chat`.
 
-Background calls are limited on purpose: chat titles are generated through the role `chat-tasks`, which you point at your cheapest model; tags, follow-up suggestions, autocomplete, web search and image generation are off.
+Background calls are limited on purpose: chat titles are generated through `vmodel-simple-chat`, the cheaper of the two vmodels Open WebUI's key may call; tags, follow-up suggestions, autocomplete, web search and image generation are off.
 
 ## Backups
 

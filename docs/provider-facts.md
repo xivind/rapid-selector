@@ -79,6 +79,13 @@ Sources: https://openrouter.ai/docs/guides/features/zdr, `GET /api/v1/endpoints/
 - **Zero data retention has an exception:** "no routine storage of prompts or responses after processing, apart from the CSAM exception described on this page". The page also mentions a planned change dated 2026-10-27, not checked further.
 - **Not stated:** whether Gemma on CoreWeave counts as a Google model in the account setting. The account's eligibility count stayed at 121 models after choosing `ZDR only`; each model was not looked up by name.
 
+### Endpoints of the four new vmodel entries, 2026-11-29
+Source: `https://openrouter.ai/api/v1/models/<id>/endpoints` (public, no key). Prices in USD per million tokens, input / output; they match the prices in the spec, checked 2026-11-12 with `check-prices.sh`.
+- `openai/gpt-oss-120b` at `deepinfra/bf16`: $0.037 / $0.17.
+- `deepseek/deepseek-v4.1-flash` at `deepinfra/fp8`: $0.14 / $0.42 (also `deepinfra/fp8/flex` $0.112 / $0.336 and `deepinfra/fp8/priority` $0.21 / $0.63, not used).
+- `qwen/qwen3-coder-30b-a3b-instruct` at `siliconflow/fp8`: $0.07 / $0.28.
+- `meta-llama/llama-3.1-8b-instruct` at `deepinfra/fp8`: $0.02 / $0.04.
+
 ## LiteLLM
 
 ### 2026-11-02 (owner) and 2026-11-03 (checked)
@@ -195,6 +202,14 @@ From `tests/gateway-api.bats` (level 1, against the fake upstream). On 2026-11-0
 - **Global budget:** `GET /global/spend` gives `{"spend", "max_budget": 32.0}`, the live values; the window (`budget_duration`) is not shown by any route found. `GET /config/field/info?field_name=maximum_spend_logs_retention_period` gives `{"field_value": "90d", "source": "config", "editable": false}`; `field_name=budget_duration` is refused (400, invalid field). So the global budget's window can only be read from `config/gateway.yaml`.
 - **The daily table merges names sharing a model id, read in the source of v1.106.6, 2026-11-07** (the wheel from PyPI): `LiteLLM_DailyUserSpend`, which `/user/daily/activity` reads, is unique on user, date, key, model, provider, MCP tool and endpoint, and the in-memory queue that fills it is keyed the same way (`db_spend_update_writer.py`). `model_group`, the public name, is stored but is not part of either key. So names that share an OpenRouter model id (`chat`, `gpt-oss-120b@deepinfra` and `gpt-oss-120b@coreweave` are all `openai/gpt-oss-120b`) are merged into one row, under one of their names, whenever the same key calls more than one of them on a day. Totals, budgets, the per-key figures and `breakdown.models` (per model id) are right; per name or per host is not possible from this table. LiteLLM's admin UI usage view reads the same table and has the same limit. The team table has the same key; `LiteLLM_DailyGlobalSpend` includes `model_group`, but no endpoint in v1.106.6 reads it; `/spend/logs/v2` (paginated, at most 1,000 rows a page) keeps `model_group` per call. No upstream issue was found.
 
+### Deleting keys, teams and users, v1.106.6, 2026-11-29
+Source: the running gateway's `/openapi.json` and calls against the level 1 stack (fake upstream, nothing spent); docs: https://docs.litellm.ai/docs/proxy/virtual_keys.
+- **`POST /key/delete`** takes `{"keys": [...]}` or `{"key_aliases": [...]}` and answers `{"deleted_keys": [...]}`, listing every name sent, including one that does not exist. It deletes every key with an exact alias (`node-red` did not touch `node-red-x`). If none of the names exists it answers 404 "No keys found", so only send names that exist.
+- **`GET /key/list?key_alias=<alias>&return_full_object=true`** matches the alias exactly (no substring) and answers `{"keys": [...], "total_count": ...}`; it pages: `size` defaults to 10 and is at most 100 (`page` from 1), and `total_count` counts all matches, not the page (`/openapi.json`, 2026-11-29); an alias with no key gives an empty list, not an error.
+- **`POST /team/delete`** takes `{"team_ids": [...]}` and **`POST /user/delete`** takes `{"user_ids": [...]}`. A missing id gives an error (`Team not found` / `User not found`).
+- **Deleting a team or a user deletes every key in it** (read in the v1.106.6 wheel: `delete_team` deletes the keys with those `team_id`s, `delete_user` those with those `user_id`s), listed or not. `GET /key/list` takes `team_id` and `user_id` filters to see them first.
+- **`GET /team/info?team_id=` and `GET /user/info?user_id=`** answer 404 for an id that does not exist, so they tell "exists" from "gone".
+
 ## Open WebUI
 
 ### Checked in the docs, 2026-11-03
@@ -227,6 +242,14 @@ For the roadmap's search and documents entries; read through a fetch helper, not
 - **Web search:** SearXNG is a listed provider, on a page marked as a community contribution "not supported by the Open WebUI team". Its example uses `ENABLE_WEB_SEARCH`, `WEB_SEARCH_ENGINE: "searxng"`, `WEB_SEARCH_RESULT_COUNT`, `WEB_SEARCH_CONCURRENT_REQUESTS` and `SEARXNG_QUERY_URL`; SearXNG must allow JSON output, or answers 403. Search is switched on per chat; `ENABLE_WEB_SEARCH_CONFIRMATION` makes users confirm each search. Search queries are a background task, set under Task Models.
 - **Documents:** embedding engines are the built-in SentenceTransformers (skipped by the slim image, 2026-11-06), Ollama, OpenAI and Azure OpenAI. Extraction engines include Tika, Docling, Mistral OCR and External, among others. "Using Entire Document" and "Always Use Full Text" put the whole file into every message, and files below the "Full Text Threshold" go in whole automatically. Changing the embedding model needs a re-index. With native function calling, knowledge is not injected automatically. The RAG page says the token splitter is unavailable on the slim image.
 - Not found on the pages read: a global switch that turns file upload off for everyone, the names of the embedding base URL settings, and the default extraction engine.
+
+### Hiding a model from the picker, v0.13.3, 2026-11-29
+Sources: https://docs.openwebui.com/reference/env-configuration (`OPENAI_API_CONFIGS`, `TASK_MODEL_EXTERNAL`); `backend/open_webui/config.py`, `routers/openai.py`, `routers/tasks.py` and `utils/task.py` at tag `v0.13.3` on GitHub; `tests/chat.bats` in the sandbox.
+- **Docs:** `OPENAI_API_CONFIGS` is "a JSON object keyed by the connection's index in `OPENAI_API_BASE_URLS`", each entry mirroring the admin UI's per-connection settings (`enable`, `prefix_id`, `model_ids`, `tags`, `connection_type`). `TASK_MODEL_EXTERNAL` is "the default model to use for tasks such as title and web search query generation when using OpenAI-compatible endpoints". The docs do not say whether the task model must be in the model list.
+- **Source:** a non-empty `model_ids` replaces the connection's model list: the gateway's `/models` is not asked, and only those ids exist in Open WebUI. The title route picks the task model with `get_task_model_id`, which uses `TASK_MODEL_EXTERNAL` only `if task_model_external in models`, and otherwise keeps the chat's own model, silently.
+- **Sandbox:** with `model_ids` set to the two chat vmodels, the picker showed those two, but a title for a chat on `vmodel-simple-chat` reached the upstream as `openai/gpt-oss-120b` (the chat model), not `meta-llama/llama-3.1-8b-instruct`. So the filter cannot hide the task model while titles keep using it.
+- **What is done instead** (owner, 2026-11-29): no `OPENAI_API_CONFIGS`. `key-open-webui` may call only `vmodel-simple-chat` and `vmodel-advanced-chat`, so the picker shows exactly those two, and titles use `vmodel-simple-chat` (`TASK_MODEL_EXTERNAL`), the cheaper of the two. In the sandbox, a title for a chat on `vmodel-advanced-chat` reached the upstream as `openai/gpt-oss-120b`.
+- Other settings looked at: `DEFAULT_MODEL_METADATA` applies to every model, not one. No environment variable was found that hides one model. Per-model settings (Workspace → Models, 2026-11-08 above) are kept in the database, not in the environment; not tried.
 
 ## OpenRouter catalogue
 

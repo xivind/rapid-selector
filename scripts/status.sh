@@ -7,7 +7,7 @@
 #          --prometheus prints Prometheus text format instead, for node_exporter's textfile
 #          collector (README, "Optional: cost figures in Prometheus").
 # Secrets: OPENROUTER_MANAGEMENT_KEY (read-only use: credits and keys; optional for the system,
-#          but without it this script exits 3), KEY_SCRIPTS.
+#          but without it this script exits 3), KEY_SYSTEM_SCRIPTS.
 #          OPENROUTER_MANAGEMENT_KEY_EXPIRES_AT and OPENROUTER_INFERENCE_KEY_NAME from .env.
 # Cost:    nothing (no model call).
 # Exit:    0 all well, 1 a warning (the output says what), 2 a source could not be read or
@@ -22,7 +22,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/lib.sh"
 
 USAGE="usage: status.sh [--prometheus]"
-TEAMS=(permanent experiments)
+TEAMS=(team-production team-experiments)
 
 format=text
 case "${1:-}" in
@@ -32,7 +32,7 @@ case "${1:-}" in
 esac
 [ "$#" -le 1 ] || die 2 "$USAGE"
 require_management_key status.sh
-require_env KEY_SCRIPTS RAPIDSELECTOR_LAN_ADDRESS GATEWAY_PORT
+require_env KEY_SYSTEM_SCRIPTS RAPIDSELECTOR_LAN_ADDRESS GATEWAY_PORT
 expires="${OPENROUTER_MANAGEMENT_KEY_EXPIRES_AT:-}"
 if [ -n "$expires" ] && { ! [[ "$expires" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || ! date -u -d "$expires" >/dev/null 2>&1; }; then
   die 2 "OPENROUTER_MANAGEMENT_KEY_EXPIRES_AT in .env must be a date like 2027-11-07, not: $expires"
@@ -74,7 +74,7 @@ if [ "$format" = prometheus ]; then
   ' <<<"$report" || die 2 "could not print the report"
 else
   jq -r -L "$ROOT/scripts/jq" --arg now "$now" --arg expires "${OPENROUTER_MANAGEMENT_KEY_EXPIRES_AT:-}" 'include "common";
-    def row(name; text): "  \(name + "                    " | .[0:19]) \(text)";
+    def row(name; text): "  \(name + "                        " | .[0:24]) \(text)";
     "rapid-selector status, \($now[0:10]) \($now[11:16]) UTC", "",
     "OpenRouter",
     row("Balance"; .balance_usd | money),

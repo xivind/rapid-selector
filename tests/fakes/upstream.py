@@ -117,7 +117,7 @@ def default_gateway():
     return {
         "pages": [],  # GET /user/daily/activity?page=N answers pages[N-1], has_more while more follow
         "global": {"spend": 0, "max_budget": 32},
-        "teams": {"permanent": 8, "experiments": 24},  # team id: max_budget
+        "teams": {"team-production": 8, "team-experiments": 24},  # team id: max_budget
         "team_keys": 0,  # how many key rows each /team/info answer carries in .keys, as the real one does
     }
 

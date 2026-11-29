@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Level 1: key and team budgets block, and recorded spend survives a gateway restart.
-# Every fake answer reports 100 prompt and 500000 completion tokens, so one chat-tasks call
+# Every fake answer reports 100 prompt and 500000 completion tokens, so one vmodel-simple-agent call
 # costs 100 x $0.02/M + 500000 x $0.04/M, about $0.02, at the example config's price.
 
 load helpers
@@ -11,7 +11,7 @@ setup_file() {
   stack_up
   # NODE_RED_TPM lifted: a call here is 500100 tokens, so node-red's token limit (100000 a minute
   # in the example) would refuse the second call before the team budget is reached.
-  run_setup_keys BUDGET_KEY_SMOKE_TEST=0.03 BUDGET_TEAM_PERMANENT=0.03 NODE_RED_TPM=100000000 >/dev/null
+  run_setup_keys BUDGET_KEY_SYSTEM_TESTS=0.03 BUDGET_TEAM_PRODUCTION=0.03 NODE_RED_TPM=100000000 >/dev/null
 }
 
 teardown_file() {
@@ -41,8 +41,8 @@ call_until_refused() {
 }
 
 @test "key budget blocks" {
-  call_until_refused "$(test_env KEY_SMOKE_TEST)" chat-tasks 6
-  spend="$(key_info "$(test_env KEY_SMOKE_TEST)" | jq -r '.info.spend')"
+  call_until_refused "$(test_env KEY_SYSTEM_TESTS)" vmodel-simple-agent 6
+  spend="$(key_info "$(test_env KEY_SYSTEM_TESTS)" | jq -r '.info.spend')"
   echo "$(date -u +%FT%TZ) budgets.bats: key budget 0.03: $CALLS calls succeeded, then HTTP $REFUSED_STATUS; recorded spend $spend; body $REFUSED_BODY" >> "$FINDINGS"
   # Refused by the budget itself (docs/provider-facts.md: 422 budget_exceeded), not by a rate limit.
   [ "$REFUSED_STATUS" = "422" ]
@@ -51,8 +51,8 @@ call_until_refused() {
 }
 
 @test "team budget blocks" {
-  call_until_refused "$(test_env KEY_NODE_RED)" chat-tasks 6
-  spend="$(team_info permanent | jq -r '.team_info.spend')"
+  call_until_refused "$(test_env KEY_NODE_RED)" vmodel-simple-agent 6
+  spend="$(team_info team-production | jq -r '.team_info.spend')"
   echo "$(date -u +%FT%TZ) budgets.bats: team budget 0.03: $CALLS calls succeeded, then HTTP $REFUSED_STATUS; team spend $spend; body $REFUSED_BODY" >> "$FINDINGS"
   # Refused by the team budget itself, not by node-red's rate limits (lifted in setup_file).
   [ "$REFUSED_STATUS" = "422" ]
@@ -61,7 +61,7 @@ call_until_refused() {
 }
 
 @test "spend survives a gateway restart" {
-  gw_call "$(test_env KEY_SMOKE_TEST)" chat-tasks
+  gw_call "$(test_env KEY_SYSTEM_TESTS)" vmodel-simple-agent
   [ "$GW_STATUS" != "200" ]
   sleep 15
   (cd "$REPO" && RAPIDSELECTOR_ENV_FILE="$TEST_ENV_FILE" ./rapidselector.sh \
@@ -70,6 +70,6 @@ call_until_refused() {
     [ "$(docker inspect -f '{{.State.Health.Status}}' rapidselector-gateway)" = "healthy" ] && break
     sleep 3
   done
-  gw_call "$(test_env KEY_SMOKE_TEST)" chat-tasks
+  gw_call "$(test_env KEY_SYSTEM_TESTS)" vmodel-simple-agent
   [ "$GW_STATUS" != "200" ] || { echo "a spent key was accepted after restart"; false; }
 }

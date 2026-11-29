@@ -4,7 +4,8 @@
 # 1. The rules, offline: provider.order and provider.only name the same single endpoint, at
 #    one of the account's allowed providers (ALLOWED_HOSTS in config/home.env); allow_fallbacks false; zdr
 #    true; data_collection deny; a max_tokens; both prices above zero; no :free model and no
-#    wildcard. A field the parser cannot read fails as "cannot read <field>". And config/home.env:
+#    wildcard. A field the parser cannot read fails as "cannot read <field>". All five vmodels
+#    (RAPIDSELECTOR_VMODELS in lib.sh) exist, each as an entry of kind vmodel. And config/home.env:
 #    every setting present, budgets and limits above zero, providers as plain tags, and the two
 #    team budgets adding up to no more than litellm_settings.max_budget (lib.sh, home_env_failures).
 # 2. The prices, online, against OpenRouter's public list of zero data retention endpoints:
@@ -35,7 +36,7 @@ config="${1:-$GATEWAY_CONFIG}"
 ALLOWED_HOSTS="$(home_env_value "$HOME_ENV" ALLOWED_HOSTS)"
 
 # One line per entry under model_list: name model input output order only max_tokens
-# allow_fallbacks zdr data_collection. Blocks are followed by indentation, so a field counts only
+# allow_fallbacks zdr data_collection kind. Blocks are followed by indentation, so a field counts only
 # in its own block: model, max_tokens and the prices directly under litellm_params, the rest
 # directly under its provider. A field not found, or found twice in one entry, stays "-" (fails
 # as "cannot read"); order and only lose brackets, quotes and spaces. Keys may come in any order.
@@ -43,7 +44,7 @@ mapfile -t entries < <(awk '
   function indent() { match($0, /[^ ]/); return RSTART - 1 }
   function out(  n, f, j, line) {
     if (!started) return
-    n = split("name model input output order only maxt fb zdr dc", f, " ")
+    n = split("name model input output order only maxt fb zdr dc kind", f, " ")
     line = ""
     for (j = 1; j <= n; j++) line = line (j > 1 ? " " : "") ((f[j] in v) && !(f[j] in dup) ? v[f[j]] : "-")
     print line
@@ -56,13 +57,16 @@ mapfile -t entries < <(awk '
   !inlist || /^[ ]*(#|$)/ { next }
   {
     i = indent(); item = ($0 ~ /^[ ]*- /)
-    if (item && (li == "" || i == li)) { out(); li = i; started = 1; split("", v); split("", dup); lp = pv = "" }
+    if (item && (li == "" || i == li)) { out(); li = i; started = 1; split("", v); split("", dup); lp = pv = mi = "" }
     ki = item ? i + 2 : i
     k = $0; sub(/^[ ]*(- )?/, "", k); rest = k; sub(/:.*/, "", k); sub(/^[^:]*:/, "", rest)
     if (pv != "" && ki <= pv) pv = ""
+    if (mi != "" && ki <= mi) mi = ""
     if (lp != "" && ki <= lp) lp = ""
     if (k == "litellm_params") { lp = ki; next }
     if (k == "provider" && lp != "") { pv = ki; next }
+    if (k == "model_info") { mi = ki; next }
+    if (mi != "" && ki == mi + 2 && k == "rapidselector_kind") { set("kind", first()); next }
     if (k == "model_name" && ki == li + 2) set("name", first())
     else if (lp != "" && pv == "" && ki == lp + 2) {
       if (k == "model") set("model", first() ~ /^openrouter\// ? substr(first(), 12) : "")
@@ -123,6 +127,18 @@ for entry in "${entries[@]}"; do
     echo "FAIL ${fields[0]}: $reason"
     failed=1
   done < <(rule_failures "${fields[@]}")
+done
+# Every vmodel must exist as an entry of kind vmodel.
+for vmodel in "${RAPIDSELECTOR_VMODELS[@]}"; do
+  found=0
+  for entry in "${entries[@]}"; do
+    read -r -a fields <<<"$entry"
+    if [ "${fields[0]}" = "$vmodel" ] && [ "${fields[10]:-}" = "vmodel" ]; then found=1; fi
+  done
+  if [ "$found" -eq 0 ]; then
+    echo "FAIL vmodels: missing $vmodel"
+    failed=1
+  fi
 done
 # The global budget: one numeric max_budget directly under litellm_settings, else "-".
 global="$(awk '

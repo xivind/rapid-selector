@@ -21,21 +21,21 @@ At `http://<host>:4000/ui` (the gateway's address, README "What runs").
 
 - **Where:** **Usage** in the menu, global view.
 - **Look for:** spend, requests and tokens per day, per key and per model. The month's total should match `status.sh`'s "Global budget … spent".
-- **Known limit:** names that share an OpenRouter model id are merged into one row, for example `chat`, `gpt-oss-120b@deepinfra` and `gpt-oss-120b@coreweave` are all `openai/gpt-oss-120b`. Totals and per-key figures are right; per name they are not (`provider-facts.md`). Grafana's LLM dashboard counts per name correctly.
+- **Known limit:** names that share an OpenRouter model id are merged into one row, for example `vmodel-simple-chat`, `gpt-oss-120b@deepinfra` and `gpt-oss-120b@coreweave` are all `openai/gpt-oss-120b`. Totals and per-key figures are right; per name they are not (`provider-facts.md`). Grafana's LLM dashboard counts per name correctly.
 - **Don't change:** nothing to change here.
 
 ### L3. Virtual Keys
 
 - **Where:** **Virtual Keys**.
-- **Look for:** `chat`, `node-red`, `smoke-test` and `scripts`, each with its team, budget, spend and the names it may call: `node-red` the 4 roles, `chat` and `smoke-test` all 11. `chat` has no budget of its own; its team's is its cap. L1's session key does not show.
-- **"All Proxy Models" on `scripts`** is expected: an empty list means no model restriction, and what stops that key from calling models is its route list (three read routes only), tested at level 1.
+- **Look for:** `key-open-webui`, `key-node-red`, `key-thinkrail`, `key-system-tests` and `key-system-scripts`, each with its team, budget, spend and the names it may call: `key-open-webui` and `key-node-red` two vmodels each, `key-thinkrail` one, `key-system-tests` every name. L1's session key does not show.
+- **"All Proxy Models" on `key-system-scripts`** is expected: an empty list means no model restriction, and what stops that key from calling models is its route list (three read routes only), tested at level 1.
 - **The one thing to do here:** **block** a key to stop one client and keep the others running (README, "Stopping all spending"). Unblock it the same way.
 - **Don't change:** budgets, models, limits or routes. `setup-keys.sh` is the source of truth: an edit here works until its next run, which silently puts it back. Change the numbers in `config/home.env` and run it instead (user guide, "Change a budget").
 
 ### L4. Teams
 
 - **Where:** **Teams**.
-- **Look for:** `permanent` and `experiments` with the budgets in `config/home.env`, and their spend. They add up to no more than the global budget (`max_budget` in `config/gateway.yaml`). The page shows the budget's length, `30d`, not the next reset; `status.sh` prints that (the 1st of next month).
+- **Look for:** `team-production` and `team-experiments` with the budgets in `config/home.env`, and their spend. They add up to no more than the global budget (`max_budget` in `config/gateway.yaml`). The page shows the budget's length, `30d`, not the next reset; `status.sh` prints that (the 1st of next month).
 - **Don't change:** the same as keys: `setup-keys.sh` owns them.
 
 ### L5. Models
@@ -102,16 +102,16 @@ Do it once, with a real new model, so the steps are known before they are needed
 
 ### R1. Pick it
 
-- **Check first:** the model and host are not already in `config/gateway.yaml` under another name (the first pick on 2026-11-11 turned out to be the `summarise` role), and the model is on OpenRouter with an endpoint at one of the four allowed providers that has zero data retention, not in the flex tier and without Safety Retention, and its price at that host. If none qualifies, pick another model; a fifth provider is a decision of its own.
-- **Cost, flagged before anything runs:** the smoke test's one call to it, a fraction of a cent for a small model, and whatever is then spent trying it in chat.
+- **Check first:** the model and host are not already in `config/gateway.yaml` under another name (the first pick on 2026-11-11 turned out to be what `summarise` pointed at), and the model is on OpenRouter with an endpoint at one of the four allowed providers that has zero data retention, not in the flex tier and without Safety Retention, and its price at that host. If none qualifies, pick another model; a fifth provider is a decision of its own.
+- **Cost, flagged before anything runs:** the smoke test's one call to it, a fraction of a cent for a small model, and nothing more: experiment names cannot be called from Open WebUI.
 
 ### R2. Add it
 
-Follow the user guide, "Add a model or an experiment name", as an experiment name (`model@host`): the entry in `config/gateway.yaml`, `scripts/check-prices.sh`, `scripts/copy-config.sh to` if you edit on another machine, then on the host `./rapidselector.sh restart gateway` and `setup-keys.sh`, and one smoke-test call with `--name`. Then see it in Open WebUI, LiteLLM's Models page (one name more) and, after a call, Grafana's LLM dashboard.
+Follow the user guide, "Add a model or an experiment name", as an experiment name (`model@host`): the entry in `config/gateway.yaml`, `scripts/check-prices.sh`, `scripts/copy-config.sh to` if you edit on another machine, then on the host `./rapidselector.sh restart gateway` and `setup-keys.sh`, and one smoke-test call with `--name`. Then see it on LiteLLM's Models page (one name more; Open WebUI does not show it, as its key may call only the two chat vmodels) and, after a call, Grafana's LLM dashboard.
 
 ### R3. Remove it
 
-The reverse: delete the entry, `check-prices.sh`, `copy-config.sh to` if you edit on another machine, `restart gateway`, `setup-keys.sh` (which takes the name off the keys' lists). Then confirm it is gone from Open WebUI and the Models page, and that `smoke-test.sh --name <name>` stops with "the gateway has no name", without a call. Its past spend stays in the usage and logs.
+The reverse: delete the entry, `check-prices.sh`, `copy-config.sh to` if you edit on another machine, `restart gateway`, `setup-keys.sh` (which takes the name off the keys' lists). Then confirm it is gone from the Models page, and that `smoke-test.sh --name <name>` stops with "the gateway has no name", without a call. Its past spend stays in the usage and logs.
 
 
 ## Where each change is made

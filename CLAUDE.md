@@ -49,7 +49,7 @@ Facts about providers and tools go in `docs/provider-facts.md` with a date and a
 - **Allowlisted models and hosts only.** No wildcard routing (`openrouter/*`). Every allowlist entry names both the model and its upstream host, with fallbacks turned off (`provider.order` and `allow_fallbacks: false`), so a request can never move to a more expensive host. `:free` variants are not used.
 - **Every model must record correct, non-zero spend.** A model without known pricing is recorded at cost 0 and will never trigger the budget. The price must be the pinned host's price, which can differ from OpenRouter's catalog price. A test must confirm the recorded spend for each model.
 - A default `max_tokens` is applied to every call that does not set one.
-- **Hidden usage:** clients such as Open WebUI can make their own model calls in the background (e.g. titles, tags, suggestions, autocomplete). These must either be disabled or pointed at the cheapest allowlisted model.
+- **Hidden usage:** clients such as Open WebUI can make their own model calls in the background (e.g. titles, tags, suggestions, autocomplete). These must either be disabled or pointed at the cheapest model the client's key may call.
 - All limits are set in USD, since both OpenRouter and LiteLLM account in USD.
 - Anything that runs automatically (Node-RED flows, other apps, benchmark runs) gets its own keys with low caps, an upper limit on the number of calls per run, and an upper limit on input size. `max_tokens` only limits the output, so a large input can still be expensive.
 
@@ -87,7 +87,7 @@ We assemble existing components where they exist and build only what is unique t
 
 - The chosen stack (LiteLLM, Postgres, Open WebUI with its arena, and promptfoo for benchmarks) covers our needs, so we build no service of our own (principle 5, reuse before build). What we build are operator scripts in `scripts/`.
 - The core (`gateway`, `db`, `chat`) works with only Docker and secrets. Integrations with existing infrastructure (metrics and alerting, secret stores, backup, log shipping) are optional, off by default and switched on in configuration. Changes that only make sense in one home go in that home's own repository.
-- Clients call roles, stable names defined in the gateway, never specific models.
+- Clients call vmodels, stable names defined in the gateway, never specific models.
 - The gateway is the only place providers are configured. Adding a provider, such as local inference, changes the gateway and nothing else.
 - The gateway's OpenAI-compatible HTTP API is the default for all programmatic use.
 - The operator scripts read LiteLLM data through LiteLLM's API, never directly from Postgres. The Prisma schema is LiteLLM's internal business.

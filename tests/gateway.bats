@@ -5,7 +5,11 @@ load helpers
 
 # The example config's entries (config/gateway.example.yaml).
 # name|openrouter model|endpoint slug|input $/token|output $/token|default max_tokens|kind|reasoning
-ENTRIES='chat-tasks|meta-llama/llama-3.1-8b-instruct|deepinfra/fp8|0.00000002|0.00000004|2048|role|false
+ENTRIES='vmodel-simple-agent|meta-llama/llama-3.1-8b-instruct|deepinfra/fp8|0.00000002|0.00000004|2048|vmodel|false
+vmodel-advanced-agent|deepseek/deepseek-v4.1-flash|deepinfra/fp8|0.00000014|0.00000042|8192|vmodel|true
+vmodel-simple-chat|openai/gpt-oss-120b|deepinfra/bf16|0.000000037|0.00000017|8192|vmodel|true
+vmodel-advanced-chat|deepseek/deepseek-v4.1-flash|deepinfra/fp8|0.00000014|0.00000042|8192|vmodel|true
+vmodel-coding|qwen/qwen3-coder-30b-a3b-instruct|siliconflow/fp8|0.00000007|0.00000028|8192|vmodel|false
 gpt-oss-120b@coreweave|openai/gpt-oss-120b|coreweave/fp4|0.00000003|0.00000017|8192|experiment|true
 qwen3.8-2.4t-a95b@siliconflow|qwen/qwen3.8-2.4t-a95b|siliconflow/fp8|0.000002|0.000006|8192|experiment|true'
 
@@ -68,9 +72,9 @@ finding() {
 }
 
 @test "client max_tokens behaviour is recorded" {
-  gw_call "$MASTER" chat-tasks '{"max_tokens":50000}'
+  gw_call "$MASTER" vmodel-simple-agent '{"max_tokens":50000}'
   [ "$GW_STATUS" = "200" ]
-  finding "client max_tokens 50000 on chat-tasks -> upstream received max_tokens=$(last_body | jq -r '.max_tokens')"
+  finding "client max_tokens 50000 on vmodel-simple-agent -> upstream received max_tokens=$(last_body | jq -r '.max_tokens')"
 }
 
 @test "a model outside the allowlist is refused" {
@@ -104,7 +108,7 @@ finding() {
 @test "model info lists every name with its kind and reasoning flag" {
   info="$(curl -sS -H "Authorization: Bearer $MASTER" "$GATEWAY_URL/model/info")"
   [ "$(jq '[.data[].model_name] | unique | length' <<<"$info")" = "$(config_count)" ]
-  [ "$(jq '[.data[] | select(.model_info.rapidselector_kind == "role")] | length' <<<"$info")" = "$(config_roles | wc -l)" ]
+  [ "$(jq '[.data[] | select(.model_info.rapidselector_kind == "vmodel")] | length' <<<"$info")" = "$(config_vmodels | wc -l)" ]
   while IFS='|' read -r name _ _ _ _ _ kind reasoning; do
     entry="$(jq -c --arg n "$name" '.data[] | select(.model_name == $n) | .model_info' <<<"$info")"
     [ "$(jq -r '.rapidselector_kind' <<<"$entry")" = "$kind" ] || { echo "$name kind"; false; }
@@ -121,7 +125,7 @@ finding() {
 }
 
 @test "spend is above zero without upstream cost" {
-  gw_call "$MASTER" chat-tasks
+  gw_call "$MASTER" vmodel-simple-agent
   expected="$(awk 'BEGIN { printf "%.10f", 100 * 0.00000002 + 50 * 0.00000004 }')"
   [ "$(awk -v a="$GW_COST" -v b="$expected" 'BEGIN { d = a - b; if (d < 0) d = -d; print (a > 0 && d < 1e-12) ? "yes" : "no" }')" = "yes" ] \
     || { echo "cost $GW_COST, expected $expected"; false; }
@@ -138,8 +142,8 @@ finding() {
 
 @test "spend source with upstream cost is recorded" {
   upstream_mode 200 0.01
-  gw_call "$MASTER" chat-tasks
-  finding "upstream reported cost 0.01 for chat-tasks; LiteLLM x-litellm-response-cost=$GW_COST (configured price gives 0.000004)"
+  gw_call "$MASTER" vmodel-simple-agent
+  finding "upstream reported cost 0.01 for vmodel-simple-agent; LiteLLM x-litellm-response-cost=$GW_COST (configured price gives 0.000004)"
   [ -n "$GW_COST" ]
 }
 
@@ -161,7 +165,7 @@ finding() {
 }
 
 @test "metrics answer without a key and contain the alert metrics" {
-  gw_call "$MASTER" chat-tasks
+  gw_call "$MASTER" vmodel-simple-agent
   run curl -sS -o "$BATS_TEST_TMPDIR/metrics" -w '%{http_code}' "$GATEWAY_URL/metrics/"
   [ "$output" = "200" ]
   for m in litellm_spend_metric litellm_proxy_total_requests_metric litellm_proxy_failed_requests_metric litellm_deployment_failure_responses litellm_postgres_total_requests_total; do

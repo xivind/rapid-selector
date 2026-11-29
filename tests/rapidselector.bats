@@ -19,8 +19,8 @@ setup() {
 {
   echo "ARGS=$*"
   for n in POSTGRES_PASSWORD LITELLM_MASTER_KEY LITELLM_SALT_KEY LITELLM_UI_PASSWORD \
-           RAPIDSELECTOR_OPENROUTER_KEY WEBUI_SECRET_KEY KEY_CHAT KEY_NODE_RED KEY_SMOKE_TEST \
-           OPENROUTER_MANAGEMENT_KEY KEY_SCRIPTS; do
+           RAPIDSELECTOR_OPENROUTER_KEY WEBUI_SECRET_KEY KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS \
+           OPENROUTER_MANAGEMENT_KEY KEY_SYSTEM_SCRIPTS; do
     printf '%s=%s\n' "$n" "${!n}"
   done
 } >> "$DOCKER_CALL_LOG"
@@ -46,8 +46,8 @@ write_env() {
 all_secrets_lines() {
   local n
   for n in POSTGRES_PASSWORD LITELLM_MASTER_KEY LITELLM_SALT_KEY LITELLM_UI_PASSWORD \
-           RAPIDSELECTOR_OPENROUTER_KEY WEBUI_SECRET_KEY KEY_CHAT KEY_NODE_RED KEY_SMOKE_TEST \
-           OPENROUTER_MANAGEMENT_KEY KEY_SCRIPTS; do
+           RAPIDSELECTOR_OPENROUTER_KEY WEBUI_SECRET_KEY KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS \
+           OPENROUTER_MANAGEMENT_KEY KEY_SYSTEM_SCRIPTS; do
     echo "$n=v-$n"
   done
 }
@@ -163,7 +163,7 @@ blob_json() {
 }
 
 @test "no secret value is printed to stdout or stderr" {
-  blob_json | jq 'del(.KEY_CHAT)' > "$ARTIFACTS/secrets.json"
+  blob_json | jq 'del(.KEY_OPEN_WEBUI)' > "$ARTIFACTS/secrets.json"
   secrets_service_env
   run "$REPO/rapidselector.sh" up -d
   [ "$status" -eq 3 ]
@@ -198,7 +198,7 @@ rules_env() {
   run "$REPO/rapidselector.sh" restart gateway
   echo "$output"
   [ "$status" -eq 5 ]
-  grep -q "^FAIL chat-tasks: allow_fallbacks must be false" <<<"$output"
+  grep -q "^FAIL vmodel-simple-agent: allow_fallbacks must be false" <<<"$output"
   grep -q "gateway not restarted: config/gateway.yaml or config/home.env breaks a rule" <<<"$output"
   [ ! -e "$DOCKER_CALL_LOG" ]
 }
@@ -234,7 +234,7 @@ rules_env() {
   echo "$output"
   [ "$status" -eq 0 ]
   grep -qx "OPENROUTER_MANAGEMENT_KEY=" "$DOCKER_CALL_LOG"
-  grep -qx "KEY_SCRIPTS=v-KEY_SCRIPTS" "$DOCKER_CALL_LOG"
+  grep -qx "KEY_SYSTEM_SCRIPTS=v-KEY_SYSTEM_SCRIPTS" "$DOCKER_CALL_LOG"
 }
 
 @test "secrets-service source: an empty management key field counts as not set" {

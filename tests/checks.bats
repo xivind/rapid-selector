@@ -44,7 +44,7 @@ STUB
   sed 's/output_cost_per_token: 0.00000004$/output_cost_per_token: 0.0000009/' "$RAPIDSELECTOR_GATEWAY_CONFIG" > "$BATS_TEST_TMPDIR/config.yaml"
   run "$REPO/scripts/check-prices.sh" "$BATS_TEST_TMPDIR/config.yaml"
   [ "$status" -eq 1 ]
-  grep -q "^FAIL chat-tasks" <<<"$output"
+  grep -q "^FAIL vmodel-simple-agent" <<<"$output"
 }
 
 @test "check-prices fails when a pinned endpoint does not exist" {
@@ -90,7 +90,7 @@ STUB
 }
 
 # broken_config <sed expression>: $BATS_TEST_TMPDIR/config.yaml is the gateway config with the
-# expression applied to the first entry (chat-tasks) only.
+# expression applied to the first entry (vmodel-simple-agent) only.
 broken_config() {
   local second
   second="$(grep -n -- '- model_name:' "$RAPIDSELECTOR_GATEWAY_CONFIG" | sed -n 2p | cut -d: -f1)"
@@ -98,12 +98,12 @@ broken_config() {
   ! cmp -s "$RAPIDSELECTOR_GATEWAY_CONFIG" "$BATS_TEST_TMPDIR/config.yaml"
 }
 
-# rules_fail <text>: the rules check failed on chat-tasks with a FAIL line holding <text>.
+# rules_fail <text>: the rules check failed on vmodel-simple-agent with a FAIL line holding <text>.
 rules_fail() {
   run "$REPO/scripts/check-prices.sh" --rules-only "$BATS_TEST_TMPDIR/config.yaml"
   echo "$output"
   [ "$status" -eq 1 ]
-  grep -q "^FAIL chat-tasks: .*$1" <<<"$output"
+  grep -q "^FAIL vmodel-simple-agent: .*$1" <<<"$output"
 }
 
 @test "rules: the example passes" {
@@ -195,12 +195,12 @@ rules_fail() {
   echo "$output"
   [ "$status" -eq 1 ]
   grep -q "^rules ok: $(config_count) entries" <<<"$output"
-  grep -q "^FAIL chat-tasks (deepinfra/fp8): price is now" <<<"$output"
+  grep -q "^FAIL vmodel-simple-agent (deepinfra/fp8): price is now" <<<"$output"
 }
 
 @test "rules: max_tokens under model_info does not count" {
   # LiteLLM applies a default max_tokens only from litellm_params.
-  broken_config '/max_tokens:/d; s/^\(      \)rapidselector_kind: role$/\1rapidselector_kind: role\n\1max_tokens: 1024/'
+  broken_config '/max_tokens:/d; s/^\(      \)rapidselector_kind: vmodel$/\1rapidselector_kind: vmodel\n\1max_tokens: 1024/'
   grep -A3 'model_info:' "$BATS_TEST_TMPDIR/config.yaml" | head -4
   rules_fail "cannot read max_tokens"
 }
@@ -279,8 +279,8 @@ home_fails() {
 }
 
 @test "home.env: a quoted budget" {
-  broken_home 's/^BUDGET_TEAM_PERMANENT=.*/BUDGET_TEAM_PERMANENT="2"/'
-  home_fails "BUDGET_TEAM_PERMANENT must be a number above zero"
+  broken_home 's/^BUDGET_TEAM_PRODUCTION=.*/BUDGET_TEAM_PRODUCTION="2"/'
+  home_fails "BUDGET_TEAM_PRODUCTION must be a number above zero"
 }
 
 @test "home.env: a limit with a comment after it" {
@@ -294,7 +294,7 @@ home_fails() {
 }
 
 @test "home.env: team budgets above the global budget" {
-  broken_home 's/^BUDGET_TEAM_EXPERIMENTS=.*/BUDGET_TEAM_EXPERIMENTS=8.5/'
+  broken_home 's/^BUDGET_TEAM_EXPERIMENTS=.*/BUDGET_TEAM_EXPERIMENTS=4.5/'
   home_fails "team budgets add up to 10.5, above the global budget 10"
 }
 
@@ -324,4 +324,31 @@ home_fails() {
   echo "$output"
   [ "$status" -eq 2 ]
   [ "$output" = "cannot read $BATS_TEST_TMPDIR/home.env" ]
+}
+
+@test "home.env: a ThinkRail limit that is not a whole number" {
+  broken_home 's/^THINKRAIL_TPM=.*/THINKRAIL_TPM=3e5/'
+  home_fails "THINKRAIL_TPM must be a whole number above zero"
+}
+
+@test "home.env: an old name left behind is not enough" {
+  broken_home 's/^BUDGET_TEAM_PRODUCTION=/BUDGET_TEAM_PERMANENT=/'
+  home_fails "missing BUDGET_TEAM_PRODUCTION"
+}
+
+@test "rules: every vmodel must exist" {
+  # Drop the whole vmodel-coding entry (from its model_name line to the next entry).
+  awk '/^  - model_name:/ { skip = ($3 == "vmodel-coding") } !skip' "$RAPIDSELECTOR_GATEWAY_CONFIG" > "$BATS_TEST_TMPDIR/config.yaml"
+  run "$REPO/scripts/check-prices.sh" --rules-only "$BATS_TEST_TMPDIR/config.yaml"
+  echo "$output"
+  [ "$status" -eq 1 ]
+  grep -qx "FAIL vmodels: missing vmodel-coding" <<<"$output"
+}
+
+@test "rules: a config from before vmodels names each missing one" {
+  sed -e 's/rapidselector_kind: vmodel$/rapidselector_kind: role/' "$RAPIDSELECTOR_GATEWAY_CONFIG" > "$BATS_TEST_TMPDIR/config.yaml"
+  run "$REPO/scripts/check-prices.sh" --rules-only "$BATS_TEST_TMPDIR/config.yaml"
+  echo "$output"
+  [ "$status" -eq 1 ]
+  [ "$(grep -c '^FAIL vmodels: missing ' <<<"$output")" = "5" ]
 }

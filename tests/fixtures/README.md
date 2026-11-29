@@ -5,8 +5,8 @@ Key values and hashes are replaced with placeholders.
 
 | File | Source | Shape |
 |---|---|---|
-| `gateway-daily-activity.json` | LiteLLM v1.106.6 `GET /user/daily/activity`, level 1, 2026-11-06 | seen live (level 1) |
-| `gateway-team-info.json` | LiteLLM v1.106.6 `GET /team/info?team_id=experiments`, level 1, 2026-11-06 | seen live (level 1) |
+| `gateway-daily-activity.json` | LiteLLM v1.106.6 `GET /user/daily/activity`, level 1, 2026-11-06; team, key and model names changed by hand to the current ones | seen live (level 1) |
+| `gateway-team-info.json` | LiteLLM v1.106.6 `GET /team/info?team_id=team-experiments`, level 1, 2026-11-06; team, key and model names changed by hand to the current ones | seen live (level 1) |
 | `gateway-global-spend.json` | LiteLLM v1.106.6 `GET /global/spend`, values chosen | as in `docs/provider-facts.md`, "The scripts' routes" |
 | `openrouter-credits.json` | OpenRouter `GET /api/v1/credits`, values chosen | from the docs; the balance matched OpenRouter's dashboard on 2026-11-07, on the owner's account |
 | `gateway-daily-activity-page2.json` | `gateway-daily-activity.json` as page 2 (`has_more` false) with one other model, made by hand | as page 1 |

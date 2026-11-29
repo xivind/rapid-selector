@@ -56,42 +56,41 @@ upstream_models() {
   [ "$code" -ge 400 ] && [ "$code" -lt 500 ]
 }
 
-@test "models listed come from the gateway only" {
+@test "the picker offers the two chat vmodels only" {
   models="$(chat_api GET /api/models | jq -c '[.data[].id] | sort')"
-  expected="$(curl -sS -H "Authorization: Bearer $(test_env LITELLM_MASTER_KEY)" "$GATEWAY_URL/model/info" \
-    | jq -c '[.data[].model_name] | unique | sort')"
-  [ "$models" = "$expected" ] || { echo "open webui: $models"; false; }
+  [ "$models" = '["vmodel-advanced-chat","vmodel-simple-chat"]' ] || { echo "open webui: $models"; false; }
 }
 
 @test "a chat completion goes through the gateway" {
-  spend_before="$(key_spend "$(test_env KEY_CHAT)")"
-  body="$(chat_api POST /api/chat/completions '{"model":"chat-tasks","stream":false,"messages":[{"role":"user","content":"hi"}]}')"
+  spend_before="$(key_spend "$(test_env KEY_OPEN_WEBUI)")"
+  body="$(chat_api POST /api/chat/completions '{"model":"vmodel-simple-chat","stream":false,"messages":[{"role":"user","content":"hi"}]}')"
   [ "$(jq -r '.choices[0].message.content' <<<"$body")" = "fake reply" ] || { echo "$body"; false; }
-  [ "$(upstream_models)" = '["meta-llama/llama-3.1-8b-instruct"]' ]
-  wait_for_key_spend_above "$(test_env KEY_CHAT)" "$spend_before"
+  [ "$(upstream_models)" = '["openai/gpt-oss-120b"]' ]
+  wait_for_key_spend_above "$(test_env KEY_OPEN_WEBUI)" "$spend_before"
 }
 
 @test "streamed chat records spend on the chat key" {
-  spend_before="$(key_spend "$(test_env KEY_CHAT)")"
-  run chat_api POST /api/chat/completions '{"model":"gpt-oss-120b@coreweave","stream":true,"messages":[{"role":"user","content":"hi"}]}'
+  spend_before="$(key_spend "$(test_env KEY_OPEN_WEBUI)")"
+  run chat_api POST /api/chat/completions '{"model":"vmodel-simple-chat","stream":true,"messages":[{"role":"user","content":"hi"}]}'
   [[ "$output" == *"fake reply"* ]]
-  wait_for_key_spend_above "$(test_env KEY_CHAT)" "$spend_before"
+  wait_for_key_spend_above "$(test_env KEY_OPEN_WEBUI)" "$spend_before"
 }
 
-@test "title generation uses the role chat-tasks" {
-  # chat-tasks points at meta-llama/llama-3.1-8b-instruct in the example config.
+@test "titles use vmodel-simple-chat, the cheaper of the two" {
+  # The chat is on vmodel-advanced-chat (deepseek/deepseek-v4.1-flash in the example config), so a title
+  # that silently fell back to the chat's own model would not reach the upstream as gpt-oss-120b.
   run chat_api POST /api/v1/tasks/title/completions \
-    '{"model":"gpt-oss-120b@coreweave","messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"hello"}]}'
+    '{"model":"vmodel-advanced-chat","messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"hello"}]}'
   echo "$(date -u +%FT%TZ) chat.bats: title task -> upstream models $(upstream_models); response ${output:0:200}" >> "$FINDINGS"
-  [ "$(upstream_models)" = '["meta-llama/llama-3.1-8b-instruct"]' ]
+  [ "$(upstream_models)" = '["openai/gpt-oss-120b"]' ]
 }
 
 @test "no tags, follow-up or autocomplete calls reach the upstream" {
   msgs='"messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"hello"}]'
-  chat_api POST /api/v1/tasks/tags/completions "{\"model\":\"chat-tasks\",$msgs}" >/dev/null || true
-  chat_api POST /api/v1/tasks/follow_up/completions "{\"model\":\"chat-tasks\",$msgs}" >/dev/null || true
-  chat_api POST /api/v1/tasks/auto/completions '{"model":"chat-tasks","prompt":"hel","type":"general"}' >/dev/null || true
-  chat_api POST /api/v1/tasks/queries/completions "{\"model\":\"chat-tasks\",\"type\":\"web_search\",$msgs}" >/dev/null || true
+  chat_api POST /api/v1/tasks/tags/completions "{\"model\":\"vmodel-simple-chat\",$msgs}" >/dev/null || true
+  chat_api POST /api/v1/tasks/follow_up/completions "{\"model\":\"vmodel-simple-chat\",$msgs}" >/dev/null || true
+  chat_api POST /api/v1/tasks/auto/completions '{"model":"vmodel-simple-chat","prompt":"hel","type":"general"}' >/dev/null || true
+  chat_api POST /api/v1/tasks/queries/completions "{\"model\":\"vmodel-simple-chat\",\"type\":\"web_search\",$msgs}" >/dev/null || true
   [ "$(upstream_requests | jq length)" = "0" ] || { echo "$(upstream_models)"; false; }
 }
 

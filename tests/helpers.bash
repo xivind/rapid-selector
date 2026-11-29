@@ -25,9 +25,9 @@ home_value() {
   sed -n "s/^$1=//p" "$RAPIDSELECTOR_HOME_ENV"
 }
 
-# config_roles: the names of the entries of kind role, one per line.
-config_roles() {
-  awk '/^  - model_name:/ { name = $3 } /^      rapidselector_kind: role$/ { print name }' "$RAPIDSELECTOR_GATEWAY_CONFIG"
+# config_vmodels: the names of the entries of kind vmodel, one per line.
+config_vmodels() {
+  awk '/^  - model_name:/ { name = $3 } /^      rapidselector_kind: vmodel$/ { print name }' "$RAPIDSELECTOR_GATEWAY_CONFIG"
 }
 
 mkdir -p "$ARTIFACTS"
@@ -145,7 +145,7 @@ metric() {
 }
 
 # run_setup_keys [VAR=value...]: run scripts/setup-keys.sh through rapidselector.sh with the
-# test settings; extra assignments (e.g. BUDGET_KEY_SMOKE_TEST=0.03) go into its environment.
+# test settings; extra assignments (e.g. BUDGET_KEY_SYSTEM_TESTS=0.03) go into its environment.
 run_setup_keys() {
   (cd "$REPO" && env "$@" RAPIDSELECTOR_ENV_FILE="$TEST_ENV_FILE" ./rapidselector.sh run-script scripts/setup-keys.sh)
 }
