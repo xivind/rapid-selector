@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-29-names-and-keys-design.md`. Read it first: it carries the reasons and the exact figures.
 
+**Amended 2026-11-29 (owner), after Task 5:** Open WebUI cannot hide its title model from the picker, so titles use `vmodel-simple-chat`, `key-open-webui` may call only `vmodel-simple-chat` and `vmodel-advanced-chat`, and the rule is "a client's background calls use the cheapest model its key may call" (`CLAUDE.md` principle 1, reworded). Where a later task says `vmodel-simple-agent` must stay the cheapest, read this rule instead. Tasks 1, 2 and 5 were corrected in a fix commit.
+
 ## Global Constraints
 
 - vmodel names, exactly: `vmodel-simple-chat`, `vmodel-advanced-chat`, `vmodel-simple-agent`, `vmodel-advanced-agent`, `vmodel-coding`. Kind: `rapidselector_kind: vmodel` (replaces `role`). Experiment names keep `rapidselector_kind: experiment`.
@@ -379,16 +381,16 @@ git commit -m "test: the remaining tests use the new names"
 **Files:**
 - Modify: `README.md`, `scripts/README.md`, `config/README.md`, `docs/user-guide.md`, `docs/onboarding.md`, `docs/requirements.md`, `docs/roadmap.md`, `docs/test-procedures/initial-setup-walkthrough.md`, `docs/decisions.md`, `CLAUDE.md` (one word)
 
-- [ ] **Step 1: Rename in the current text** of every file listed: the keys, teams, secrets, settings, "role(s)" → "vmodel(s)", `chat-tasks` → `vmodel-simple-agent`. Includes the README's table of keys and budgets (with the example's figures) and its first-setup secret list.
+- [ ] **Step 1: Rename in the current text** of every file listed: the keys, teams, secrets, settings, "role(s)" → "vmodel(s)", `chat-tasks` → `vmodel-simple-agent`, except where it means Open WebUI's title model, which is now `vmodel-simple-chat`. Includes the README's table of keys and budgets (with the example's figures) and its first-setup secret list.
 - [ ] **Step 2: `docs/user-guide.md`:**
   - The section "Add, rename or remove a role" becomes the vmodel version. A new vmodel goes to `team-production` on its own, and to a key only once it is added to that key's list in `setup-keys.sh`. The five vmodel names are the contract: renaming or removing one is a change to this repository.
-  - `vmodel-simple-agent` must stay the cheapest entry.
+  - A client's background calls use the cheapest model its key may call: for Open WebUI, `vmodel-simple-chat` must stay the cheaper of its two vmodels, because titles use it.
   - "Add a key for a new client": one client per key at a time; a second client doing the same job gets its own key; a key gets a new value when the product behind it changes.
-- [ ] **Step 3: `CLAUDE.md`:** in "Clients call roles, stable names defined in the gateway, never specific models", replace "roles" with "vmodels". Change nothing else.
+- [ ] **Step 3: `CLAUDE.md`:** in "Clients call roles, stable names defined in the gateway, never specific models", replace "roles" with "vmodels". In principle 1's "Hidden usage" bullet, replace "pointed at the cheapest allowlisted model" with "pointed at the cheapest model the client's key may call" (owner, 2026-11-29). Change nothing else.
 - [ ] **Step 4: `docs/decisions.md`:** a new entry `### 2026-11-29: vmodels, one key per client, teams renamed`, with:
   - the reasons from the spec's "Why" and the conversation: one name meant two things; spend per vmodel and per key is already in the metrics (`requested_model`, `api_key_alias`), so keys follow clients, not vmodels; product names, because a key gets a new value when the product changes anyway;
   - the new budgets;
-  - the rule that `vmodel-simple-agent` stays the cheapest.
+  - the rule that a client's background calls use the cheapest model its key may call, so Open WebUI's titles use `vmodel-simple-chat`; why (Open WebUI cannot hide its title model, `docs/provider-facts.md`, 2026-11-29); and the title's cost (about $0.0001, about five times Llama 8B).
 - [ ] **Step 5: `docs/roadmap.md`, "Now":** the switch is next, as soon as the work is ready, following `docs/test-procedures/switch-to-vmodels.md`; the PR stays open until the switch day.
 - [ ] **Step 6:** Run `grep -rnE '\b(KEY_CHAT|KEY_SMOKE_TEST|KEY_SCRIPTS|chat-tasks|permanent)\b|\broles?\b' README.md scripts/README.md config/README.md docs/user-guide.md docs/onboarding.md docs/requirements.md docs/roadmap.md docs/test-procedures/initial-setup-walkthrough.md CLAUDE.md`. Expected: no hits that mean the old names. Old dated entries in `docs/decisions.md` and `docs/provider-facts.md` are left as they are.
 - [ ] **Step 7: Commit**
@@ -406,6 +408,7 @@ git commit -m "docs: vmodels, per-client keys and the renamed teams; decision re
 - [ ] **Step 1: Write the procedure** from the spec's "Switching over on the host", steps 1 to 10, following `CLAUDE.md`'s "Steps the owner runs". For each step: what to run or click (complete, short commands; no heredocs), what the owner should see, and what it costs. Secrets only by name; new key values made on the host with the README's `openssl` command and written straight to `.env` or entered in secrets-service, never pasted into the conversation. Include:
   - the full `scripts/copy-config.sh from`, `scripts/check-prices.sh` and `copy-config.sh to` sequence for step 2, with the exact changes to the owner's `config/gateway.yaml` (five vmodels, three new experiment names) and `config/home.env` (the spec's figures);
   - that existing Open WebUI chats need a model chosen again;
+  - in step 6: the picker shows exactly `vmodel-simple-chat` and `vmodel-advanced-chat`, and a new chat's title appears; on LiteLLM's Logs page the title call is on `vmodel-simple-chat` with a non-zero cost of roughly $0.0001;
   - the smoke test's cost (below $0.001) and what its `OK` line looks like;
   - **the monthly reset** (spec, "Timing"): if the switch is before 1 December, check in step 9 that `status.sh` shows the new teams resetting on 2026-12-01, and tell the owner that only keys with spend before 00:00 UTC (01:00 Norwegian time) on 1 December show the reset; on 1 December, `status.sh` shows their spend back at $0. If the switch is after 1 December, the reset is checked on the old keys before step 1;
   - step 10 pointing to a session in the owner's `production` repository, and the threshold test as the last check;

@@ -1,6 +1,6 @@
 # Names for vmodels, keys and teams: design
 
-Agreed with the owner on 2026-11-29. Calls marked *(builder's call)* or *(Claude's call)* were not discussed and can be corrected.
+Agreed with the owner on 2026-11-29. Calls marked *(builder's call)* or *(Claude's call)* were not discussed and can be corrected. Amended the same day, with the owner, after the sandbox showed that Open WebUI cannot hide its title model from the picker: titles use `vmodel-simple-chat` ("Open WebUI" below).
 
 ## Why
 
@@ -29,7 +29,7 @@ Today the same word means two things: `chat` is both a virtual key and a role (a
 
 - Two clients sharing a key. A second client doing the same job gets its own key.
 - A moment where the team budgets add up to more than the global budget.
-- Open WebUI's title calls, or any other background call from Open WebUI, landing on a model that is not the cheapest.
+- Open WebUI's title calls, or any other background call from Open WebUI, landing on a model that is not the cheapest one its key may call.
 
 ## Terms
 
@@ -42,13 +42,13 @@ Prices are USD per million tokens, input / output, from `config/gateway.yaml` (c
 
 | vmodel | Copy of | Price | Replaces | Why |
 |---|---|---|---|---|
-| `vmodel-simple-agent` | `llama-3.1-8b-instruct@deepinfra` | 0.02 / 0.04 | `chat-tasks`, `classify`, `summarise` | Open WebUI's titles use it, so principle 1 requires the cheapest model. Small background work in Node-RED. |
+| `vmodel-simple-agent` | `llama-3.1-8b-instruct@deepinfra` | 0.02 / 0.04 | `chat-tasks`, `classify`, `summarise` | The cheapest model. Small background work in Node-RED. |
 | `vmodel-advanced-agent` | `deepseek-v4.1-flash@deepinfra` | 0.14 / 0.42 | – | A large reasoning model at a low price. Not benchmarked yet. |
-| `vmodel-simple-chat` | `gpt-oss-120b@deepinfra` | 0.037 / 0.17 | `chat` | Today's chat model. `gpt-oss-20b` costs nearly the same, so the larger one is used. |
+| `vmodel-simple-chat` | `gpt-oss-120b@deepinfra` | 0.037 / 0.17 | `chat` | Today's chat model, and Open WebUI's titles. `gpt-oss-20b` costs nearly the same, so the larger one is used. |
 | `vmodel-advanced-chat` | `deepseek-v4.1-flash@deepinfra` | 0.14 / 0.42 | – | As for the advanced agent. `qwen3.8-2.4t-a95b` costs about 14 times more and stays an experiment. |
 | `vmodel-coding` | `qwen3-coder-30b-a3b-instruct@siliconflow` | 0.07 / 0.28 | `code` | Today's coding model. |
 
-**Rule:** `vmodel-simple-agent` must stay the cheapest entry in the file, because Open WebUI's titles use it. If the owner later wants a stronger simple agent, titles need a vmodel of their own again. The rule is written in `config/gateway.example.yaml` and `config/README.md`, as the `chat-tasks` rule is today. The rules check does not enforce it *(Claude's call)*: "cheapest" has no single definition across input and output prices.
+**Rule:** a client's background calls use the cheapest model its key may call (principle 1 in `CLAUDE.md`, reworded with the owner on 2026-11-29). For Open WebUI that is `vmodel-simple-chat`, which must stay the cheaper of its two vmodels, because Open WebUI's titles use it. The rule is written in `config/gateway.example.yaml` and `config/README.md`, as the `chat-tasks` rule is today. The rules check does not enforce it *(Claude's call)*: "cheapest" has no single definition across input and output prices.
 
 **Three new experiment names** keep the models that today exist only as roles: `mistral-small-3.2-24b-instruct@deepinfra`, `gemma-4-26b-a4b-it@coreweave` and `qwen3-coder-30b-a3b-instruct@siliconflow`. They are copies of today's `classify`, `summarise` and `code` entries. All other experiment names stay as they are.
 
@@ -58,7 +58,7 @@ This applies to `config/gateway.example.yaml` in git and to the owner's own `con
 
 | Key alias | Secret | Team | May call | Budget | Limits per minute |
 |---|---|---|---|---|---|
-| `key-open-webui` | `KEY_OPEN_WEBUI` | `team-production` | `vmodel-simple-chat`, `vmodel-advanced-chat`, `vmodel-simple-agent` | $8 | none (as today's chat key) |
+| `key-open-webui` | `KEY_OPEN_WEBUI` | `team-production` | `vmodel-simple-chat`, `vmodel-advanced-chat` | $8 | none (as today's chat key) |
 | `key-node-red` | `KEY_NODE_RED` | `team-production` | `vmodel-simple-agent`, `vmodel-advanced-agent` | $4 | 30 requests, 100,000 tokens (as today) |
 | `key-thinkrail` | `KEY_THINKRAIL` | `team-production` | `vmodel-coding` | $10 | 30 requests, 300,000 tokens *(Claude's call)* |
 | `key-system-tests` | `KEY_SYSTEM_TESTS` | `team-experiments` | every name | $1 | none |
@@ -80,8 +80,10 @@ This applies to `config/gateway.example.yaml` in git and to the owner's own `con
 
 ## Open WebUI
 
-- `docker-compose.yml`: `OPENAI_API_KEY: ${KEY_OPEN_WEBUI:?…}` and `TASK_MODEL_EXTERNAL: vmodel-simple-agent`. Everything else in the chat service stays. `ENABLE_PERSISTENT_CONFIG` stays `False`, so the changed values apply on the next start.
-- **Goal: the model picker shows only the two chat vmodels.** The key also allows `vmodel-simple-agent` for titles, so Open WebUI will list it too, unless it can be hidden. The builder checks Open WebUI's current docs and tests in the sandbox whether a per-connection model filter (`OPENAI_API_CONFIGS` with `model_ids`) hides it and still lets titles work. If no clean way works, the picker shows three models, and the builder reports that to the owner before going further.
+- `docker-compose.yml`: `OPENAI_API_KEY: ${KEY_OPEN_WEBUI:?…}` and `TASK_MODEL_EXTERNAL: vmodel-simple-chat`. Everything else in the chat service stays. `ENABLE_PERSISTENT_CONFIG` stays `False`, so the changed values apply on the next start.
+- **Goal: the model picker shows only the two chat vmodels.** The key allows only those two, and the picker shows what the key allows, so no filter is needed. Titles use `vmodel-simple-chat`, the cheaper of the two.
+- **Why not `vmodel-simple-agent` for titles** (found in the sandbox, 2026-11-29, `docs/provider-facts.md`): Open WebUI uses `TASK_MODEL_EXTERNAL` only if that model is in its model list. Hiding `vmodel-simple-agent` with `OPENAI_API_CONFIGS`' `model_ids` also took it out of that list, and titles then went silently to the chat's own model. The owner chose titles on `vmodel-simple-chat` over a third model in the picker.
+- **Cost:** a title on `gpt-oss-120b`, which always reasons, costs roughly $0.0001, about five times one on Llama 8B, and at most about $0.0014 (8,192 output tokens). The fake upstream does not reason, so the real figure is checked on the host (step 6).
 - Existing chats point to the model `chat`, which no longer exists. The owner chooses a model in them again. This is noted in the test procedure.
 
 ## Scripts and tests
@@ -114,7 +116,7 @@ A new test procedure, `docs/test-procedures/switch-to-vmodels.md`, takes the own
 3. Add the five new secrets to `.env` or secrets-service, which keeps one secret named `rapidselector` with one field per `KEY_*`, edited in its admin UI.
 4. **The old names go first** *(Claude's call)*, so the old and new teams never exist at the same time and their budgets never add up to more than the global budget. A small one-off committed script, `scripts/remove-old-names.sh`, deletes exactly the old keys (`chat`, `node-red`, `smoke-test`, `scripts`, found by alias), then the old teams (`permanent`, `experiments`), then the old `scripts` user. It lists what it will delete and asks for confirmation, and a name that is already gone is not an error, so it can be run again. The delete calls are checked against LiteLLM's current docs and recorded in `docs/provider-facts.md`, and the script is tested at level 1 in the sandbox. Open WebUI cannot answer from here until step 6, and the scripts cannot run until step 5. If the hourly `write-metrics.sh` run falls anywhere between step 1 and step 5, it keeps the old figures, and a stale-figures alert is possible but harmless. The script is removed from the repository once the switch is verified.
 5. `./rapidselector.sh restart gateway`, then `./rapidselector.sh run-script scripts/setup-keys.sh`. This creates the new teams, keys and scripts user.
-6. Recreate the chat service so Open WebUI uses `KEY_OPEN_WEBUI`, then check the picker and a title.
+6. Recreate the chat service so Open WebUI uses `KEY_OPEN_WEBUI`, then check the picker (two models) and a title, and the title's cost on LiteLLM's Logs page.
 7. Run the smoke test. Its cost: five short calls, below $0.001.
 8. Remove the old secrets from `.env` or secrets-service.
 9. `status.sh` shows the two new teams and their budgets. If the switch is before 1 December, their reset date is 2026-12-01.
@@ -127,7 +129,7 @@ Then Node-RED and ThinkRail get their keys (`docs/user-guide.md`). Connecting Th
 ## Records
 
 - `docs/decisions.md`: a dated decision with the reasons above (keys named after clients, one client per key, vmodels by kind of work, teams renamed, the new budgets), and later, under "Tested in practice", the switch and the recorded spend for each vmodel.
-- `CLAUDE.md` says "Clients call roles, stable names defined in the gateway". With the owner's approval of this design, "roles" becomes "vmodels" there, and nothing else in `CLAUDE.md` changes.
+- `CLAUDE.md` says "Clients call roles, stable names defined in the gateway". With the owner's approval of this design, "roles" becomes "vmodels" there. Principle 1's hidden-usage sentence becomes "These must either be disabled or pointed at the cheapest model the client's key may call." (owner, 2026-11-29). Nothing else in `CLAUDE.md` changes.
 - `docs/roadmap.md`, "Now": the switch, as soon as the work is ready.
 
 ## Left to the builder
