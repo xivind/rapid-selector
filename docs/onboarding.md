@@ -103,15 +103,15 @@ Do it once, with a real new model, so the steps are known before they are needed
 ### R1. Pick it
 
 - **Check first:** the model and host are not already in `config/gateway.yaml` under another name (the first pick on 2026-11-11 turned out to be what `summarise` pointed at), and the model is on OpenRouter with an endpoint at one of the four allowed providers that has zero data retention, not in the flex tier and without Safety Retention, and its price at that host. If none qualifies, pick another model; a fifth provider is a decision of its own.
-- **Cost, flagged before anything runs:** the smoke test's one call to it, a fraction of a cent for a small model, and whatever is then spent trying it in chat.
+- **Cost, flagged before anything runs:** the smoke test's one call to it, a fraction of a cent for a small model, and nothing more: experiment names cannot be called from Open WebUI.
 
 ### R2. Add it
 
-Follow the user guide, "Add a model or an experiment name", as an experiment name (`model@host`): the entry in `config/gateway.yaml`, `scripts/check-prices.sh`, `scripts/copy-config.sh to` if you edit on another machine, then on the host `./rapidselector.sh restart gateway` and `setup-keys.sh`, and one smoke-test call with `--name`. Then see it in Open WebUI, LiteLLM's Models page (one name more) and, after a call, Grafana's LLM dashboard.
+Follow the user guide, "Add a model or an experiment name", as an experiment name (`model@host`): the entry in `config/gateway.yaml`, `scripts/check-prices.sh`, `scripts/copy-config.sh to` if you edit on another machine, then on the host `./rapidselector.sh restart gateway` and `setup-keys.sh`, and one smoke-test call with `--name`. Then see it on LiteLLM's Models page (one name more; Open WebUI does not show it, as its key may call only the two chat vmodels) and, after a call, Grafana's LLM dashboard.
 
 ### R3. Remove it
 
-The reverse: delete the entry, `check-prices.sh`, `copy-config.sh to` if you edit on another machine, `restart gateway`, `setup-keys.sh` (which takes the name off the keys' lists). Then confirm it is gone from Open WebUI and the Models page, and that `smoke-test.sh --name <name>` stops with "the gateway has no name", without a call. Its past spend stays in the usage and logs.
+The reverse: delete the entry, `check-prices.sh`, `copy-config.sh to` if you edit on another machine, `restart gateway`, `setup-keys.sh` (which takes the name off the keys' lists). Then confirm it is gone from the Models page, and that `smoke-test.sh --name <name>` stops with "the gateway has no name", without a call. Its past spend stays in the usage and logs.
 
 
 ## Where each change is made

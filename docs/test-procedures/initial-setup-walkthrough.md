@@ -24,7 +24,7 @@ Commands run on the host, in the clone. Expected values come from your own `conf
 | B1a | **Before anything is started:** the level 1 tests use the same container names as the real stack, so they run only now. Install `jq`; without Node, `git clone --depth 1 --branch v1.11.0 https://github.com/bats-core/bats-core.git ~/bats-core`. Then `~/bats-core/bin/bats tests/*.bats 2>&1 \| tee ~/level1.log`, and `grep -c '^ok' ~/level1.log; grep '^not ok' ~/level1.log` | A count of passed tests and no `not ok` lines (it takes a while on a Pi, plus about 2 GB of images) | 0 |
 | B2 | `free -h`, then README "4. Start everything" | All three `healthy` | 0 |
 | B3 | README "5. Create the teams and keys in the gateway" | The teams' and keys' budgets from `config/home.env`, and as many names as `config/gateway.yaml` holds | 0 |
-| B4 | README "6. Create the Open WebUI admin account" | Every name in the model list | 0 |
+| B4 | README "6. Create the Open WebUI admin account" | The two chat vmodels in the model list | 0 |
 | B5 | `free -h` again, and `ps -eo rss,comm --sort=-rss \| head -15` (`docker stats` shows no memory where the kernel's memory control is off) | The stack fits, with room to spare (about 0.8 GiB more than at B2 was seen with the slim Open WebUI image) | 0 |
 | B6 | README "7. Run the smoke test" | Every vmodel with `200` and a cost above zero, two `refused:` lines, `OK` | under $0.01 |
 

@@ -61,9 +61,9 @@ Without `--days`, `reconcile.sh` looks at the last 7 completed UTC days. Today i
    ./rapidselector.sh run-script scripts/smoke-test.sh --name <name>
    ```
 
-**You should see:** `restart gateway` prints `rules ok: <n> entries` and restarts; the smoke test prints the name with `200` and a cost above zero, and ends with `OK`; Open WebUI lists the name after a page reload.
+**You should see:** `restart gateway` prints `rules ok: <n> entries` and restarts; the smoke test prints the name with `200` and a cost above zero, and ends with `OK`; LiteLLM's Models page lists the name. Open WebUI does not: its key may call only the two chat vmodels.
 
-**Cost:** the smoke test call, and whatever you then spend in chat. A new model is something to flag before using it at length (`CLAUDE.md`).
+**Cost:** the smoke test call. A new model is something to flag before using it at length (`CLAUDE.md`).
 
 **If it fails:** `restart gateway` exits 5 with a `FAIL` line naming the entry and the rule: fix it in `config/` where you edit it (and copy it again if that is another machine), then restart. If you edit on another machine, a fix made on the host is overwritten by the next copy. A smoke test with cost 0 means a price is missing. The level 1 tests use the example config (`config/gateway.example.yaml`), so a change to your own needs no test change.
 
