@@ -17,10 +17,11 @@ RAPIDSELECTOR_SECRETS=(
   LITELLM_UI_PASSWORD
   RAPIDSELECTOR_OPENROUTER_KEY
   WEBUI_SECRET_KEY
-  KEY_CHAT
+  KEY_OPEN_WEBUI
   KEY_NODE_RED
-  KEY_SMOKE_TEST
-  KEY_SCRIPTS
+  KEY_THINKRAIL
+  KEY_SYSTEM_TESTS
+  KEY_SYSTEM_SCRIPTS
 )
 
 # Optional secrets: loaded when set, never required to start. The scripts that use one check
@@ -30,15 +31,29 @@ RAPIDSELECTOR_OPTIONAL_SECRETS=(
   OPENROUTER_MANAGEMENT_KEY
 )
 
+# The vmodels every home's gateway config must define (kind vmodel): the stable names clients call.
+# The rules check (scripts/check-prices.sh) refuses a config without any of them.
+RAPIDSELECTOR_VMODELS=(
+  vmodel-simple-chat
+  vmodel-advanced-chat
+  vmodel-simple-agent
+  vmodel-advanced-agent
+  vmodel-coding
+)
+
 # The settings every home's config/home.env must hold (config/home.example.env explains each).
 # The rules check (scripts/check-prices.sh) checks them; scripts/setup-keys.sh reads them.
 RAPIDSELECTOR_HOME_SETTINGS=(
-  BUDGET_TEAM_PERMANENT
+  BUDGET_TEAM_PRODUCTION
   BUDGET_TEAM_EXPERIMENTS
+  BUDGET_KEY_OPEN_WEBUI
   BUDGET_KEY_NODE_RED
-  BUDGET_KEY_SMOKE_TEST
+  BUDGET_KEY_THINKRAIL
+  BUDGET_KEY_SYSTEM_TESTS
   NODE_RED_RPM
   NODE_RED_TPM
+  THINKRAIL_RPM
+  THINKRAIL_TPM
   ALLOWED_HOSTS
 )
 
@@ -122,7 +137,7 @@ home_env_failures() {
           if [[ "$name" == BUDGET_TEAM_* ]]; then teams_ok=0; fi
         fi
         ;;
-      NODE_RED_RPM | NODE_RED_TPM)
+      NODE_RED_RPM | NODE_RED_TPM | THINKRAIL_RPM | THINKRAIL_TPM)
         [[ "$value" =~ ^[1-9][0-9]*$ ]] || echo "$name must be a whole number above zero"
         ;;
       ALLOWED_HOSTS)
@@ -137,7 +152,7 @@ home_env_failures() {
     esac
   done
   if [ "$global" != "-" ] && [ "$teams_ok" -eq 1 ]; then
-    awk -v p="$(home_env_value "$file" BUDGET_TEAM_PERMANENT)" -v e="$(home_env_value "$file" BUDGET_TEAM_EXPERIMENTS)" -v g="$global" \
+    awk -v p="$(home_env_value "$file" BUDGET_TEAM_PRODUCTION)" -v e="$(home_env_value "$file" BUDGET_TEAM_EXPERIMENTS)" -v g="$global" \
       'BEGIN { if (p + e > g + 0) printf "team budgets add up to %g, above the global budget %s (litellm_settings.max_budget)\n", p + e, g }'
   fi
 }

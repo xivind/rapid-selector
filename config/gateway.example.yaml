@@ -3,17 +3,17 @@
 # The only list of models: every entry is pinned to one OpenRouter endpoint, with fallbacks
 # off and zero data retention required. scripts/check-prices.sh checks every rule.
 # Prices are the pinned endpoint's (USD per token), checked with scripts/check-prices.sh on
-# 2026-11-12. Prices at a host change without notice: check them again before you use them.
+# 2026-11-29. Prices at a host change without notice: check them again before you use them.
 # LiteLLM records the cost OpenRouter reports when a response carries one; these prices
 # are the fallback that keeps spend above zero if it does not.
-# The role chat-tasks must exist in every home: Open WebUI makes its background calls
-# (titles) with it. Point it at your cheapest model.
+# vmodel-simple-agent must stay the cheapest entry: Open WebUI's titles use it.
+# All five vmodels must exist in every home (the rules check refuses a config without one).
 # litellm_settings.max_budget is the global budget: the team budgets in config/home.env must
 # add up to no more than it.
 
 model_list:
-  # --- Roles (permanent use) ---
-  - model_name: chat-tasks
+  # --- vmodels (permanent use) ---
+  - model_name: vmodel-simple-agent
     litellm_params:
       model: openrouter/meta-llama/llama-3.1-8b-instruct
       api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
@@ -28,7 +28,75 @@ model_list:
           zdr: true
           data_collection: deny
     model_info:
-      rapidselector_kind: role
+      rapidselector_kind: vmodel
+      reasoning: false
+  - model_name: vmodel-advanced-agent
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.00000014
+      output_cost_per_token: 0.00000042
+      extra_body:
+        provider:
+          order: ["deepinfra/fp8"]
+          only: ["deepinfra/fp8"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: vmodel
+      reasoning: true
+  - model_name: vmodel-simple-chat
+    litellm_params:
+      model: openrouter/openai/gpt-oss-120b
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.000000037
+      output_cost_per_token: 0.00000017
+      extra_body:
+        provider:
+          order: ["deepinfra/bf16"]
+          only: ["deepinfra/bf16"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: vmodel
+      reasoning: true
+  - model_name: vmodel-advanced-chat
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.00000014
+      output_cost_per_token: 0.00000042
+      extra_body:
+        provider:
+          order: ["deepinfra/fp8"]
+          only: ["deepinfra/fp8"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: vmodel
+      reasoning: true
+  - model_name: vmodel-coding
+    litellm_params:
+      model: openrouter/qwen/qwen3-coder-30b-a3b-instruct
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.00000007
+      output_cost_per_token: 0.00000028
+      extra_body:
+        provider:
+          order: ["siliconflow/fp8"]
+          only: ["siliconflow/fp8"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: vmodel
       reasoning: false
 
   # --- Experiment names (chat and the arena), smallest to largest ---

@@ -64,7 +64,7 @@ services:
     environment:
       # The gateway is the only connection, with chat's own virtual key.
       OPENAI_API_BASE_URL: http://gateway:4000/v1
-      OPENAI_API_KEY: ${KEY_CHAT:?set KEY_CHAT}
+      OPENAI_API_KEY: ${KEY_OPEN_WEBUI:?set KEY_OPEN_WEBUI}
       ENABLE_OLLAMA_API: "False"
       ENABLE_DIRECT_CONNECTIONS: "False"
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY}
