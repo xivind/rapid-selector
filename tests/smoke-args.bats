@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Level 1: which names scripts/smoke-test.sh calls, tested without the network.
-# A stand-in curl plays the gateway: /model/info lists one role and two experiment names,
+# A stand-in curl plays the gateway: /model/info lists one vmodel and two experiment names,
 # every chat call is answered with 200 and a cost, and both probes are refused.
 
 load helpers
@@ -22,7 +22,7 @@ done
 case "$url" in
   */model/info)
     printf '%s\n200' '{"data":[
-      {"model_name":"classify","model_info":{"rapidselector_kind":"role","reasoning":false}},
+      {"model_name":"vmodel-simple-agent","model_info":{"rapidselector_kind":"vmodel","reasoning":false}},
       {"model_name":"llama-3.1-8b-instruct@deepinfra","model_info":{"rapidselector_kind":"experiment","reasoning":false}},
       {"model_name":"gpt-oss-20b@deepinfra","model_info":{"rapidselector_kind":"experiment","reasoning":true}}]}'
     ;;
@@ -42,18 +42,18 @@ STUB
   export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
   export CALL_LOG="$BATS_TEST_TMPDIR/calls"
   : > "$CALL_LOG"
-  export LITELLM_MASTER_KEY=sk-master KEY_SMOKE_TEST=sk-smoke RAPIDSELECTOR_LAN_ADDRESS=127.0.0.1 GATEWAY_PORT=4000
+  export LITELLM_MASTER_KEY=sk-master KEY_SYSTEM_TESTS=sk-smoke RAPIDSELECTOR_LAN_ADDRESS=127.0.0.1 GATEWAY_PORT=4000
 }
 
 called_models() {
   jq -r .model "$CALL_LOG"
 }
 
-@test "without options, only the roles are called" {
+@test "without options, only the vmodels are called" {
   run "$REPO/scripts/smoke-test.sh"
   echo "$output"
   [ "$status" -eq 0 ]
-  [ "$(called_models)" = "classify" ]
+  [ "$(called_models)" = "vmodel-simple-agent" ]
 }
 
 @test "--name calls only that name, with low effort for a reasoning model" {

@@ -145,7 +145,7 @@ metric() {
 }
 
 # run_setup_keys [VAR=value...]: run scripts/setup-keys.sh through rapidselector.sh with the
-# test settings; extra assignments (e.g. BUDGET_KEY_SMOKE_TEST=0.03) go into its environment.
+# test settings; extra assignments (e.g. BUDGET_KEY_SYSTEM_TESTS=0.03) go into its environment.
 run_setup_keys() {
   (cd "$REPO" && env "$@" RAPIDSELECTOR_ENV_FILE="$TEST_ENV_FILE" ./rapidselector.sh run-script scripts/setup-keys.sh)
 }

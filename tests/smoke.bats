@@ -20,8 +20,8 @@ setup() {
   run run_smoke_test
   echo "$output"
   [ "$status" -eq 0 ]
-  for role in $(config_roles); do
-    grep -qE "^$role +200 +0\.[0-9]*[1-9]" <<<"$output" || { echo "no line for $role"; false; }
+  for vm in $(config_vmodels); do
+    grep -qE "^$vm +200 +0\.[0-9]*[1-9]" <<<"$output" || { echo "no line for $vm"; false; }
   done
   grep -q "refused: openai/gpt-4o" <<<"$output"
   grep -q "refused: /openrouter/v1/chat/completions" <<<"$output"
