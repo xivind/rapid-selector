@@ -30,10 +30,12 @@ all_state() {
 }
 
 @test "setup-keys registers our own key values" {
-  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_SYSTEM_TESTS; do
+  for k in KEY_NODE_RED KEY_SYSTEM_TESTS; do
     gw_call "$(test_env "$k")" vmodel-simple-agent
     [ "$GW_STATUS" = "200" ] || { echo "$k -> $GW_STATUS $output"; false; }
   done
+  gw_call "$(test_env KEY_OPEN_WEBUI)" vmodel-simple-chat
+  [ "$GW_STATUS" = "200" ]
   gw_call "$(test_env KEY_THINKRAIL)" vmodel-coding
   [ "$GW_STATUS" = "200" ]
   [ "$(key_state "$(test_env KEY_NODE_RED)" | jq -r '.team_id')" = "team-production" ]
@@ -85,13 +87,24 @@ all_state() {
   [ "$(upstream_requests | jq length)" = "0" ]
 }
 
+@test "open webui key may use its two chat vmodels only" {
+  gw_call "$(test_env KEY_OPEN_WEBUI)" vmodel-advanced-chat
+  [ "$GW_STATUS" = "200" ]
+  upstream_reset
+  gw_call "$(test_env KEY_OPEN_WEBUI)" vmodel-simple-agent
+  [ "$GW_STATUS" -ge 400 ] && [ "$GW_STATUS" -lt 500 ]
+  [ "$(upstream_requests | jq length)" = "0" ]
+}
+
 @test "virtual keys are refused on pass-through and admin routes" {
-  # The body names a model every key may use, so only allowed_routes can refuse it.
+  # The body names a model the key may use, so only allowed_routes can refuse it.
   for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_SYSTEM_TESTS; do
+    model=vmodel-simple-agent
+    [ "$k" = KEY_OPEN_WEBUI ] && model=vmodel-simple-chat
     for path in /openrouter/v1/chat/completions /anthropic/v1/messages /key/generate; do
       code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$GATEWAY_URL$path" \
         -H "Authorization: Bearer $(test_env "$k")" -H 'Content-Type: application/json' \
-        -d '{"model":"vmodel-simple-agent","messages":[{"role":"user","content":"hi"}]}')"
+        -d "{\"model\":\"$model\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}")"
       [ "$code" = "401" ] || [ "$code" = "403" ] || { echo "$k $path -> $code"; false; }
     done
   done
@@ -100,14 +113,14 @@ all_state() {
 
 @test "a request body cannot change the pin, zero data retention or the model list" {
   failures=()
-  pin='{"order":["deepinfra/fp8"],"only":["deepinfra/fp8"],"allow_fallbacks":false,"zdr":true,"data_collection":"deny"}'
+  pin='{"order":["deepinfra/bf16"],"only":["deepinfra/bf16"],"allow_fallbacks":false,"zdr":true,"data_collection":"deny"}'
   for override in \
     '{"provider":{"order":["elsewhere"],"allow_fallbacks":true,"zdr":false}}' \
     '{"extra_body":{"provider":{"order":["elsewhere"],"zdr":false}}}' \
     '{"models":["openai/gpt-4o","anthropic/claude-3.5-sonnet"]}' \
     '{"route":"fallback","transforms":["middle-out"]}'; do
     upstream_reset
-    gw_call "$(test_env KEY_OPEN_WEBUI)" vmodel-simple-agent "$override"
+    gw_call "$(test_env KEY_OPEN_WEBUI)" vmodel-simple-chat "$override"
     body="$(upstream_requests | jq -c '.[-1].body')"
     [ "$(jq -cS '.provider' <<<"$body")" = "$(jq -cS . <<<"$pin")" ] || failures+=("$override -> provider $(jq -c .provider <<<"$body")")
     [ "$(jq -c '[has("models"), has("route"), has("transforms"), has("extra_body")]' <<<"$body")" = "[false,false,false,false]" ] \
@@ -156,7 +169,7 @@ all_state() {
 }
 
 @test "each production key gets exactly its vmodels" {
-  [ "$(key_state "$(test_env KEY_OPEN_WEBUI)" | jq -c '.models | sort')" = '["vmodel-advanced-chat","vmodel-simple-agent","vmodel-simple-chat"]' ]
+  [ "$(key_state "$(test_env KEY_OPEN_WEBUI)" | jq -c '.models | sort')" = '["vmodel-advanced-chat","vmodel-simple-chat"]' ]
   [ "$(key_state "$(test_env KEY_NODE_RED)" | jq -c '.models | sort')" = '["vmodel-advanced-agent","vmodel-simple-agent"]' ]
   [ "$(key_state "$(test_env KEY_THINKRAIL)" | jq -c '.models')" = '["vmodel-coding"]' ]
   for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL; do

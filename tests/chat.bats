@@ -56,10 +56,9 @@ upstream_models() {
   [ "$code" -ge 400 ] && [ "$code" -lt 500 ]
 }
 
-@test "the picker offers the three vmodels key-open-webui allows" {
-  # vmodel-simple-agent stays listed: hiding it also stops titles using it (provider-facts).
+@test "the picker offers the two chat vmodels only" {
   models="$(chat_api GET /api/models | jq -c '[.data[].id] | sort')"
-  [ "$models" = '["vmodel-advanced-chat","vmodel-simple-agent","vmodel-simple-chat"]' ] || { echo "open webui: $models"; false; }
+  [ "$models" = '["vmodel-advanced-chat","vmodel-simple-chat"]' ] || { echo "open webui: $models"; false; }
 }
 
 @test "a chat completion goes through the gateway" {
@@ -77,20 +76,21 @@ upstream_models() {
   wait_for_key_spend_above "$(test_env KEY_OPEN_WEBUI)" "$spend_before"
 }
 
-@test "title generation uses vmodel-simple-agent" {
-  # vmodel-simple-agent points at meta-llama/llama-3.1-8b-instruct in the example config.
+@test "titles use vmodel-simple-chat, the cheaper of the two" {
+  # The chat is on vmodel-advanced-chat (deepseek/deepseek-v4.1-flash in the example config), so a title
+  # that silently fell back to the chat's own model would not reach the upstream as gpt-oss-120b.
   run chat_api POST /api/v1/tasks/title/completions \
-    '{"model":"vmodel-simple-chat","messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"hello"}]}'
+    '{"model":"vmodel-advanced-chat","messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"hello"}]}'
   echo "$(date -u +%FT%TZ) chat.bats: title task -> upstream models $(upstream_models); response ${output:0:200}" >> "$FINDINGS"
-  [ "$(upstream_models)" = '["meta-llama/llama-3.1-8b-instruct"]' ]
+  [ "$(upstream_models)" = '["openai/gpt-oss-120b"]' ]
 }
 
 @test "no tags, follow-up or autocomplete calls reach the upstream" {
   msgs='"messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"hello"}]'
-  chat_api POST /api/v1/tasks/tags/completions "{\"model\":\"vmodel-simple-agent\",$msgs}" >/dev/null || true
-  chat_api POST /api/v1/tasks/follow_up/completions "{\"model\":\"vmodel-simple-agent\",$msgs}" >/dev/null || true
-  chat_api POST /api/v1/tasks/auto/completions '{"model":"vmodel-simple-agent","prompt":"hel","type":"general"}' >/dev/null || true
-  chat_api POST /api/v1/tasks/queries/completions "{\"model\":\"vmodel-simple-agent\",\"type\":\"web_search\",$msgs}" >/dev/null || true
+  chat_api POST /api/v1/tasks/tags/completions "{\"model\":\"vmodel-simple-chat\",$msgs}" >/dev/null || true
+  chat_api POST /api/v1/tasks/follow_up/completions "{\"model\":\"vmodel-simple-chat\",$msgs}" >/dev/null || true
+  chat_api POST /api/v1/tasks/auto/completions '{"model":"vmodel-simple-chat","prompt":"hel","type":"general"}' >/dev/null || true
+  chat_api POST /api/v1/tasks/queries/completions "{\"model\":\"vmodel-simple-chat\",\"type\":\"web_search\",$msgs}" >/dev/null || true
   [ "$(upstream_requests | jq length)" = "0" ] || { echo "$(upstream_models)"; false; }
 }
 

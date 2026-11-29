@@ -47,7 +47,7 @@ ALL_NAMES="$(jq -c '[.data[].model_name] | unique' <<<"$model_info")"
 VMODELS="$(jq -c '[.data[] | select(.model_info.rapidselector_kind == "vmodel") | .model_name] | unique' <<<"$model_info")"
 [ "$(jq length <<<"$VMODELS")" -gt 0 ] || die 1 "no entry of kind vmodel in config/gateway.yaml"
 # What each production key may call. The rules check has made sure all five vmodels exist.
-MODELS_OPEN_WEBUI='["vmodel-simple-chat","vmodel-advanced-chat","vmodel-simple-agent"]'
+MODELS_OPEN_WEBUI='["vmodel-simple-chat","vmodel-advanced-chat"]'
 MODELS_NODE_RED='["vmodel-simple-agent","vmodel-advanced-agent"]'
 MODELS_THINKRAIL='["vmodel-coding"]'
 
