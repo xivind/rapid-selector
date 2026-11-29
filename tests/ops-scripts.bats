@@ -33,7 +33,7 @@ run_ops() {
 # no_secret_in_output: none of the keys the scripts hold appears in $output.
 no_secret_in_output() {
   local name
-  for name in KEY_SCRIPTS OPENROUTER_MANAGEMENT_KEY LITELLM_MASTER_KEY; do
+  for name in KEY_SYSTEM_SCRIPTS OPENROUTER_MANAGEMENT_KEY LITELLM_MASTER_KEY; do
     [[ "$output" != *"$(test_env "$name")"* ]] || { echo "$name in the output"; return 1; }
   done
 }
@@ -50,6 +50,8 @@ STATUS_GAUGES="rapidselector_openrouter_balance_usd rapidselector_openrouter_key
   [[ "$output" == *'$19.00'* ]]
   # It read the inference key by its hash, found in the list by name, with disabled keys listed.
   [ "$(openrouter_requests | jq '[.[] | select(.path | test("^/api/v1/keys/.+"))] | length')" = "1" ]
+  grep -q '^ *Team team-production' <<<"$output"
+  grep -q '^ *Team team-experiments' <<<"$output"
 }
 
 @test "status.sh exits 1 with a balance below \$10" {
@@ -121,9 +123,9 @@ activity_for_today() {
 @test "reconcile.sh matches the gateway's real spend" {
   # Calls cannot be made yesterday, so they are made today, and the script is told that
   # tomorrow is today (RECONCILE_TODAY, for tests only), which makes today the last completed day.
-  gw_call "$(test_env KEY_SMOKE_TEST)" chat-tasks
+  gw_call "$(test_env KEY_SYSTEM_TESTS)" vmodel-simple-agent
   [ "$GW_STATUS" = "200" ]
-  gw_call "$(test_env KEY_SMOKE_TEST)" gpt-oss-120b@coreweave
+  gw_call "$(test_env KEY_SYSTEM_TESTS)" gpt-oss-120b@coreweave
   [ "$GW_STATUS" = "200" ]
   models="$(todays_gateway_models)"
   echo "gateway: $models"

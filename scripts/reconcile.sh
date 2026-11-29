@@ -10,7 +10,7 @@
 #          limit). --prometheus prints Prometheus text format instead (README).
 #          RECONCILE_TODAY=YYYY-MM-DD sets "today", for tests only.
 # Secrets: OPENROUTER_MANAGEMENT_KEY (read-only use: keys and activity; optional for the system,
-#          but without it this script exits 3), KEY_SCRIPTS.
+#          but without it this script exits 3), KEY_SYSTEM_SCRIPTS.
 #          OPENROUTER_INFERENCE_KEY_NAME from .env.
 # Cost:    nothing (no model call).
 # Exit:    0 nothing flagged, 1 a line flagged, 2 a source could not be read or wrong usage,
@@ -35,7 +35,7 @@ while [ "$#" -gt 0 ]; do
 done
 [[ "$days" =~ ^[1-9][0-9]*$ ]] && [ "$days" -le 30 ] || die 2 "$USAGE"
 require_management_key reconcile.sh
-require_env KEY_SCRIPTS RAPIDSELECTOR_LAN_ADDRESS GATEWAY_PORT
+require_env KEY_SYSTEM_SCRIPTS RAPIDSELECTOR_LAN_ADDRESS GATEWAY_PORT
 
 today="${RECONCILE_TODAY:-$(date -u +%F)}"
 first="$(date -u -d "$today - $days days" +%F)" || die 2 "RECONCILE_TODAY must be a date (YYYY-MM-DD)"

@@ -68,7 +68,7 @@
                 },
                 "metadata": {
                   "key_alias": "node-red",
-                  "team_id": "permanent",
+                  "team_id": "team-production",
                   "user_id": null,
                   "user_email": null,
                   "key_exists": true
@@ -98,7 +98,7 @@
             },
             "metadata": {},
             "api_key_breakdown": {
-              "hash-smoke-test": {
+              "hash-key-system-tests": {
                 "metrics": {
                   "spend": 1.22e-05,
                   "flat_cost": 0.0,
@@ -119,8 +119,8 @@
                   "timed_requests": 1
                 },
                 "metadata": {
-                  "key_alias": "smoke-test",
-                  "team_id": "experiments",
+                  "key_alias": "key-system-tests",
+                  "team_id": "team-experiments",
                   "user_id": null,
                   "user_email": null,
                   "key_exists": true
@@ -130,7 +130,7 @@
           }
         },
         "model_groups": {
-          "classify": {
+          "vmodel-simple-agent": {
             "metrics": {
               "spend": 3.5e-05,
               "flat_cost": 0.0,
@@ -174,7 +174,7 @@
                 },
                 "metadata": {
                   "key_alias": "node-red",
-                  "team_id": "permanent",
+                  "team_id": "team-production",
                   "user_id": null,
                   "user_email": null,
                   "key_exists": true
@@ -204,7 +204,7 @@
             },
             "metadata": {},
             "api_key_breakdown": {
-              "hash-smoke-test": {
+              "hash-key-system-tests": {
                 "metrics": {
                   "spend": 1.22e-05,
                   "flat_cost": 0.0,
@@ -225,8 +225,8 @@
                   "timed_requests": 1
                 },
                 "metadata": {
-                  "key_alias": "smoke-test",
-                  "team_id": "experiments",
+                  "key_alias": "key-system-tests",
+                  "team_id": "team-experiments",
                   "user_id": null,
                   "user_email": null,
                   "key_exists": true
@@ -280,13 +280,13 @@
                 },
                 "metadata": {
                   "key_alias": "node-red",
-                  "team_id": "permanent",
+                  "team_id": "team-production",
                   "user_id": null,
                   "user_email": null,
                   "key_exists": true
                 }
               },
-              "hash-smoke-test": {
+              "hash-key-system-tests": {
                 "metrics": {
                   "spend": 1.22e-05,
                   "flat_cost": 0.0,
@@ -307,8 +307,8 @@
                   "timed_requests": 1
                 },
                 "metadata": {
-                  "key_alias": "smoke-test",
-                  "team_id": "experiments",
+                  "key_alias": "key-system-tests",
+                  "team_id": "team-experiments",
                   "user_id": null,
                   "user_email": null,
                   "key_exists": true
@@ -362,13 +362,13 @@
                 },
                 "metadata": {
                   "key_alias": "node-red",
-                  "team_id": "permanent",
+                  "team_id": "team-production",
                   "user_id": null,
                   "user_email": null,
                   "key_exists": true
                 }
               },
-              "hash-smoke-test": {
+              "hash-key-system-tests": {
                 "metrics": {
                   "spend": 1.22e-05,
                   "flat_cost": 0.0,
@@ -389,8 +389,8 @@
                   "timed_requests": 1
                 },
                 "metadata": {
-                  "key_alias": "smoke-test",
-                  "team_id": "experiments",
+                  "key_alias": "key-system-tests",
+                  "team_id": "team-experiments",
                   "user_id": null,
                   "user_email": null,
                   "key_exists": true
@@ -422,13 +422,13 @@
             },
             "metadata": {
               "key_alias": "node-red",
-              "team_id": "permanent",
+              "team_id": "team-production",
               "user_id": null,
               "user_email": null,
               "key_exists": true
             }
           },
-          "hash-smoke-test": {
+          "hash-key-system-tests": {
             "metrics": {
               "spend": 1.22e-05,
               "flat_cost": 0.0,
@@ -449,8 +449,8 @@
               "timed_requests": 1
             },
             "metadata": {
-              "key_alias": "smoke-test",
-              "team_id": "experiments",
+              "key_alias": "key-system-tests",
+              "team_id": "team-experiments",
               "user_id": null,
               "user_email": null,
               "key_exists": true
@@ -502,13 +502,13 @@
                 },
                 "metadata": {
                   "key_alias": "node-red",
-                  "team_id": "permanent",
+                  "team_id": "team-production",
                   "user_id": null,
                   "user_email": null,
                   "key_exists": true
                 }
               },
-              "hash-smoke-test": {
+              "hash-key-system-tests": {
                 "metrics": {
                   "spend": 1.22e-05,
                   "flat_cost": 0.0,
@@ -529,8 +529,8 @@
                   "timed_requests": 1
                 },
                 "metadata": {
-                  "key_alias": "smoke-test",
-                  "team_id": "experiments",
+                  "key_alias": "key-system-tests",
+                  "team_id": "team-experiments",
                   "user_id": null,
                   "user_email": null,
                   "key_exists": true

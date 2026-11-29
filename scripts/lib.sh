@@ -255,9 +255,9 @@ read_url() {
   printf '%s\n' "${response%$'\n'*}"
 }
 
-# gw_read <path>: GET on the gateway with KEY_SCRIPTS; see read_url.
+# gw_read <path>: GET on the gateway with KEY_SYSTEM_SCRIPTS; see read_url.
 gw_read() {
-  read_url "http://${RAPIDSELECTOR_LAN_ADDRESS}:${GATEWAY_PORT}$1" "$KEY_SCRIPTS" "the gateway"
+  read_url "http://${RAPIDSELECTOR_LAN_ADDRESS}:${GATEWAY_PORT}$1" "$KEY_SYSTEM_SCRIPTS" "the gateway"
 }
 
 # or_read <path>: GET on OpenRouter's API (OPENROUTER_API_BASE_URL, for tests) with

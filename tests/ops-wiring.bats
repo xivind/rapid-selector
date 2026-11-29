@@ -84,8 +84,8 @@ post_file() {
 @test "status.sh reads team answers larger than one argument" {
   # 600 keys in each team's answer, about 200 KB each, as a busy gateway's /team/info could be.
   curl -sS -X POST "$FAKE_UPSTREAM_URL/_gateway" -d '{"team_keys": 600}' >/dev/null
-  [ "$(curl -sS "$FAKE_UPSTREAM_URL/team/info?team_id=permanent" | wc -c)" -gt 131072 ]
+  [ "$(curl -sS "$FAKE_UPSTREAM_URL/team/info?team_id=team-production" | wc -c)" -gt 131072 ]
   run_wired scripts/status.sh
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Team permanent"* ]]
+  [[ "$output" == *"Team team-production"* ]]
 }

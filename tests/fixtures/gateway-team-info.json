@@ -1,8 +1,8 @@
 {
-  "team_id": "experiments",
+  "team_id": "team-experiments",
   "team_info": {
-    "team_alias": "experiments",
-    "team_id": "experiments",
+    "team_alias": "team-experiments",
+    "team_id": "team-experiments",
     "organization_id": null,
     "admins": [],
     "members": [],
@@ -24,9 +24,9 @@
     "budget_duration": "30d",
     "budget_limits": null,
     "models": [
-      "chat",
-      "classify",
-      "code",
+      "vmodel-simple-chat",
+      "vmodel-simple-agent",
+      "vmodel-coding",
       "deepseek-v4.1-flash@deepinfra",
       "gpt-oss-120b@coreweave",
       "gpt-oss-120b@deepinfra",
@@ -34,7 +34,7 @@
       "llama-3.1-8b-instruct@deepinfra",
       "llama-3.2-1b-instruct@cloudflare",
       "qwen3.8-2.4t-a95b@siliconflow",
-      "summarise"
+      "vmodel-advanced-agent"
     ],
     "blocked": false,
     "router_settings": {},
@@ -66,17 +66,17 @@
   },
   "keys": [
     {
-      "token": "hash-chat",
+      "token": "hash-key-open-webui",
       "key_name": "sk-...REDACTED",
-      "key_alias": "chat",
+      "key_alias": "key-open-webui",
       "soft_budget_cooldown": false,
       "spend": 0.0,
       "total_spend": 0.0,
       "expires": null,
       "models": [
-        "chat",
-        "classify",
-        "code",
+        "vmodel-simple-chat",
+        "vmodel-simple-agent",
+        "vmodel-coding",
         "deepseek-v4.1-flash@deepinfra",
         "gpt-oss-120b@coreweave",
         "gpt-oss-120b@deepinfra",
@@ -84,13 +84,13 @@
         "llama-3.1-8b-instruct@deepinfra",
         "llama-3.2-1b-instruct@cloudflare",
         "qwen3.8-2.4t-a95b@siliconflow",
-        "summarise"
+        "vmodel-advanced-agent"
       ],
       "aliases": {},
       "config": {},
       "router_settings": {},
       "user_id": null,
-      "team_id": "experiments",
+      "team_id": "team-experiments",
       "agent_id": null,
       "project_id": null,
       "permissions": {},
@@ -138,17 +138,17 @@
       "jwt_key_mappings": null
     },
     {
-      "token": "hash-smoke-test",
+      "token": "hash-key-system-tests",
       "key_name": "sk-...REDACTED",
-      "key_alias": "smoke-test",
+      "key_alias": "key-system-tests",
       "soft_budget_cooldown": false,
       "spend": 1.22e-05,
       "total_spend": 1.22e-05,
       "expires": null,
       "models": [
-        "chat",
-        "classify",
-        "code",
+        "vmodel-simple-chat",
+        "vmodel-simple-agent",
+        "vmodel-coding",
         "deepseek-v4.1-flash@deepinfra",
         "gpt-oss-120b@coreweave",
         "gpt-oss-120b@deepinfra",
@@ -156,13 +156,13 @@
         "llama-3.1-8b-instruct@deepinfra",
         "llama-3.2-1b-instruct@cloudflare",
         "qwen3.8-2.4t-a95b@siliconflow",
-        "summarise"
+        "vmodel-advanced-agent"
       ],
       "aliases": {},
       "config": {},
       "router_settings": {},
       "user_id": null,
-      "team_id": "experiments",
+      "team_id": "team-experiments",
       "agent_id": null,
       "project_id": null,
       "permissions": {},
@@ -213,7 +213,7 @@
   "team_memberships": [
     {
       "user_id": "default_user_id",
-      "team_id": "experiments",
+      "team_id": "team-experiments",
       "budget_id": null,
       "spend": 0.0,
       "total_spend": 0.0,
