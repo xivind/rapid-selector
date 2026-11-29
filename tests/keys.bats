@@ -25,32 +25,33 @@ team_state() {
   team_info "$1" | jq -S '.team_info | {team_alias, models, max_budget, budget_duration, spend, budget_reset_at}'
 }
 all_state() {
-  for k in KEY_CHAT KEY_NODE_RED KEY_SMOKE_TEST; do key_state "$(test_env "$k")"; done
-  for t in permanent experiments; do team_state "$t"; done
+  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS; do key_state "$(test_env "$k")"; done
+  for t in team-production team-experiments; do team_state "$t"; done
 }
 
 @test "setup-keys registers our own key values" {
-  for k in KEY_CHAT KEY_NODE_RED KEY_SMOKE_TEST; do
-    gw_call "$(test_env "$k")" chat-tasks
+  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_SYSTEM_TESTS; do
+    gw_call "$(test_env "$k")" vmodel-simple-agent
     [ "$GW_STATUS" = "200" ] || { echo "$k -> $GW_STATUS $output"; false; }
   done
-  [ "$(key_state "$(test_env KEY_NODE_RED)" | jq -r '.team_id')" = "permanent" ]
+  gw_call "$(test_env KEY_THINKRAIL)" vmodel-coding
+  [ "$GW_STATUS" = "200" ]
+  [ "$(key_state "$(test_env KEY_NODE_RED)" | jq -r '.team_id')" = "team-production" ]
   # Budgets and limits come from home.env (the example's values).
   [ "$(key_state "$(test_env KEY_NODE_RED)" | jq --argjson r "$(home_value NODE_RED_RPM)" --argjson t "$(home_value NODE_RED_TPM)" \
     --argjson b "$(home_value BUDGET_KEY_NODE_RED)" '.rpm_limit == $r and .tpm_limit == $t and .max_budget == $b')" = "true" ]
-  [ "$(key_state "$(test_env KEY_SMOKE_TEST)" | jq --argjson b "$(home_value BUDGET_KEY_SMOKE_TEST)" '.max_budget == $b and .budget_duration == "30d"')" = "true" ]
-  [ "$(key_state "$(test_env KEY_CHAT)" | jq '.max_budget == null')" = "true" ]
-  [ "$(team_state permanent | jq --argjson b "$(home_value BUDGET_TEAM_PERMANENT)" '.max_budget == $b and .budget_duration == "30d"')" = "true" ]
-  [ "$(team_state experiments | jq --argjson b "$(home_value BUDGET_TEAM_EXPERIMENTS)" '.max_budget == $b')" = "true" ]
-  [ "$(key_state "$(test_env KEY_CHAT)" | jq -c '.allowed_routes')" = '["/v1/chat/completions","/chat/completions","/v1/models","/models"]' ]
-  [ "$(team_state experiments | jq '.models | length')" = "$(config_count)" ]
-  [ "$(team_state permanent | jq -c '.models | sort')" = "$(config_roles | jq -Rsc 'split("\n") | map(select(. != "")) | sort')" ]
+  [ "$(key_state "$(test_env KEY_SYSTEM_TESTS)" | jq --argjson b "$(home_value BUDGET_KEY_SYSTEM_TESTS)" '.max_budget == $b and .budget_duration == "30d"')" = "true" ]
+  [ "$(team_state team-production | jq --argjson b "$(home_value BUDGET_TEAM_PRODUCTION)" '.max_budget == $b and .budget_duration == "30d"')" = "true" ]
+  [ "$(team_state team-experiments | jq --argjson b "$(home_value BUDGET_TEAM_EXPERIMENTS)" '.max_budget == $b')" = "true" ]
+  [ "$(key_state "$(test_env KEY_OPEN_WEBUI)" | jq -c '.allowed_routes')" = '["/v1/chat/completions","/chat/completions","/v1/models","/models"]' ]
+  [ "$(team_state team-experiments | jq '.models | length')" = "$(config_count)" ]
+  [ "$(team_state team-production | jq -c '.models | sort')" = "$(config_vmodels | jq -Rsc 'split("\n") | map(select(. != "")) | sort')" ]
 }
 
 @test "setup-keys prints a summary without key values" {
   out="$(cat "$ARTIFACTS/setup-keys-first.txt")"
-  [[ "$out" == *node-red* && "$out" == *smoke-test* && "$out" == *experiments* ]]
-  for k in KEY_CHAT KEY_NODE_RED KEY_SMOKE_TEST LITELLM_MASTER_KEY; do
+  [[ "$out" == *key-open-webui* && "$out" == *key-thinkrail* && "$out" == *team-production* ]]
+  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS KEY_SYSTEM_SCRIPTS LITELLM_MASTER_KEY; do
     [[ "$out" != *"$(test_env "$k")"* ]]
   done
 }
@@ -72,25 +73,25 @@ all_state() {
   run_setup_keys >/dev/null
   state="$(key_state "$(test_env KEY_NODE_RED)")"
   [ "$(jq --argjson b "$(home_value BUDGET_KEY_NODE_RED)" --argjson r "$(home_value NODE_RED_RPM)" '.max_budget == $b and .rpm_limit == $r' <<<"$state")" = "true" ]
-  [ "$(jq -c '.models | sort' <<<"$state")" = "$(config_roles | jq -Rsc 'split("\n") | map(select(. != "")) | sort')" ]
+  [ "$(jq -c '.models | sort' <<<"$state")" = '["vmodel-advanced-agent","vmodel-simple-agent"]' ]
 }
 
-@test "node-red key may use roles only" {
-  gw_call "$(test_env KEY_NODE_RED)" chat-tasks
+@test "node-red key may use its two vmodels only" {
+  gw_call "$(test_env KEY_NODE_RED)" vmodel-advanced-agent
   [ "$GW_STATUS" = "200" ]
   upstream_reset
-  gw_call "$(test_env KEY_NODE_RED)" gpt-oss-120b@coreweave
+  gw_call "$(test_env KEY_NODE_RED)" vmodel-simple-chat
   [ "$GW_STATUS" -ge 400 ] && [ "$GW_STATUS" -lt 500 ]
   [ "$(upstream_requests | jq length)" = "0" ]
 }
 
 @test "virtual keys are refused on pass-through and admin routes" {
   # The body names a model every key may use, so only allowed_routes can refuse it.
-  for k in KEY_CHAT KEY_NODE_RED KEY_SMOKE_TEST; do
+  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_SYSTEM_TESTS; do
     for path in /openrouter/v1/chat/completions /anthropic/v1/messages /key/generate; do
       code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$GATEWAY_URL$path" \
         -H "Authorization: Bearer $(test_env "$k")" -H 'Content-Type: application/json' \
-        -d '{"model":"chat-tasks","messages":[{"role":"user","content":"hi"}]}')"
+        -d '{"model":"vmodel-simple-agent","messages":[{"role":"user","content":"hi"}]}')"
       [ "$code" = "401" ] || [ "$code" = "403" ] || { echo "$k $path -> $code"; false; }
     done
   done
@@ -106,7 +107,7 @@ all_state() {
     '{"models":["openai/gpt-4o","anthropic/claude-3.5-sonnet"]}' \
     '{"route":"fallback","transforms":["middle-out"]}'; do
     upstream_reset
-    gw_call "$(test_env KEY_CHAT)" chat-tasks "$override"
+    gw_call "$(test_env KEY_OPEN_WEBUI)" vmodel-simple-agent "$override"
     body="$(upstream_requests | jq -c '.[-1].body')"
     [ "$(jq -cS '.provider' <<<"$body")" = "$(jq -cS . <<<"$pin")" ] || failures+=("$override -> provider $(jq -c .provider <<<"$body")")
     [ "$(jq -c '[has("models"), has("route"), has("transforms"), has("extra_body")]' <<<"$body")" = "[false,false,false,false]" ] \
@@ -137,9 +138,9 @@ all_state() {
 }
 
 @test "scripts key exists with only its routes" {
-  state="$(key_info "$(test_env KEY_SCRIPTS)" | jq -c '.info')"
-  [ "$(jq -r '.key_alias' <<<"$state")" = "scripts" ]
-  [ "$(jq -r '.user_id' <<<"$state")" = "scripts" ]
+  state="$(key_info "$(test_env KEY_SYSTEM_SCRIPTS)" | jq -c '.info')"
+  [ "$(jq -r '.key_alias' <<<"$state")" = "key-system-scripts" ]
+  [ "$(jq -r '.user_id' <<<"$state")" = "key-system-scripts" ]
   [ "$(jq '.team_id == null and .max_budget == null' <<<"$state")" = "true" ]
   # The route list and the role are read from setup-keys.sh, the one place they are defined.
   routes="$(sed -n "s/^SCRIPTS_ROUTES='\(.*\)'$/\1/p" "$REPO/scripts/setup-keys.sh")"
@@ -147,9 +148,27 @@ all_state() {
   [ -n "$routes" ] && [ -n "$role" ]
   [ "$(jq -c '.allowed_routes' <<<"$state")" = "$(jq -c . <<<"$routes")" ]
   user="$(curl -sS -G -H "Authorization: Bearer $(test_env LITELLM_MASTER_KEY)" \
-    --data-urlencode "user_id=scripts" "$GATEWAY_URL/user/info")"
+    --data-urlencode "user_id=key-system-scripts" "$GATEWAY_URL/user/info")"
   [ "$(jq -r '.user_info.user_role' <<<"$user")" = "$role" ]
   # After several runs, the user scripts still owns exactly one key: no key created by /user/new.
   [ "$(jq '.keys | length' <<<"$user")" = "1" ]
-  [[ "$(cat "$ARTIFACTS/setup-keys-first.txt")" != *"$(test_env KEY_SCRIPTS)"* ]]
+  [[ "$(cat "$ARTIFACTS/setup-keys-first.txt")" != *"$(test_env KEY_SYSTEM_SCRIPTS)"* ]]
+}
+
+@test "each production key gets exactly its vmodels" {
+  [ "$(key_state "$(test_env KEY_OPEN_WEBUI)" | jq -c '.models | sort')" = '["vmodel-advanced-chat","vmodel-simple-agent","vmodel-simple-chat"]' ]
+  [ "$(key_state "$(test_env KEY_NODE_RED)" | jq -c '.models | sort')" = '["vmodel-advanced-agent","vmodel-simple-agent"]' ]
+  [ "$(key_state "$(test_env KEY_THINKRAIL)" | jq -c '.models')" = '["vmodel-coding"]' ]
+  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL; do
+    [ "$(key_state "$(test_env "$k")" | jq -r '.team_id')" = "team-production" ]
+  done
+  [ "$(key_state "$(test_env KEY_SYSTEM_TESTS)" | jq -r '.team_id')" = "team-experiments" ]
+  [ "$(key_state "$(test_env KEY_SYSTEM_TESTS)" | jq '.models | length')" = "$(config_count)" ]
+}
+
+@test "thinkrail key has its budget and limits from home.env" {
+  [ "$(key_state "$(test_env KEY_THINKRAIL)" | jq --argjson b "$(home_value BUDGET_KEY_THINKRAIL)" \
+    --argjson r "$(home_value THINKRAIL_RPM)" --argjson t "$(home_value THINKRAIL_TPM)" \
+    '.max_budget == $b and .rpm_limit == $r and .tpm_limit == $t and .budget_duration == "30d"')" = "true" ]
+  [ "$(key_state "$(test_env KEY_OPEN_WEBUI)" | jq --argjson b "$(home_value BUDGET_KEY_OPEN_WEBUI)" '.max_budget == $b and .rpm_limit == null')" = "true" ]
 }
