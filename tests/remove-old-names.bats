@@ -8,11 +8,14 @@ setup_file() {
   for t in permanent experiments; do
     post /team/new "$(jq -nc --arg t "$t" '{team_id:$t, team_alias:$t}')"
   done
-  post /key/generate '{"key_alias":"chat","team_id":"experiments"}'
+  # chat has no team and no user, so only the delete by alias can remove it.
+  post /key/generate '{"key_alias":"chat"}'
   post /key/generate '{"key_alias":"smoke-test","team_id":"experiments"}'
   post /key/generate '{"key_alias":"node-red","team_id":"permanent"}'
   post /user/new '{"user_id":"scripts","user_alias":"scripts","auto_create_key":false}'
   post /key/generate '{"key_alias":"scripts","user_id":"scripts"}'
+  # Made by hand in an old team: deleting the team would delete it too.
+  post /key/generate '{"key_alias":"hand-made","team_id":"experiments"}'
   run_setup_keys > "$ARTIFACTS/setup-keys-old-names.txt"
 }
 
@@ -46,6 +49,18 @@ run_remove() {
   run bash -c "echo $1 | RAPIDSELECTOR_ENV_FILE='$TEST_ENV_FILE' '$REPO/rapidselector.sh' run-script scripts/remove-old-names.sh"
 }
 
+@test "a key with another alias in an old team makes it refuse and delete nothing" {
+  run_remove yes
+  echo "$output"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"hand-made"* && "$output" == *"experiments"* ]]
+  [ "$(old_names_left)" = "7" ]
+  [ "$(curl -sS -G -H "Authorization: Bearer $(test_env LITELLM_MASTER_KEY)" --data-urlencode key_alias=hand-made \
+    --data-urlencode return_full_object=true "$GATEWAY_URL/key/list" | jq '.keys | length')" = "1" ]
+  # The owner removes it, as the message says.
+  post /key/delete '{"key_aliases":["hand-made"]}'
+}
+
 @test "anything but yes deletes nothing" {
   run_remove no
   echo "$output"
@@ -58,8 +73,9 @@ run_remove() {
   echo "$output"
   [ "$status" -eq 0 ]
   [ "$(old_names_left)" = "0" ]
-  for t in team-production team-experiments; do team_info "$t" >/dev/null; done
-  [ "$(team_info team-experiments | jq -r '.team_info.team_id')" = "team-experiments" ]
+  for t in team-production team-experiments; do
+    [ "$(team_info "$t" | jq -r '.team_info.team_id')" = "$t" ]
+  done
   for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS KEY_SYSTEM_SCRIPTS; do
     [ "$(key_info "$(test_env "$k")" | jq -r '.info.key_alias')" != "null" ]
     [[ "$output" != *"$(test_env "$k")"* ]]

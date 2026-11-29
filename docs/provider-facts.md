@@ -200,6 +200,7 @@ Source: the running gateway's `/openapi.json` and calls against the level 1 stac
 - **`POST /key/delete`** takes `{"keys": [...]}` or `{"key_aliases": [...]}` and answers `{"deleted_keys": [...]}`, listing every name sent, including one that does not exist. It deletes every key with an exact alias (`node-red` did not touch `node-red-x`). If none of the names exists it answers 404 "No keys found", so only send names that exist.
 - **`GET /key/list?key_alias=<alias>&return_full_object=true`** matches the alias exactly (no substring) and answers `{"keys": [...], "total_count": ...}`; an alias with no key gives an empty list, not an error.
 - **`POST /team/delete`** takes `{"team_ids": [...]}` and **`POST /user/delete`** takes `{"user_ids": [...]}`. A missing id gives an error (`Team not found` / `User not found`).
+- **Deleting a team or a user deletes every key in it** (read in the v1.106.6 wheel: `delete_team` deletes the keys with those `team_id`s, `delete_user` those with those `user_id`s), listed or not. `GET /key/list` takes `team_id` and `user_id` filters to see them first.
 - **`GET /team/info?team_id=` and `GET /user/info?user_id=`** answer 404 for an id that does not exist, so they tell "exists" from "gone".
 
 ## Open WebUI

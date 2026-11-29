@@ -49,6 +49,18 @@ for team in "${OLD_TEAMS[@]}"; do
 done
 if exists /user/info "user_id=$OLD_USER"; then users+=("$OLD_USER"); fi
 
+# Deleting a team or a user also deletes every key in it (docs/provider-facts.md), so refuse when
+# one holds a key other than the old aliases: it would go without being listed here.
+check_holds_only_old_keys() { # <what> <list query>
+  local list stray
+  list="$(api GET "/key/list?return_full_object=true&$2")" || die 1 "cannot list keys from the gateway"
+  stray="$(jq -r --argjson old "$(printf '%s\n' "${OLD_KEY_ALIASES[@]}" | jq -Rsc 'split("\n") | map(select(. != ""))')" \
+    '[.keys[] | select(.key_alias as $a | $old | index($a) | not) | (.key_alias // "(no alias)")] | join(", ")' <<<"$list")"
+  [ -z "$stray" ] || die 1 "$1 holds a key that is not one of the old ones: $stray. Deleting it would delete that key too. Nothing deleted; move or delete it in LiteLLM's admin UI first"
+}
+for team in "${teams[@]}"; do check_holds_only_old_keys "team $team" "team_id=$team"; done
+for user in "${users[@]}"; do check_holds_only_old_keys "user $user" "user_id=$user"; done
+
 if [ $((${#keys[@]} + ${#teams[@]} + ${#users[@]})) -eq 0 ]; then
   echo "The old keys, teams and user are already gone: nothing to delete."
   exit 0
@@ -61,7 +73,7 @@ echo "Type yes to delete these:"
 read -r answer || answer=""
 [ "$answer" = "yes" ] || die 1 "answer was not yes: nothing deleted"
 
-# Keys first, so no team or user still has one when it goes.
+# Keys first, by alias: deleting a team or the user deletes its keys too, and this way each key goes by what was listed.
 if [ "${#keys[@]}" -gt 0 ]; then
   api POST /key/delete "$(printf '%s\n' "${keys[@]}" | jq -Rsc '{key_aliases: split("\n") | map(select(. != ""))}')" >/dev/null \
     || die 1 "could not delete the keys"
