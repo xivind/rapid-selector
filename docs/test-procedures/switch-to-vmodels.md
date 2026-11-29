@@ -2,11 +2,11 @@
 
 Run this once, on the day the pull request with the vmodels and the new keys is merged. It moves the running host from the five roles, the four keys and the teams `permanent` and `experiments` to the five vmodels, one key per client, and the teams `team-production` and `team-experiments` (`docs/decisions.md`, 2026-11-29). Claude walks you through it one step at a time: you run a step, report what you see, and only then go on.
 
-**Cost ceiling:** under **$0.01** in all: one chat with a title (step 6), the smoke test (step 7) and the alert test (step 10). **Stop rule:** if LiteLLM's Logs page or OpenRouter's activity log shows more spent than a step's stated cost, or a step's output differs from "You should see", stop before the next step.
+**Cost ceiling:** at most about **$0.006** in all, and typically under $0.001: one chat with a title (step 6, at most about $0.005), the smoke test (step 7, below $0.001) and one more smoke test for the alert test (step 10, below $0.001). **Stop rule:** if LiteLLM's Logs page or OpenRouter's activity log shows more spent than a step's stated cost, or a step's output differs from "You should see", stop before the next step.
 
-**Steps 1 to 6 in one sitting,** about an hour. From step 1 until step 3 is done, every `./rapidselector.sh` command stops with a line naming a missing `KEY_…`; from step 4 until step 6, Open WebUI cannot answer, and Node-RED's old key no longer works. The containers keep running meanwhile. If the hourly `write-metrics.sh` run falls between step 1 and step 5, it keeps the old figures, and a stale-figures alert is possible but harmless.
+**Steps 1 to 6 in one sitting,** about an hour. From step 1 until step 3 is done, every `./rapidselector.sh` command stops with a line naming a missing `KEY_…`; from step 4 until step 6, Open WebUI cannot answer. Node-RED stops working at step 4, when its old key is deleted, and stays down until "After the switch" below, when it gets its new key and its flows call the new vmodel names (the role names are gone from step 5). The containers keep running meanwhile. If the hourly `write-metrics.sh` run falls between step 1 and step 5, it keeps the old figures, and a stale-figures alert is possible but harmless.
 
-**If a step goes wrong,** stop and tell Claude. The old secrets stay until step 8, and Claude keeps the old config files from step 2, so the old setup can be put back.
+**If a step goes wrong,** stop and tell Claude. Up to step 3, nothing in the gateway has changed. Step 4 is the one that cannot be undone as it stands: what putting the old setup back means from there is said at step 4.
 
 **Secrets:** by name only. Never paste a value into the conversation; the new values are made on the host and go straight into `.env` or secrets-service.
 
@@ -109,10 +109,10 @@ scripts/copy-config.sh to
 
 All five keys get **new** values, `KEY_NODE_RED` included: a reused value would carry its old alias, team and spend into the new setup.
 
-**With `.env`:** first check that none of the new names is there yet. This should print nothing; if it prints a line, stop and tell Claude:
+**With `.env`:** first check that none of the new names is there yet. It prints a count, never a line; it should print `0`. Any other number: stop and tell Claude the number:
 
 ```bash
-grep -E '^KEY_(OPEN_WEBUI|THINKRAIL|SYSTEM_TESTS|SYSTEM_SCRIPTS)=' .env
+grep -cE '^KEY_(OPEN_WEBUI|THINKRAIL|SYSTEM_TESTS|SYSTEM_SCRIPTS)=' .env
 ```
 
 Then run these one at a time, each once. The first adds an empty line, so the new ones start on a line of their own; the last replaces Node-RED's value in place:
@@ -149,7 +149,7 @@ awk -F= '/^KEY_/ {print $1, length($2)}' .env
 
 **You should see:** eight names, each once and each with length 51: the old `KEY_CHAT`, `KEY_SMOKE_TEST` and `KEY_SCRIPTS` (removed in step 8), `KEY_NODE_RED`, and the four new ones.
 
-**With secrets-service:** in its admin UI, open the secret `rapidselector`. Add the fields `KEY_OPEN_WEBUI`, `KEY_THINKRAIL`, `KEY_SYSTEM_TESTS` and `KEY_SYSTEM_SCRIPTS`, and replace the value of `KEY_NODE_RED`. Make each value on the host, once per field, and copy what it prints into that field only:
+**With secrets-service:** in its admin UI, open the secret `rapidselector`. Add the fields `KEY_OPEN_WEBUI`, `KEY_THINKRAIL`, `KEY_SYSTEM_TESTS` and `KEY_SYSTEM_SCRIPTS`, and replace the value of `KEY_NODE_RED`. Make each value on the host, once per field. This prints a new value on purpose: copy it into that field only, never into the conversation:
 
 ```bash
 echo "sk-$(openssl rand -hex 24)"
@@ -171,6 +171,20 @@ Run `clear` afterwards, so the values do not stay on the screen.
 
 The old names go before the new ones are made, so the old and new teams never exist together and their budgets never add up to more than the global budget.
 
+**This step cannot be undone as it stands.** From here, putting the old setup back means, step by step with Claude: the host goes back to the commit before the merge, the old config files that Claude kept in step 2 are copied back, the gateway is restarted, and that commit's `setup-keys.sh` makes the old keys and teams again. It needs `KEY_CHAT`, `KEY_SMOKE_TEST` and `KEY_SCRIPTS`, so this works only until step 8 removes them; Node-RED's key comes back with the new value step 3 gave `KEY_NODE_RED`. Their spend starts again at $0. After step 5, the new teams and keys are deleted first, in LiteLLM's admin UI. So that the database as it is now is kept, take a copy of it first (the README's "Backups"; the file goes in your home folder, readable only by you):
+
+```bash
+(umask 077; docker exec rapidselector-db pg_dump -U litellm litellm > ~/litellm-before-switch.sql)
+```
+
+```bash
+ls -l ~/litellm-before-switch.sql
+```
+
+**You should see:** the file, with a size above 0. Restoring from it is not yet written or tested (`docs/roadmap.md`, parked options); it is a safety copy.
+
+Then:
+
 ```bash
 ./rapidselector.sh run-script scripts/remove-old-names.sh
 ```
@@ -185,7 +199,7 @@ Run it once more, to see that it is done:
 
 **You should see:** `The old keys, teams and user are already gone: nothing to delete.`
 
-**If it stops with `team … holds a key that is not one of the old ones: <alias>`** (or `user scripts holds …`), exit 1 and nothing deleted: deleting a team or a user in LiteLLM also deletes every key in it, so the script will not. Tell Claude the alias. Then, in LiteLLM's admin UI (`http://<host>:4000/ui`, **Virtual Keys**), delete that key if it is a leftover, or move it to another team if it is still in use, and run the script again. Running it again is always safe.
+**If it stops with `team … holds a key that is not one of the old ones: <alias>`** (or `user scripts holds …`), exit 1 and nothing deleted: deleting a team or a user in LiteLLM also deletes every key in it, so the script will not. Tell Claude the alias, and which client uses that key, if any. There is no team to move it to yet (the new teams come in step 5), so the way on is to delete it: in LiteLLM's admin UI (`http://<host>:4000/ui`, **Virtual Keys**), delete that key, then run the script again. A client that still used it gets a key of its own after step 5 (`docs/user-guide.md`, "Add a key for a new client"); Claude decides that with you. Running the script again is always safe.
 
 **Cost:** nothing.
 
@@ -220,7 +234,7 @@ Then open `http://<host>:4010`:
 1. **The model picker** shows exactly two names: `vmodel-simple-chat` and `vmodel-advanced-chat`.
 2. **Existing chats** still point to the model `chat`, which is gone: in each one you open, choose a model again. If a new chat starts with no model, choose one and click **Set as default**.
 3. **A new chat on `vmodel-advanced-chat`,** with a short question such as "Name three colours." The answer appears, and then a title in the sidebar.
-4. In LiteLLM's admin UI, **Logs:** two new rows for key `key-open-webui`, the answer on `vmodel-advanced-chat` and the title on `vmodel-simple-chat`, both with a cost above zero, the title's roughly $0.0001. The chat is on the other vmodel so that the title's row can be told apart. Report the title's cost.
+4. In LiteLLM's admin UI, **Logs:** two new rows for key `key-open-webui`, both with a cost above zero: the answer on `vmodel-advanced-chat` and the title on `vmodel-simple-chat`, the title's roughly $0.0001. The model column may show either the vmodel or the upstream model, and both are right: the answer's row says `vmodel-advanced-chat` or a name with `deepseek-v4.1-flash` in it, the title's row `vmodel-simple-chat` or a name with `gpt-oss-120b` in it. The chat is on the other vmodel so that the title's row can be told apart. Report the title's cost.
 
 **Cost:** about $0.0003 for the answer and the title; at most about $0.005 if both ran to their 8,192-token limit.
 
@@ -270,9 +284,13 @@ The alert rules (D8) and the Grafana dashboard filter on `team_alias`, `api_key_
 
 Then a fresh threshold test, the way it was done on 2026-11-10 (or step D8 of `initial-setup-walkthrough.md`). **You should see:** the rule fires, and **its email arrives**. Test the email, not only the firing.
 
-**Cost:** under $0.01 (a smoke test, if the test uses one).
+**Cost:** below $0.001. Step D8 spends one smoke test (five short calls, as in step 7) after lowering a team's budget, and `setup-keys.sh` run again without the setting puts the budget back. If the test there is done another way, that session states its cost first, and anything above $0.001 is asked about before it runs.
 
-Only now is the switch verified.
+Only now is the switch verified. The safety copy from step 4 can then go:
+
+```bash
+rm ~/litellm-before-switch.sql
+```
 
 ## On 1 December (if the switch was before it)
 
@@ -293,9 +311,11 @@ After 00:00 UTC on 1 December (01:00 Norwegian time in winter):
 
 ## When it is done
 
-Claude, in a session in this repository, on a branch with a pull request:
+**Not before the monthly reset has been seen:** in step 0, or in "On 1 December" above, or, if step 9 showed a later reset date, once that date has been recorded as a finding. Until then this procedure is still in use, and so are the spec and the plan.
 
-1. Records the result in `docs/decisions.md`, "Tested in practice": the switch and its date, the recorded spend per vmodel from step 7, the title's cost from step 6, and the alert test from step 10. Once the reset is seen (step 0 or "On 1 December"), the "Still to see" line becomes its result.
+Then Claude, in a session in this repository, on a branch with a pull request:
+
+1. Records the result in `docs/decisions.md`, "Tested in practice": the switch and its date, the recorded spend per vmodel from step 7, the title's cost from step 6, the alert test from step 10, and the reset (the "Still to see" line becomes its result, or the later date as a finding).
 2. Deletes `scripts/remove-old-names.sh`, `tests/remove-old-names.bats` and the script's row in `scripts/README.md`, and updates any other doc that names the script.
 3. Deletes the spec and the plan: `docs/superpowers/specs/2026-11-29-names-and-keys-design.md` and `docs/superpowers/plans/2026-11-29-names-and-keys.md`.
-4. Deletes this procedure, which names a script that is then gone (git keeps it, `docs/decisions.md`, 2026-11-12), and updates `docs/roadmap.md`'s "Now", which points to it.
+4. Updates `docs/roadmap.md`'s "Now": the switch is done.
