@@ -86,6 +86,14 @@ Source: `https://openrouter.ai/api/v1/models/<id>/endpoints` (public, no key). P
 - `qwen/qwen3-coder-30b-a3b-instruct` at `siliconflow/fp8`: $0.07 / $0.28.
 - `meta-llama/llama-3.1-8b-instruct` at `deepinfra/fp8`: $0.02 / $0.04.
 
+### Endpoints that lost zero data retention or went away, seen 2026-11-29
+Source: `scripts/check-prices.sh` on the switch day, then `https://openrouter.ai/api/v1/endpoints/zdr` (956 endpoints) and `https://openrouter.ai/api/v1/models/<id>/endpoints`, both public. Prices in USD per million tokens, input / output. The per-model list above does not say whether an endpoint has zero data retention, so it missed this; the price check reads the zero data retention list and caught it.
+- **SiliconFlow has no endpoint left on the zero data retention list** (it had on 2026-11-12). `qwen/qwen3-coder-30b-a3b-instruct` is still served at `siliconflow/fp8` ($0.07 / $0.28), without zero data retention; its only such endpoint is `amazon-bedrock/us-west-2` ($0.15 / $0.60). `qwen/qwen3.8-2.4t-a95b` is no longer served by SiliconFlow at all; its zero data retention endpoints are `fireworks` and `venice` ($2 / $6).
+- **`meta-llama/llama-3.2-1b-instruct` has no endpoints at all.**
+- With `zdr: true`, calls to these entries are refused and cost nothing; they just stop working.
+- **In the owner's home:** `vmodel-coding` became a copy of `deepseek-v4.1-flash@deepinfra`, the experiment names `qwen3.8-2.4t-a95b@siliconflow` and `llama-3.2-1b-instruct@cloudflare` were removed, and `qwen3-coder-30b-a3b-instruct@siliconflow` was not added.
+- **Candidates on DeepInfra, CoreWeave and Cloudflare with zero data retention, not added** (for when the arena and promptfoo get keys; check the prices again then): the smallest general model left is `google/gemma-3-4b-it` at `deepinfra/bf16` ($0.05 / $0.10), nothing near 1B; at the large end `deepseek/deepseek-v4-pro` at `deepinfra/fp8` ($1.30 / $2.60), `moonshotai/kimi-k3.1-pro` at `deepinfra/bf16` ($1.90 / $9.50) and `moonshotai/kimi-k3` at `deepinfra/mxfp4` ($2.85 / $14.25); as a coder, `qwen/qwen3-coder` at `deepinfra/turbo` (fp4, $0.30 / $1.00, 262,144 tokens of context).
+
 ## LiteLLM
 
 ### 2026-11-02 (owner) and 2026-11-03 (checked)
