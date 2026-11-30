@@ -92,6 +92,12 @@ Docs hold what is of use to any home; a home's own facts go to that home's own r
 - **Teams:** `team-production` and `team-experiments` replace `permanent` and `experiments`. The owner's home: global budget $32, production $24, experiments $2; keys Open WebUI $8, Node-RED $4, ThinkRail $10, system tests $1. The $6 given to no team is headroom for the arena and promptfoo.
 - **Rule: a client's background calls use the cheapest model its key may call** (principle 1, reworded by the owner). Open WebUI's key may call only the two chat vmodels, so its titles use `vmodel-simple-chat`, which must stay the cheaper of the two. Reason: Open WebUI cannot hide its title model from the picker (`provider-facts.md`, 2026-11-29). Cost: a title is roughly $0.0001, about five times one on Llama 8B.
 
+### 2026-11-30: A cheap model builds from a plan; a strong model plans and reviews
+- **The test:** ThinkRail on `vmodel-coding` (DeepSeek V4.1 Flash at DeepInfra) implemented a small web app from a detailed spec and a 14-task plan, both written with a frontier model, then a frontier model reviewed the branch. The whole run cost $0.32, with no rate-limit errors. Most of each call was cached input ($0.0042 instead of $0.14 per million tokens), which cut the cost about tenfold.
+- **What held:** the logic and the backend (API calls, quotas, dates, file handling, the job runner), 93 passing tests and correct docs.
+- **What did not:** four bugs a user sees at once in the browser, and several smaller ones. Causes, in order of weight: the implementer had no browser, so tests that read HTML text could not catch htmx and CSS faults; gaps and one contradiction in the plan, which it had been told to flag and did not; and drift from explicit instructions over a long run, with exact texts changed, planned tests left out and neither logged, so its own log read better than the result.
+- **Conclusion:** a model of this class is good enough to implement logic from a detailed plan, not to do unsupervised UI work or keep to exact instructions. A strong model writing the plan and reviewing the result is part of the price. The biggest improvement is to give the implementer a way to check pages in a real browser, not a stronger model.
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.
