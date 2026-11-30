@@ -109,10 +109,10 @@ ensure_key key-thinkrail "$KEY_THINKRAIL" team-production "$BUDGET_KEY_THINKRAIL
 ensure_key key-system-tests "$KEY_SYSTEM_TESTS" team-experiments "$BUDGET_KEY_SYSTEM_TESTS" "$ALL_NAMES" null null
 ensure_scripts_key
 
-printf '%-22s %-16s %-10s %-8s %-6s %s\n' ALIAS TEAM BUDGET_USD RESETS NAMES RPM
+printf '%-22s %-16s %-10s %-8s %-6s %-6s %s\n' ALIAS TEAM BUDGET_USD RESETS NAMES RPM TPM
 for team in team-production team-experiments; do
-  api GET "/team/info?team_id=$team" | jq -r '.team_info | [.team_alias, "-", (.max_budget // "none"), (.budget_duration // "-"), (.models | length), "-"] | @tsv'
-done | while IFS=$'\t' read -r a t b d n r; do printf '%-22s %-16s %-10s %-8s %-6s %s\n' "team:$a" "$t" "$b" "$d" "$n" "$r"; done
+  api GET "/team/info?team_id=$team" | jq -r '.team_info | [.team_alias, "-", (.max_budget // "none"), (.budget_duration // "-"), (.models | length), "-", "-"] | @tsv'
+done | while IFS=$'\t' read -r a t b d n r m; do printf '%-22s %-16s %-10s %-8s %-6s %-6s %s\n' "team:$a" "$t" "$b" "$d" "$n" "$r" "$m"; done
 for key in "$KEY_OPEN_WEBUI" "$KEY_NODE_RED" "$KEY_THINKRAIL" "$KEY_SYSTEM_TESTS" "$KEY_SYSTEM_SCRIPTS"; do
-  api GET "/key/info?key=$(key_hash "$key")" | jq -r '.info | [.key_alias, (.team_id // "-"), (.max_budget // (if .team_id then "team" else "none" end)), (.budget_duration // "-"), (.models | length), (.rpm_limit // "-")] | @tsv'
-done | while IFS=$'\t' read -r a t b d n r; do printf '%-22s %-16s %-10s %-8s %-6s %s\n' "$a" "$t" "$b" "$d" "$n" "$r"; done
+  api GET "/key/info?key=$(key_hash "$key")" | jq -r '.info | [.key_alias, (.team_id // "-"), (.max_budget // (if .team_id then "team" else "none" end)), (.budget_duration // "-"), (.models | length), (.rpm_limit // "-"), (.tpm_limit // "-")] | @tsv'
+done | while IFS=$'\t' read -r a t b d n r m; do printf '%-22s %-16s %-10s %-8s %-6s %-6s %s\n' "$a" "$t" "$b" "$d" "$n" "$r" "$m"; done
