@@ -53,6 +53,9 @@ all_state() {
 @test "setup-keys prints a summary without key values" {
   out="$(cat "$ARTIFACTS/setup-keys-first.txt")"
   [[ "$out" == *key-open-webui* && "$out" == *key-thinkrail* && "$out" == *team-production* ]]
+  # The limits per minute are shown: requests, then tokens.
+  [ "$(grep '^ALIAS ' <<<"$out" | awk '{print $6, $7}')" = "RPM TPM" ]
+  [ "$(grep '^key-thinkrail ' <<<"$out" | awk '{print $6, $7}')" = "$(home_value THINKRAIL_RPM) $(home_value THINKRAIL_TPM)" ]
   for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS KEY_SYSTEM_SCRIPTS LITELLM_MASTER_KEY; do
     [[ "$out" != *"$(test_env "$k")"* ]]
   done
