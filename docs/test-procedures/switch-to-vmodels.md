@@ -61,7 +61,7 @@ scripts/copy-config.sh from
   | `vmodel-advanced-agent` | `deepseek-v4.1-flash@deepinfra` |
   | `vmodel-simple-chat` | `gpt-oss-120b@deepinfra` |
   | `vmodel-advanced-chat` | `deepseek-v4.1-flash@deepinfra` |
-  | `vmodel-coding` | `qwen3-coder-30b-a3b-instruct@siliconflow` |
+  | `vmodel-coding` | `deepseek-v4.1-flash@deepinfra` (planned: `qwen3-coder-30b-a3b-instruct@siliconflow`, see 2d) |
 
   If one of these entries is not in your file, Claude stops and asks.
 - **The five roles go:** `chat-tasks`, `chat`, `code`, `classify` and `summarise`.
@@ -93,7 +93,7 @@ Any other old name goes. `ALLOWED_HOSTS` and `RAPIDSELECTOR_REMOTE_DIR` stay as 
 scripts/check-prices.sh
 ```
 
-**You should see:** `rules ok: <n> entries`, then one `ok <name> (<endpoint>)` line per entry, exit 0. A `FAIL` line for a price means the host changed it since 2026-11-12: Claude corrects it in every entry pinned to that endpoint (a vmodel and its experiment name alike), tells you the old and the new price, and waits for your yes before going on, since it changes what each call costs. `vmodel-simple-chat` must stay cheaper than `vmodel-advanced-chat`: Open WebUI's titles use it.
+**You should see:** `rules ok: <n> entries`, then one `ok <name> (<endpoint>)` line per entry, exit 0. A `FAIL … no zero data retention endpoint` line means the host no longer has zero data retention, or no longer serves the model: Claude stops and decides with you what that entry points to instead, or whether it goes (on 2026-11-29 this happened to SiliconFlow and Cloudflare, `docs/provider-facts.md`: `vmodel-coding` became a copy of `deepseek-v4.1-flash@deepinfra`, and the three dead experiment names were removed). A `FAIL` line for a price means the host changed it since 2026-11-12: Claude corrects it in every entry pinned to that endpoint (a vmodel and its experiment name alike), tells you the old and the new price, and waits for your yes before going on, since it changes what each call costs. `vmodel-simple-chat` must stay cheaper than `vmodel-advanced-chat`: Open WebUI's titles use it.
 
 **2e.** Copy the files back to the host:
 
@@ -149,13 +149,7 @@ awk -F= '/^KEY_/ {print $1, length($2)}' .env
 
 **You should see:** eight names, each once and each with length 51: the old `KEY_CHAT`, `KEY_SMOKE_TEST` and `KEY_SCRIPTS` (removed in step 8), `KEY_NODE_RED`, and the four new ones.
 
-**With secrets-service:** in its admin UI, open the secret `rapidselector`. Add the fields `KEY_OPEN_WEBUI`, `KEY_THINKRAIL`, `KEY_SYSTEM_TESTS` and `KEY_SYSTEM_SCRIPTS`, and replace the value of `KEY_NODE_RED`. Make each value on the host, once per field. This prints a new value on purpose: copy it into that field only, never into the conversation:
-
-```bash
-echo "sk-$(openssl rand -hex 24)"
-```
-
-Run `clear` afterwards, so the values do not stay on the screen.
+**With secrets-service:** its UI never shows a stored value, and a write replaces the whole secret, so the fields cannot be edited one by one there. Claude gives the commands one at a time, on the host, in one terminal with `umask 077`: read the secret `rapidselector` into a private file with the client token, add the four new fields and a new `KEY_NODE_RED`, each `sk-$(openssl rand -hex 24)`, check that every other field is unchanged (`LITELLM_SALT_KEY` must never change), write it back, read it back and compare, then delete the files. Only names and lengths are printed, never a value.
 
 **Either way,** check that every secret now loads:
 
@@ -262,7 +256,7 @@ awk -F= '/^KEY_/ {print $1, length($2)}' .env
 
 **You should see:** the five new names, each once, each with length 51.
 
-**With secrets-service:** delete the fields `KEY_CHAT`, `KEY_SMOKE_TEST` and `KEY_SCRIPTS` from the secret `rapidselector` in its admin UI.
+**With secrets-service:** the same way as in step 3: read the secret, remove `KEY_CHAT`, `KEY_SMOKE_TEST` and `KEY_SCRIPTS`, check that every other field is unchanged, write it back, read it back and compare, then delete the files.
 
 **Either way:** `./rapidselector.sh ps` still works and shows all three `healthy`. With `.env`, update your safe copy away from the host (the password manager) with the new file.
 
@@ -306,7 +300,7 @@ After 00:00 UTC on 1 December (01:00 Norwegian time in winter):
 
 ## After the switch
 
-- **Node-RED and ThinkRail get their keys.** Copy `KEY_NODE_RED` and `KEY_THINKRAIL` from `.env` or secrets-service straight into each client's settings, never into the conversation; they call the gateway as the README's "Calling a model from Node-RED or an app" shows. Node-RED's flows call `vmodel-simple-agent` or `vmodel-advanced-agent`. Connecting ThinkRail (its custom server, prompt-cache warming off, its analytics setting) is a separate step, guided then. Its key may call only `vmodel-coding`, so any background calls it makes land there: check them on LiteLLM's **Logs** page during its first session (`CLAUDE.md`, principle 1, hidden usage).
+- **Node-RED and ThinkRail get their keys.** Copy `KEY_NODE_RED` and `KEY_THINKRAIL` from `.env`, or read them from secrets-service with the client token (its UI never shows them), straight into each client's settings, never into the conversation; they call the gateway as the README's "Calling a model from Node-RED or an app" shows. Node-RED's flows call `vmodel-simple-agent` or `vmodel-advanced-agent`. Connecting ThinkRail (its custom server, prompt-cache warming off, its analytics setting) is a separate step, guided then. Its key may call only `vmodel-coding`, so any background calls it makes land there: check them on LiteLLM's **Logs** page during its first session (`CLAUDE.md`, principle 1, hidden usage).
 - Spend history in LiteLLM keeps the old aliases for calls made before the switch.
 
 ## When it is done
