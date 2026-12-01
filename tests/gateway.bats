@@ -140,11 +140,25 @@ finding() {
   done <<<"$ENTRIES"
 }
 
-@test "spend source with upstream cost is recorded" {
+@test "spend follows the configured price, not the cost the upstream reports" {
+  # Since LiteLLM v1.109.0 an entry with its own prices is billed at them (PR #48953).
   upstream_mode 200 0.01
   gw_call "$MASTER" vmodel-simple-agent
   finding "upstream reported cost 0.01 for vmodel-simple-agent; LiteLLM x-litellm-response-cost=$GW_COST (configured price gives 0.000004)"
-  [ -n "$GW_COST" ]
+  [ "$(awk -v a="$GW_COST" 'BEGIN { d = a - 0.000004; if (d < 0) d = -d; print (d < 1e-12) ? "yes" : "no" }')" = "yes" ] \
+    || { echo "cost $GW_COST, expected 0.000004"; false; }
+}
+
+@test "cached prompt tokens are recorded at the cache price" {
+  # vmodel-simple-chat (deepinfra/bf16): input 0.000000037, cache read 0.0000000185, output
+  # 0.00000017 per token. OpenRouter counts cached tokens inside prompt_tokens.
+  curl -sS -X POST "$FAKE_UPSTREAM_URL/_mode" \
+    -d '{"status":200,"prompt_tokens":100,"cached_tokens":60,"completion_tokens":50}' >/dev/null
+  gw_call "$MASTER" vmodel-simple-chat
+  [ "$GW_STATUS" = "200" ]
+  expected="$(awk 'BEGIN { printf "%.12f", 40 * 0.000000037 + 60 * 0.0000000185 + 50 * 0.00000017 }')"
+  [ "$(awk -v a="$GW_COST" -v b="$expected" 'BEGIN { d = a - b; if (d < 0) d = -d; print (d < 1e-12) ? "yes" : "no" }')" = "yes" ] \
+    || { echo "cost $GW_COST, expected $expected"; false; }
 }
 
 @test "a streamed call records spend" {

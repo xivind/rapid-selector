@@ -4,9 +4,12 @@
 # off and zero data retention required. scripts/check-prices.sh checks every rule.
 # Prices are the pinned endpoint's (USD per token), checked with scripts/check-prices.sh on
 # 2026-11-12, and the three new endpoints against OpenRouter's endpoint
-# list on 2026-11-29. Prices at a host change without notice: check them again before you use them.
-# LiteLLM records the cost OpenRouter reports when a response carries one; these prices
-# are the fallback that keeps spend above zero if it does not.
+# list on 2026-11-29, the cache-read prices on 2026-12-01. Prices at a host change without
+# notice: check them again before you use them.
+# LiteLLM (v1.109.0 and later) records spend at these prices, never at the cost OpenRouter
+# reports, so they must be the pinned endpoint's: drift is caught by check-prices.sh and
+# reconcile.sh, and OpenRouter's key limit still counts the true cost. An endpoint that caches
+# needs its cache-read price as cache_read_input_token_cost, or cached input counts at full price.
 # vmodel-simple-chat must stay the cheaper of Open WebUI's two vmodels: its titles use it.
 # All five vmodels must exist in every home (the rules check refuses a config without one).
 # litellm_settings.max_budget is the global budget: the team budgets in config/home.env must
@@ -38,6 +41,7 @@ model_list:
       max_tokens: 8192
       input_cost_per_token: 0.00000014
       output_cost_per_token: 0.00000042
+      cache_read_input_token_cost: 0.0000000042
       extra_body:
         provider:
           order: ["deepinfra/fp8"]
@@ -55,6 +59,7 @@ model_list:
       max_tokens: 8192
       input_cost_per_token: 0.000000037
       output_cost_per_token: 0.00000017
+      cache_read_input_token_cost: 0.0000000185
       extra_body:
         provider:
           order: ["deepinfra/bf16"]
@@ -72,6 +77,7 @@ model_list:
       max_tokens: 8192
       input_cost_per_token: 0.00000014
       output_cost_per_token: 0.00000042
+      cache_read_input_token_cost: 0.0000000042
       extra_body:
         provider:
           order: ["deepinfra/fp8"]
@@ -108,6 +114,7 @@ model_list:
       max_tokens: 8192
       input_cost_per_token: 0.00000003
       output_cost_per_token: 0.00000017
+      cache_read_input_token_cost: 0.00000003
       extra_body:
         provider:
           order: ["coreweave/fp4"]

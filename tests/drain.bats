@@ -227,12 +227,25 @@ drain_keys_left() {
   grep -q "round 2: max_tokens 32: 000," <<<"$output"
 }
 
-@test "an answer with no cost is a fault, so spend cannot go uncounted" {
+@test "an answer the upstream reports at no cost is counted at the configured price" {
+  # Since LiteLLM v1.109.0 the gateway bills an entry with its own prices at them (PR #48953).
   fake_mode '{"cost":0}'
   run drain "drain" --max-usd 1 --max-calls 3 --parallel 1
   echo "$output"
-  grep -q "stopped: error" <<<"$output"
-  [ "$(calls_received)" = "1" ]
+  grep -q "stopped: max-calls" <<<"$output"
+  grep -qx "cost_of_calls_usd 0.018600" <<<"$output"
+  [ "$(calls_received)" = "3" ]
+}
+
+@test "a cost OpenRouter reports above the configured price is what counts" {
+  # $0.05 a call against $0.0062 at the configured price. A round starts only while
+  # spent + (8192 + 100) x $6/M = spent + $0.0498 stays within $0.12: two calls.
+  fake_mode '{"cost":0.05}'
+  run drain "drain" --max-usd 0.12 --max-calls 10 --parallel 1
+  echo "$output"
+  grep -q "stopped: max-usd" <<<"$output"
+  grep -qx "cost_of_calls_usd 0.100000" <<<"$output"
+  [ "$(calls_received)" = "2" ]
 }
 
 @test "the cost of the calls adds up over a mixed round" {

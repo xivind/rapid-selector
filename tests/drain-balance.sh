@@ -96,7 +96,7 @@ CALL=(curl -sS --max-time "$CURL_TIMEOUT" -w '%{http_code}' -X POST "$GATEWAY/v1
   -H "Authorization: Bearer $key" -H 'Content-Type: application/json')
 
 # classify <status> <body file> <cost>: prints ok, in-flight, limit, gateway or fault.
-# An answer with no cost is a fault: uncounted spend would make --max-usd useless.
+# An answer the gateway records no cost for is a fault: uncounted spend would make --max-usd useless.
 classify() {
   if [ "$1" = "200" ]; then
     if awk -v c="${3:-0}" 'BEGIN { exit !(c + 0 > 0) }'; then echo ok; else echo fault; fi
@@ -109,7 +109,11 @@ classify() {
 
 sent=0
 answered=0
+# spent: per call, the higher of the gateway's cost (x-litellm-response-cost, at the configured
+# price since LiteLLM v1.109.0) and OpenRouter's own (llm_provider-x-litellm-response-cost, when
+# sent), so --max-usd holds if the host charges more than configured. charged: the gateway's alone.
 spent=0
+charged=0
 tokens="$max_tokens"
 round=0
 quiet=0
@@ -141,12 +145,14 @@ while :; do
     status="$(cat "$tmp/s$i")"
     statuses+=" $status"
     cost="$( (grep -i '^x-litellm-response-cost:' "$tmp/h$i" || true) | tail -1 | cut -d: -f2- | tr -d ' \r')"
+    reported="$( (grep -i '^llm_provider-x-litellm-response-cost:' "$tmp/h$i" || true) | tail -1 | cut -d: -f2- | tr -d ' \r')"
     outcome="$(classify "$status" "$tmp/b$i" "$cost")"
     outcomes+=" $outcome"
     if [ "$status" = "200" ]; then
       round_answered=$((round_answered + 1))
       [ "$outcome" = "ok" ] || last+=("200 with no recorded cost")
-      spent="$(awk -v s="$spent" -v c="${cost:-0}" 'BEGIN { printf "%.6f", s + c }')"
+      spent="$(awk -v s="$spent" -v c="${cost:-0}" -v r="${reported:-0}" 'BEGIN { printf "%.6f", s + (r + 0 > c + 0 ? r : c) }')"
+      charged="$(awk -v s="$charged" -v c="${cost:-0}" 'BEGIN { printf "%.6f", s + c }')"
     else
       last+=("$status $(head -c 600 "$tmp/b$i" | tr '\n' ' ')")
     fi
@@ -182,7 +188,7 @@ esac
 recorded=unknown
 for _ in $(seq 1 "$SPEND_WAIT"); do
   recorded="$(api GET "/key/info?key=$key" 2>/dev/null | jq -r '.info.spend // "unknown"' || echo unknown)"
-  if [ "$answered" -eq 0 ] || awk -v r="$recorded" -v s="$spent" 'BEGIN { exit !(r + 0 >= s * 0.99) }'; then break; fi
+  if [ "$answered" -eq 0 ] || awk -v r="$recorded" -v s="$charged" 'BEGIN { exit !(r + 0 >= s * 0.99) }'; then break; fi
   sleep 1
 done
 echo "calls_succeeded $answered"

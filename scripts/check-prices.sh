@@ -4,13 +4,17 @@
 # 1. The rules, offline: provider.order and provider.only name the same single endpoint, at
 #    one of the account's allowed providers (ALLOWED_HOSTS in config/home.env); allow_fallbacks false; zdr
 #    true; data_collection deny; a max_tokens; both prices above zero; no :free model and no
-#    wildcard. A field the parser cannot read fails as "cannot read <field>". All five vmodels
+#    wildcard; a cache_read_input_token_cost, where set, above zero. A field the parser cannot
+#    read fails as "cannot read <field>". All five vmodels
 #    (RAPIDSELECTOR_VMODELS in lib.sh) exist, each as an entry of kind vmodel. And config/home.env:
 #    every setting present, budgets and limits above zero, providers as plain tags, and the two
 #    team budgets adding up to no more than litellm_settings.max_budget (lib.sh, home_env_failures).
 # 2. The prices, online, against OpenRouter's public list of zero data retention endpoints:
 #    the pinned endpoint must exist, not be in the flex tier, not use Safety Retention (the
-#    list includes those), and have the configured input and output price.
+#    list includes those), and have the configured input and output price. An endpoint that
+#    caches (supports_implicit_caching) needs cache_read_input_token_cost at its input_cache_read
+#    price, and one that lists no cache price must have none: LiteLLM records spend at the
+#    configured prices only (v1.109.0 and later), so cached input would count at full price.
 # Run it before every change to the allowlist; prices at a host change without notice.
 # `./rapidselector.sh restart gateway` runs part 1 on its own first.
 # Run:     scripts/check-prices.sh [--rules-only] [config file]  (default: config/gateway.yaml),
@@ -36,7 +40,7 @@ config="${1:-$GATEWAY_CONFIG}"
 ALLOWED_HOSTS="$(home_env_value "$HOME_ENV" ALLOWED_HOSTS)"
 
 # One line per entry under model_list: name model input output order only max_tokens
-# allow_fallbacks zdr data_collection kind. Blocks are followed by indentation, so a field counts only
+# allow_fallbacks zdr data_collection kind cache (cache_read_input_token_cost, "none" if absent). Blocks are followed by indentation, so a field counts only
 # in its own block: model, max_tokens and the prices directly under litellm_params, the rest
 # directly under its provider. A field not found, or found twice in one entry, stays "-" (fails
 # as "cannot read"); order and only lose brackets, quotes and spaces. Keys may come in any order.
@@ -44,9 +48,9 @@ mapfile -t entries < <(awk '
   function indent() { match($0, /[^ ]/); return RSTART - 1 }
   function out(  n, f, j, line) {
     if (!started) return
-    n = split("name model input output order only maxt fb zdr dc kind", f, " ")
+    n = split("name model input output order only maxt fb zdr dc kind cache", f, " ")
     line = ""
-    for (j = 1; j <= n; j++) line = line (j > 1 ? " " : "") ((f[j] in v) && !(f[j] in dup) ? v[f[j]] : "-")
+    for (j = 1; j <= n; j++) line = line (j > 1 ? " " : "") ((f[j] in v) && !(f[j] in dup) ? v[f[j]] : (f[j] == "cache" && !(f[j] in v) ? "none" : "-"))
     print line
   }
   function set(f, value) { if (f in v) dup[f] = 1; v[f] = (value == "" ? "-" : value) }
@@ -73,6 +77,7 @@ mapfile -t entries < <(awk '
       else if (k == "max_tokens") set("maxt", first())
       else if (k == "input_cost_per_token") set("input", first())
       else if (k == "output_cost_per_token") set("output", first())
+      else if (k == "cache_read_input_token_cost") set("cache", first())
     } else if (pv != "" && ki == pv + 2) {
       if (k == "order") set("order", list())
       else if (k == "only") set("only", list())
@@ -86,7 +91,7 @@ mapfile -t entries < <(awk '
 
 # rule_failures <entry fields...>: one reason per broken rule, or nothing.
 rule_failures() {
-  local name="$1" model="$2" input="$3" output="$4" order="$5" only="$6" maxt="$7" fb="$8" zdr="$9" dc="${10}"
+  local name="$1" model="$2" input="$3" output="$4" order="$5" only="$6" maxt="$7" fb="$8" zdr="$9" dc="${10}" cache="${12:-none}"
   local field value
   for field in model input_cost_per_token output_cost_per_token order only max_tokens allow_fallbacks zdr data_collection; do
     case "$field" in
@@ -103,6 +108,12 @@ rule_failures() {
     [ "$value" = "-" ] || awk -v v="$value" 'BEGIN { exit !(v ~ /^[0-9.]+([eE]-?[0-9]+)?$/ && v + 0 > 0) }' \
       || echo "$field must be above zero"
   done
+  if [ "$cache" = "-" ]; then
+    echo "cannot read cache_read_input_token_cost"
+  elif [ "$cache" != "none" ]; then
+    awk -v v="$cache" 'BEGIN { exit !(v ~ /^[0-9.]+([eE]-?[0-9]+)?$/ && v + 0 > 0) }' \
+      || echo "cache_read_input_token_cost must be above zero"
+  fi
   [ "$maxt" = "-" ] || [[ "$maxt" =~ ^[1-9][0-9]*$ ]] || echo "max_tokens must be a whole number above zero"
   if [ "$order" != "-" ]; then
     if [[ "$order" == *,* ]]; then
@@ -168,19 +179,29 @@ else
 fi
 
 for entry in "${entries[@]}"; do
-  read -r name model input output slug _ <<<"$entry"
+  read -r -a fields <<<"$entry"
+  name="${fields[0]}" model="${fields[1]}" input="${fields[2]}" output="${fields[3]}" slug="${fields[4]}"
+  cache="${fields[11]:-none}"
   match="$(jq -c --arg m "$model" --arg s "$slug" '[.data[] | select(.model_id == $m and .tag == $s)][0] // empty' <<<"$endpoints")"
   if [ -z "$match" ]; then
     echo "FAIL $name: no zero data retention endpoint $slug for $model"
     failed=1
     continue
   fi
-  verdict="$(jq -r --argjson i "$input" --argjson o "$output" '
+  verdict="$(jq -r --argjson i "$input" --argjson o "$output" --arg c "$cache" '
     def close(a; b): ((a - b) | fabs) < 1e-15;
-    if .service_tier == "flex" then "flex tier"
+    .pricing.input_cache_read as $ec
+    | if .service_tier == "flex" then "flex tier"
     elif .safety_retention == true then "uses Safety Retention, not zero data retention"
     elif (close(.pricing.prompt | tonumber; $i) | not) or (close(.pricing.completion | tonumber; $o) | not)
     then "price is now \(.pricing.prompt) / \(.pricing.completion) per token, configured \($i) / \($o)"
+    elif $c == "none" and .supports_implicit_caching == true and $ec == null
+    then "the endpoint caches but lists no cache price"
+    elif $c == "none" and .supports_implicit_caching == true
+    then "the endpoint caches at \($ec) per token, and no cache_read_input_token_cost is configured"
+    elif $c != "none" and $ec == null then "the endpoint lists no cache price, configured \($c)"
+    elif $c != "none" and (close($ec | tonumber; $c | tonumber) | not)
+    then "cache price is now \($ec) per token, configured \($c)"
     else "ok" end' <<<"$match" 2>/dev/null || echo "missing price in the config")"
   if [ "$verdict" = "ok" ]; then
     echo "ok $name ($slug)"

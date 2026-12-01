@@ -8,15 +8,19 @@ load helpers
 
 setup() {
   # An endpoint list that matches the gateway config exactly, built from the config itself.
+  # An entry with a cache price gets an endpoint that caches, at that price; the others do not cache.
   awk '
-    /^[[:space:]]*- model_name:/ { if (m != "") print m, i, o, s; m = i = o = s = "" }
+    /^[[:space:]]*- model_name:/ { if (m != "") print m, i, o, s, c; m = i = o = s = ""; c = "-" }
     /^[[:space:]]*model: openrouter\// { m = substr($2, 12) }
     /^[[:space:]]*input_cost_per_token:/ { i = $2 }
     /^[[:space:]]*output_cost_per_token:/ { o = $2 }
+    /^[[:space:]]*cache_read_input_token_cost:/ { c = $2 }
     /^[[:space:]]*order:/ { s = $2; gsub(/[\[\]"]/, "", s) }
-    END { print m, i, o, s }
+    END { print m, i, o, s, c }
   ' "$RAPIDSELECTOR_GATEWAY_CONFIG" \
-    | jq -R 'split(" ") | {model_id: .[0], tag: .[3], service_tier: null, pricing: {prompt: (.[1] | tonumber | tostring), completion: (.[2] | tonumber | tostring)}}' \
+    | jq -R 'split(" ") | {model_id: .[0], tag: .[3], service_tier: null, supports_implicit_caching: (.[4] != "-"),
+        pricing: ({prompt: (.[1] | tonumber | tostring), completion: (.[2] | tonumber | tostring)}
+          + (if .[4] != "-" then {input_cache_read: .[4]} else {} end))}' \
     | jq -s '{data: .}' > "$BATS_TEST_TMPDIR/zdr.json"
   export ZDR_ENDPOINTS_FILE="$BATS_TEST_TMPDIR/zdr.json"
 
@@ -66,6 +70,36 @@ STUB
   ZDR_ENDPOINTS_FILE="$BATS_TEST_TMPDIR/retention.json" run "$REPO/scripts/check-prices.sh"
   [ "$status" -eq 1 ]
   grep -q "Safety Retention" <<<"$output"
+}
+
+@test "check-prices fails when a configured cache price differs" {
+  sed 's/cache_read_input_token_cost: 0.0000000185$/cache_read_input_token_cost: 0.000000037/' "$RAPIDSELECTOR_GATEWAY_CONFIG" > "$BATS_TEST_TMPDIR/config.yaml"
+  run "$REPO/scripts/check-prices.sh" "$BATS_TEST_TMPDIR/config.yaml"
+  echo "$output"
+  [ "$status" -eq 1 ]
+  grep -q "^FAIL vmodel-simple-chat (deepinfra/bf16): cache price is now 0.0000000185 per token, configured 0.000000037" <<<"$output"
+}
+
+@test "check-prices fails for an endpoint that caches when no cache price is configured" {
+  sed '/cache_read_input_token_cost: 0.00000003$/d' "$RAPIDSELECTOR_GATEWAY_CONFIG" > "$BATS_TEST_TMPDIR/config.yaml"
+  run "$REPO/scripts/check-prices.sh" "$BATS_TEST_TMPDIR/config.yaml"
+  echo "$output"
+  [ "$status" -eq 1 ]
+  grep -q "^FAIL gpt-oss-120b@coreweave (coreweave/fp4): the endpoint caches at 0.00000003 per token, and no cache_read_input_token_cost is configured" <<<"$output"
+}
+
+@test "check-prices fails for a cache price where the endpoint lists none" {
+  jq '(.data[] | select(.tag == "deepinfra/bf16")) |= (.supports_implicit_caching = false | del(.pricing.input_cache_read))' \
+    "$ZDR_ENDPOINTS_FILE" > "$BATS_TEST_TMPDIR/nocache.json"
+  ZDR_ENDPOINTS_FILE="$BATS_TEST_TMPDIR/nocache.json" run "$REPO/scripts/check-prices.sh"
+  echo "$output"
+  [ "$status" -eq 1 ]
+  grep -q "^FAIL vmodel-simple-chat (deepinfra/bf16): the endpoint lists no cache price, configured 0.0000000185" <<<"$output"
+}
+
+@test "rules: a cache price of zero" {
+  broken_config 's/^\(      \)output_cost_per_token: .*$/&\n\1cache_read_input_token_cost: 0/'
+  rules_fail "cache_read_input_token_cost must be above zero"
 }
 
 @test "check-arm64 passes for the pinned images" {
