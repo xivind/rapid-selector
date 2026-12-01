@@ -256,6 +256,7 @@ Source: `litellm/proxy/spend_tracking/spend_management_endpoints.py` (`global_sp
 - **What blocks calls** is another figure: the `spend` of a row in `LiteLLM_UserTable` with `user_id` `litellm-proxy-budget`. Each call adds to it, and the global budget check refuses a call when it is above `litellm_settings.max_budget`. The proxy creates the row at startup with the configured `max_budget` and `budget_duration`, and the budget reset job sets its spend to 0 when `budget_reset_at` has passed, like any user's.
 - **`30d` is a calendar month:** `budget_duration: 30d` is a special case that resets on the 1st of the next month at 00:00 UTC (`litellm_settings.timezone` and `budget_reset_time` can move it), not every 30 days.
 - **So on 2026-12-01** the $5.54 that `status.sh` showed was November's spend in the rolling window, not the counter that blocks calls, which should have gone to $0 with the teams and keys. Neither "never resets" nor "counted over 30 days" was quite right: the limit resets on the 1st, and the figure shown is a rolling 30 days. To see the enforced figure: `GET /user/info?user_id=litellm-proxy-budget` (master key), fields `spend` and `budget_reset_at`.
+- **Seen at level 1 on 2026-12-01,** on both v1.106.6 and v1.110.4 with `budget_duration: 30d`: that row had `"budget_duration": "30d"` and `"budget_reset_at": "2027-01-01T00:00:00Z"`, and on v1.106.6 `GET /global/spend` gave the same spend as the row, as all the test stack's spend was from the last 30 days.
 
 ## Open WebUI
 
