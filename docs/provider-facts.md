@@ -265,6 +265,17 @@ Sources: https://docs.openwebui.com/reference/env-configuration (`OPENAI_API_CON
 - **What is done instead** (owner, 2026-11-29): no `OPENAI_API_CONFIGS`. `key-open-webui` may call only `vmodel-simple-chat` and `vmodel-advanced-chat`, so the picker shows exactly those two, and titles use `vmodel-simple-chat` (`TASK_MODEL_EXTERNAL`), the cheaper of the two. In the sandbox, a title for a chat on `vmodel-advanced-chat` reached the upstream as `openai/gpt-oss-120b`.
 - Other settings looked at: `DEFAULT_MODEL_METADATA` applies to every model, not one. No environment variable was found that hides one model. Per-model settings (Workspace → Models, 2026-11-08 above) are kept in the database, not in the environment; not tried.
 
+### Update to v0.13.5, checked in the changelog and the source, 2026-12-01
+Sources: `CHANGELOG.md` (0.13.4 of 2026-11-17 and 0.13.5 of 2026-11-25) and `backend/open_webui/config.py` at the tags `v0.13.3` and `v0.13.5` in https://github.com/open-webui/open-webui.
+- **Newest release:** `v0.13.5` (tag 2026-11-25); `ghcr.io/open-webui/open-webui:v0.13.5-slim` is published for `linux/amd64` and `linux/arm64` (`tests/check-arm64.sh`).
+- **Still read, with the same defaults:** `OPENAI_API_BASE_URL`, `OPENAI_API_KEY`, `ENABLE_OLLAMA_API`, `WEBUI_SECRET_KEY`, `ENABLE_PERSISTENT_CONFIG`, `ENABLE_SIGNUP`, `ENABLE_TITLE_GENERATION`, `TASK_MODEL_EXTERNAL`, `ENABLE_TAGS_GENERATION`, `ENABLE_FOLLOW_UP_GENERATION`, `ENABLE_AUTOCOMPLETE_GENERATION`, `ENABLE_SEARCH_QUERY_GENERATION`, `ENABLE_RETRIEVAL_QUERY_GENERATION`, `ENABLE_WEB_SEARCH`, `ENABLE_IMAGE_GENERATION`, `BYPASS_EMBEDDING_AND_RETRIEVAL`. Neither release note mentions a change to `TASK_MODEL_EXTERNAL`, `ENABLE_PERSISTENT_CONFIG` or title generation, apart from titles for coding agent chats, which we do not use.
+- **Removed, so no longer read:** `ENABLE_DIRECT_CONNECTIONS` (0.13.4: per-user direct connections are gone, replaced by the separate Tether app) and `ENABLE_EVALUATION_ARENA_MODELS` with `EVALUATION_ARENA_MODELS` (0.13.5: the arena becomes "router" models that pick a model at random, defined in `ROUTER_MODELS` or the admin UI; none by default).
+- **Background calls:** no new one is on by default. `ENABLE_CONTEXT_COMPACTION`, `ENABLE_MEMORY_BACKGROUND_REVIEW` and `ENABLE_SUBAGENTS` are all `False` by default, as in v0.13.3. New in 0.13.5: `USER_PERMISSIONS_FEATURES_SUBAGENTS` (default `True`, a permission only, with `ENABLE_SUBAGENTS` off).
+- **Tether** (0.13.4): a user's own computer can add models from Ollama, LM Studio or any OpenAI-compatible server, shown only to that user, through `/api/v1/tether`. No switch to turn it off was found in `config.py`; it needs a signed-in account (only the owner's here) and the Tether app on that person's computer, so it adds no path around the gateway that the owner does not set up.
+- **With `ENABLE_PERSISTENT_CONFIG=False`,** the image environment variables are still read (0.13.4 turns image settings into connections, and reads the variables only when persistent config is off).
+- **Database:** 0.13.5 stores each chat message separately and converts the existing chat history when it first starts. The release notes ask for a backup first; the old and new versions cannot share a database.
+- **OpenAI connections:** a connection to OpenAI's own address now defaults to the Responses API (0.13.5). Ours points at the gateway, set by `OPENAI_API_BASE_URL`.
+
 ## ThinkRail
 
 ### Connected to the gateway, v0.5.0, 2026-11-30
