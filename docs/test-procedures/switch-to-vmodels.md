@@ -1,5 +1,7 @@
 # Switch to vmodels and the new keys
 
+**Done on 2026-11-29**, and the monthly reset seen on 2026-12-01 (`docs/decisions.md`, "Tested in practice"); `scripts/remove-old-names.sh` has since been removed. Kept as a record, not to be run again.
+
 Run this once, on the day the pull request with the vmodels and the new keys is merged. It moves the running host from the five roles, the four keys and the teams `permanent` and `experiments` to the five vmodels, one key per client, and the teams `team-production` and `team-experiments` (`docs/decisions.md`, 2026-11-29). Claude walks you through it one step at a time: you run a step, report what you see, and only then go on.
 
 **Cost ceiling:** at most about **$0.007** in all, and typically under $0.001: one chat with a title (step 6, at most about $0.005), the smoke test (step 7, below $0.001) and one more smoke test for the alert test (step 10, below $0.001). **Stop rule:** if LiteLLM's Logs page or OpenRouter's activity log shows more spent than a step's stated cost, or a step's output differs from "You should see", stop before the next step.

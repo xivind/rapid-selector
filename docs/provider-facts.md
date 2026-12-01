@@ -218,6 +218,12 @@ Source: the running gateway's `/openapi.json` and calls against the level 1 stac
 - **Deleting a team or a user deletes every key in it** (read in the v1.106.6 wheel: `delete_team` deletes the keys with those `team_id`s, `delete_user` those with those `user_id`s), listed or not. `GET /key/list` takes `team_id` and `user_id` filters to see them first.
 - **`GET /team/info?team_id=` and `GET /user/info?user_id=`** answer 404 for an id that does not exist, so they tell "exists" from "gone".
 
+### Budget metrics in Prometheus, v1.106.6, 2026-11-30 and 2026-12-01
+Source: the owner's Grafana and Prometheus, during a threshold test (2026-11-30) and after the monthly reset (2026-12-01).
+- **They lag behind the spend:** after a burst of calls, `litellm_remaining_api_key_budget_metric` showed $0.00000383 spent while `litellm_spend_metric_total` had $0.00004749. The team figure can lag the same way. A refused call does not update them.
+- **They keep the old value after the monthly reset:** on 2026-12-01, with no call since midnight, `key-thinkrail` still showed $9.677 of $10 left and `team-production` $23.669 of $24, the November figures, while LiteLLM's own spend for both was $0. They change only at the key's or team's next call.
+- **A budget refusal counts as a failure:** HTTP 422 `budget_exceeded` is counted in `litellm_deployment_failure_responses_total`.
+
 ## Open WebUI
 
 ### Checked in the docs, 2026-11-03
@@ -258,6 +264,19 @@ Sources: https://docs.openwebui.com/reference/env-configuration (`OPENAI_API_CON
 - **Sandbox:** with `model_ids` set to the two chat vmodels, the picker showed those two, but a title for a chat on `vmodel-simple-chat` reached the upstream as `openai/gpt-oss-120b` (the chat model), not `meta-llama/llama-3.1-8b-instruct`. So the filter cannot hide the task model while titles keep using it.
 - **What is done instead** (owner, 2026-11-29): no `OPENAI_API_CONFIGS`. `key-open-webui` may call only `vmodel-simple-chat` and `vmodel-advanced-chat`, so the picker shows exactly those two, and titles use `vmodel-simple-chat` (`TASK_MODEL_EXTERNAL`), the cheaper of the two. In the sandbox, a title for a chat on `vmodel-advanced-chat` reached the upstream as `openai/gpt-oss-120b`.
 - Other settings looked at: `DEFAULT_MODEL_METADATA` applies to every model, not one. No environment variable was found that hides one model. Per-model settings (Workspace → Models, 2026-11-08 above) are kept in the database, not in the environment; not tried.
+
+## ThinkRail
+
+### Connected to the gateway, v0.5.0, 2026-11-30
+Sources: https://github.com/JetBrains/thinkrail/blob/main/README.md, https://thinkrail.ai/docs/, https://pi.dev/schemas/models.schema.json and Pi's coding-agent docs (https://github.com/earendil-works/pi, `docs/usage.md`, `docs/security.md`), read 2026-11-30; and the first runs, on LiteLLM's Logs page.
+- **Built on Pi.** A desktop app and a CLI. A custom server is added under Settings → Providers → Custom servers ("Any OpenAI-compatible server fits", LiteLLM included) and saved to Pi's `~/.pi/agent/models.json`, with the key as written there (the schema also allows `"$NAME"` and `"!command"`). Find models lists what the key may call.
+- **Prices:** it stores 0 for a custom model's price unless set; left at 0, since the gateway records the real cost.
+- **Reasoning:** it shows "effort off" for a model not marked `reasoning: true`, but DeepSeek V4.1 Flash reasons anyway at its default effort (reasoning tokens above 0 on the Logs page).
+- **Background calls:** none while idle. A short call to set the chat's title, on the same model, was seen once.
+- **Prompt-cache warming:** Settings → Models, off, only during a run (the default), or also between runs; Pi warms only models whose entry sets a cache lifetime (`promptCache`).
+- **Analytics:** "Share additional usage data" (Settings → Privacy) can be turned off; basic usage events (launches, chats, messages sent, providers connected) and error reports are always sent, without prompts, code or files.
+- **No approval for commands:** "Pi does not ask before every tool call" (`usage.md`): commands and file writes run as the user. ThinkRail asks only before MCP calls the server does not mark read-only.
+- **MCP:** Settings → MCP servers, or Pi's `mcp.json`. No built-in web search was found; a built-in extension named `web-access` is reserved, with no description.
 
 ## OpenRouter catalogue
 

@@ -73,6 +73,15 @@ Without `--days`, `reconcile.sh` looks at the last 7 completed UTC days. Today i
 
 Edit that vmodel's entry in `config/gateway.yaml` (model, prices, `max_tokens`, the tag in `order` and `only`), then follow steps 2 to 4 above, with `--name <vmodel>` for the smoke test. The vmodel keeps its name, so Node-RED and every other client go on calling it unchanged; `setup-keys.sh` is only needed if a name was added or removed.
 
+**Before choosing a model for coding or agent work,** look up its endpoints (`https://openrouter.ai/api/v1/endpoints/zdr` lists every endpoint with zero data retention, with these fields) and check, besides the prices (`docs/decisions.md`, 2026-11-30):
+
+- **The cache:** whether the host caches input on its own (`supports_implicit_caching`) and what a cached read costs (`pricing.input_cache_read`). An agent's bill is mostly cached input.
+- **Tool calling:** `supports_tool_choice`, with `auto`, `required` and `function`.
+- **Size:** `context_length` and `max_completion_tokens`.
+- **Reasoning:** whether it reasons, and whether its effort can be set (`supported_parameters`).
+- **Quantization:** `quantization` (fp8, fp4 and so on); stronger compression can cost quality.
+- **Reliability:** `uptime_last_1d` and `throughput_last_30m`.
+
 **Cost and failures:** as above. A day later, `reconcile.sh --days 1` shows whether the new model's spend is recorded correctly.
 
 ## Add, rename or remove a vmodel
