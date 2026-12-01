@@ -11,7 +11,7 @@ vmodel-simple-chat|openai/gpt-oss-120b|deepinfra/bf16|0.000000037|0.00000017|819
 vmodel-advanced-chat|deepseek/deepseek-v4.1-flash|deepinfra/fp8|0.00000014|0.00000042|8192|vmodel|true
 vmodel-coding|deepseek/deepseek-v4.1-flash|deepinfra/fp8|0.00000014|0.00000042|8192|vmodel|true
 gpt-oss-120b@coreweave|openai/gpt-oss-120b|coreweave/fp4|0.00000003|0.00000017|8192|experiment|true
-qwen3.8-2.4t-a95b@siliconflow|qwen/qwen3.8-2.4t-a95b|siliconflow/fp8|0.000002|0.000006|8192|experiment|true'
+kimi-k3@deepinfra|moonshotai/kimi-k3|deepinfra/mxfp4|0.00000285|0.00001425|8192|experiment|true'
 
 FINDINGS="$ARTIFACTS/findings.txt"
 
@@ -116,12 +116,12 @@ finding() {
   done <<<"$ENTRIES"
 }
 
-@test "reasoning effort reaches the upstream for qwen3.8" {
-  gw_call "$MASTER" qwen3.8-2.4t-a95b@siliconflow
+@test "reasoning effort reaches the upstream for kimi-k3" {
+  gw_call "$MASTER" kimi-k3@deepinfra
   body="$(last_body)"
   effort="$(jq -r '.reasoning_effort // .reasoning.effort // empty' <<<"$body")"
-  finding "qwen3.8 reasoning effort form: $(jq -c '{reasoning_effort, reasoning}' <<<"$body")"
-  [ "$effort" = "medium" ]
+  finding "kimi-k3 reasoning effort form: $(jq -c '{reasoning_effort, reasoning}' <<<"$body")"
+  [ "$effort" = "high" ]
 }
 
 @test "spend is above zero without upstream cost" {

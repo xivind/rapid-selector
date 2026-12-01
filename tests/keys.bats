@@ -136,7 +136,7 @@ all_state() {
 
 @test "node-red key is refused for an underlying model string" {
   upstream_reset
-  gw_call "$(test_env KEY_NODE_RED)" openrouter/qwen/qwen3.8-2.4t-a95b
+  gw_call "$(test_env KEY_NODE_RED)" openrouter/moonshotai/kimi-k3
   [[ "$GW_STATUS" -ge 400 && "$GW_STATUS" -lt 500 ]] || { echo "status: $GW_STATUS"; false; }
   [ "$(upstream_requests | jq length)" = "0" ]
 }

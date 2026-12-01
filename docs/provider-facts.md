@@ -103,6 +103,10 @@ Source: `https://openrouter.ai/api/v1/endpoints/zdr` (940 endpoints) and `https:
   - `deepseek/deepseek-v4-pro` at `deepinfra/fp8`: 1.6T parameters (49B active), $1.30 / $2.60, up to 393,216 output tokens; $0.0027 a drain call.
   - `nvidia/nemotron-3-ultra-550b-a55b` at `coreweave/bf16`: 550B (55B active), $0.50 / $2.15, up to 235,929 output tokens; $0.0022 a drain call. Its `deepinfra/fp4` endpoint allows only 16,384 output tokens.
   - Also there: `moonshotai/kimi-k3.1-pro` at `deepinfra/bf16` ($1.90 / $9.50; size not stated), `z-ai/glm-5.3` at `coreweave/nvfp4` ($0.75 / $3.00) and `cloudflare` ($0.56 / $1.76; size not stated), `qwen/qwen3.5-397b-a17b` at `deepinfra/fp8` ($0.45 / $3.00).
+- **Chosen (owner, 2026-12-01): `kimi-k3@deepinfra`,** replacing `qwen3.8-2.4t-a95b@siliconflow` in the example, the tests and `tests/drain-balance.sh`. Reason: step D6 drains a balance of about $6 within `--max-calls 2000`, which the two cheaper models cannot (about 2,200 and 2,700 calls), and the example's top entry stays the largest model. `check-prices.sh` passed on it on 2026-12-01.
+  - Its endpoint caches on its own (`supports_implicit_caching`), with a cache read at $0.285 per million (`input_cache_read`), set as `cache_read_input_token_cost`.
+  - Reasoning: on by default with effort `max` (supported: `max`, `high`, `low`, `none`); the example sets `reasoning_effort: high`, one step down, as `qwen3.8` was set one step below its default.
+  - `siliconflow` left the example's `ALLOWED_HOSTS`, as no entry uses it.
 
 ## LiteLLM
 
