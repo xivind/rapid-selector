@@ -102,7 +102,7 @@ Do it once, with a real new model, so the steps are known before they are needed
 
 ### R1. Pick it
 
-- **Check first:** the model and host are not already in `config/gateway.yaml` under another name (the first pick on 2026-11-11 turned out to be what `summarise` pointed at), and the model is on OpenRouter with an endpoint at one of the four allowed providers that has zero data retention, not in the flex tier and without Safety Retention, and its price at that host. If none qualifies, pick another model; a fifth provider is a decision of its own.
+- **Check first:** the model and host are not already in `config/gateway.yaml` under another name (the first pick on 2026-11-11 turned out to be what `summarise` pointed at), and the model is on OpenRouter with an endpoint at one of the four allowed providers that has zero data retention, not in the flex tier and without Safety Retention, and its prices at that host (input, output and, if the endpoint caches, cache read). If none qualifies, pick another model; a fifth provider is a decision of its own.
 - **Cost, flagged before anything runs:** the smoke test's one call to it, a fraction of a cent for a small model, and nothing more: experiment names cannot be called from Open WebUI.
 
 ### R2. Add it

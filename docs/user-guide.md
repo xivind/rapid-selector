@@ -35,13 +35,13 @@ Without `--days`, `reconcile.sh` looks at the last 7 completed UTC days. Today i
 
 **Cost:** nothing.
 
-**If it fails:** a line marked `!` (exit 1) is off by more than $0.05 or 5% of OpenRouter's figure. Small, one-off differences can come from a call that was cut off; a model that is off every day records the wrong price: check it with `check-prices.sh` and fix its price ([below](#point-a-vmodel-at-another-model)). A `FAIL` line from `check-prices.sh` (exit 1) names the entry and what changed, usually a host's new price: update the price in `config/gateway.yaml` the same way. Exit 2 from `check-prices.sh`: OpenRouter's list could not be read; try again later.
+**If it fails:** a line marked `!` (exit 1) is off by more than $0.05 or 5% of OpenRouter's figure. Small, one-off differences can come from a call that was cut off; a model that is off every day records the wrong price: check it with `check-prices.sh` and fix its price ([below](#point-a-vmodel-at-another-model)). A `FAIL` line from `check-prices.sh` (exit 1) names the entry and what changed, usually a host's new price or cache price: update the price in `config/gateway.yaml` the same way. Exit 2 from `check-prices.sh`: OpenRouter's list could not be read; try again later.
 
 ## Add a model or an experiment name
 
 **When:** to try a model, or the same model at another host. Experiment names have the form `model@host` and can be called by the system tests' key (`key-system-tests`), not by Open WebUI, Node-RED or ThinkRail.
 
-1. In `config/gateway.yaml`, copy an entry with `rapidselector_kind: experiment` and change its name, `model`, both prices, `max_tokens`, and the host tag in both `order` and `only` (e.g. `"deepinfra/fp8"`). The host must be one of the account's allowed providers (`ALLOWED_HOSTS` in `config/home.env`). Set `reasoning: true` for a reasoning model, and give it a larger `max_tokens`.
+1. In `config/gateway.yaml`, copy an entry with `rapidselector_kind: experiment` and change its name, `model`, its prices, `max_tokens`, and the host tag in both `order` and `only` (e.g. `"deepinfra/fp8"`). The prices are the pinned endpoint's, from `https://openrouter.ai/api/v1/endpoints/zdr`, in USD per token: `input_cost_per_token` (`pricing.prompt`), `output_cost_per_token` (`pricing.completion`) and, if the endpoint caches (`supports_implicit_caching`), `cache_read_input_token_cost` (`pricing.input_cache_read`); leave the cache price out if it does not. The gateway records spend at these prices, not at what OpenRouter charges, so a wrong or missing price makes the budgets count wrong (`docs/decisions.md`, 2026-12-01). The host must be one of the account's allowed providers (`ALLOWED_HOSTS` in `config/home.env`). Set `reasoning: true` for a reasoning model, and give it a larger `max_tokens`.
 2. Check it, and fix every `FAIL` line:
    ```bash
    scripts/check-prices.sh
@@ -71,11 +71,11 @@ Without `--days`, `reconcile.sh` looks at the last 7 completed UTC days. Today i
 
 **When:** a vmodel (an entry with `rapidselector_kind: vmodel`, such as `vmodel-simple-chat`) should use another model or host, or its host changed its price. A client's background calls use the cheapest model its key may call: for Open WebUI, `vmodel-simple-chat` must stay the cheaper of its two vmodels, because its titles use it.
 
-Edit that vmodel's entry in `config/gateway.yaml` (model, prices, `max_tokens`, the tag in `order` and `only`), then follow steps 2 to 4 above, with `--name <vmodel>` for the smoke test. The vmodel keeps its name, so Node-RED and every other client go on calling it unchanged; `setup-keys.sh` is only needed if a name was added or removed.
+Edit that vmodel's entry in `config/gateway.yaml` (model, prices with the cache price as in step 1, `max_tokens`, the tag in `order` and `only`), then follow steps 2 to 4 above, with `--name <vmodel>` for the smoke test. The vmodel keeps its name, so Node-RED and every other client go on calling it unchanged; `setup-keys.sh` is only needed if a name was added or removed.
 
 **Before choosing a model for coding or agent work,** look up its endpoints (`https://openrouter.ai/api/v1/endpoints/zdr` lists every endpoint with zero data retention, with these fields) and check, besides the prices (`docs/decisions.md`, 2026-11-30):
 
-- **The cache:** whether the host caches input on its own (`supports_implicit_caching`) and what a cached read costs (`pricing.input_cache_read`). An agent's bill is mostly cached input.
+- **The cache:** whether the host caches input on its own (`supports_implicit_caching`) and what a cached read costs (`pricing.input_cache_read`), which goes in the entry as `cache_read_input_token_cost`. An agent's bill is mostly cached input.
 - **Tool calling:** `supports_tool_choice`, with `auto`, `required` and `function`.
 - **Size:** `context_length` and `max_completion_tokens`.
 - **Reasoning:** whether it reasons, and whether its effort can be set (`supported_parameters`).

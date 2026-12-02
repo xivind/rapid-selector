@@ -14,7 +14,7 @@ What each service must do. The principles in `CLAUDE.md` apply to all of them. H
 
 - The allowlist is `config/gateway.yaml`, each home's own (examples in `config/`). Models cannot be added through the admin UI.
 - Every model is pinned to one upstream host, with fallbacks off and zero data retention on (`CLAUDE.md`, principles 1 and 4).
-- Every model has an explicit price, the pinned host's price, so recorded spend is correct and non-zero. A test confirms the recorded spend for each model.
+- Every model has an explicit price, the pinned host's price, so recorded spend is correct and non-zero; where the host caches, its cache-read price too, or cached input is recorded at the full input price. A test confirms the recorded spend for each model.
 - Every model has a default `max_tokens` for calls that do not set one, large enough for reasoning models.
 - Two kinds of public names: the five **vmodels** (`vmodel-simple-agent`, `vmodel-advanced-agent`, `vmodel-simple-chat`, `vmodel-advanced-chat`, `vmodel-coding`) for standing use, each pointing to one model on one host and all required in every home, and **experiment names** in the form `model@host`.
 - Teams `team-production` and `team-experiments`, each with its own budget share. The team budgets add up to no more than LiteLLM's global budget, which is no more than the OpenRouter key's monthly limit.
