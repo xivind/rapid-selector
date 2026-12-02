@@ -89,3 +89,11 @@ post_file() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"Team team-production"* ]]
 }
+
+@test "status.sh exits 2 when the global budget's row is missing" {
+  # No litellm-proxy-budget row, as with no max_budget in litellm_settings.
+  curl -sS -X POST "$FAKE_UPSTREAM_URL/_gateway" -d '{"budget": null}' >/dev/null
+  run_wired scripts/status.sh
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"global budget"* ]]
+}

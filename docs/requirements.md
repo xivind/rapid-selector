@@ -34,7 +34,7 @@ What each service must do. The principles in `CLAUDE.md` apply to all of them. H
 Bash with `jq`, in `scripts/`, documented in `scripts/README.md` for a person and an agent alike, and task by task in `docs/user-guide.md`. No service: each script runs when called, through `./rapidselector.sh run-script`, and exits `0` all well, `1` something needs a look, `2` a source could not be read or wrong usage.
 
 ### Status
-- `status.sh`, on one screen: OpenRouter's balance, the inference key's limit, what is left and its usage today, this week and this month, a month forecast, the gateway's global and team spend against budget with their reset dates, and the management key's days left.
+- `status.sh`, on one screen: OpenRouter's balance, the inference key's limit, what is left and its usage today, this week and this month, a month forecast, the gateway's global and team spend against budget with their reset dates, the spend log's rolling 30-day sum labelled apart as no limit (decided 2026-12-02), and the management key's days left.
 - Warns (exit `1`) when the balance is below $10 (OpenRouter's billing checks then slow calls, so speed comparisons are unreliable), the inference key is disabled, a budget is above 80% spent, OpenRouter's key limit and LiteLLM's budgets do not reset on the same day (both on the 1st at 00:00 UTC; a mismatch must be visible), or the management key expires within 30 days.
 - All amounts in USD, as OpenRouter and LiteLLM account in USD (decided 2026-11-05).
 

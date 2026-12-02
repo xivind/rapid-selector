@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # OpenRouter's balance, the inference key's limit and usage, the gateway's global and team
-# spend against budget, and the management key's expiry, on one screen: no upstream tool
-# shows both sides at once. Run it weekly, before a top-up, and when a Grafana
-# alert or a slow model makes you wonder.
+# spend against budget, the spend log's last 30 days, and the management key's expiry, on one
+# screen: no upstream tool shows both sides at once. Run it weekly, before a top-up, and when a
+# Grafana alert or a slow model makes you wonder.
 # Run:     ./rapidselector.sh run-script scripts/status.sh [--prometheus]
 #          --prometheus prints Prometheus text format instead, for node_exporter's textfile
 #          collector (README, "Optional: cost figures in Prometheus").
@@ -44,6 +44,11 @@ key_name="${OPENROUTER_INFERENCE_KEY_NAME:-rapidselector-gateway}"
 hash="$(inference_key_hash "$keys")" || die 2 "cannot find the inference key $key_name (see above)"
 key="$(or_read "/keys/$hash")" || die 2 "cannot read OpenRouter's key $key_name"
 global="$(gw_read /global/spend)" || die 2 "cannot read the gateway's global spend"
+# The global budget that blocks calls is this user's row, reset on the 1st; /global/spend is a rolling
+# 30-day sum of the spend log (docs/provider-facts.md, "Does the global budget reset?").
+budget="$(gw_read '/user/info?user_id=litellm-proxy-budget')" || die 2 "cannot read the gateway's global budget"
+budget="$(jq -c '.user_info | {spend, max_budget, budget_reset_at}' <<<"$budget")" \
+  || die 2 "unexpected answer for the gateway's global budget"
 teams="[]"
 for team in "${TEAMS[@]}"; do
   info="$(gw_read "/team/info?team_id=$team")" || die 2 "cannot read the gateway's team $team"
@@ -56,7 +61,8 @@ done
 
 now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 report="$(jq -n --arg now "$now" --arg expires "$expires" --arg key_name "$key_name" \
-  --argjson credits "$credits" --argjson key "$key" --argjson global "$global" --argjson teams "$teams" \
+  --argjson credits "$credits" --argjson key "$key" --argjson global "$global" --argjson budget "$budget" \
+  --argjson teams "$teams" \
   -f "$ROOT/scripts/jq/status.jq")" || die 2 "unexpected answer from OpenRouter or the gateway (see above)"
 
 if [ "$format" = prometheus ]; then
@@ -82,7 +88,8 @@ else
     row("Key usage"; "today \(.key.usage_day_usd | money), this week \(.key.usage_week_usd | money), this month \(.key.usage_month_usd | money)"),
     row("Month forecast"; "\(.forecast_month_usd | money) at this month'"'"'s pace"),
     "Gateway (LiteLLM)",
-    row("Global budget"; "\(.gateway.spend_usd | money) of \(.gateway.budget_usd | money) spent"),
+    row("Global budget"; "\(.gateway.spend_usd | money) of \(.gateway.budget_usd | money) spent, resets \(.gateway.reset_at // "never" | .[0:10])"),
+    row("Spend, last 30 days"; "\(.gateway.spend_30d_usd | money) (the spend log, not a limit)"),
     (.teams[] | row("Team \(.id)"; "\(.spend_usd | money) of \(.budget_usd | money) spent, resets \(.reset_at // "never" | .[0:10])")),
     "Management key",
     row("Expires"; if .management_key_days_left == null then "not set (OPENROUTER_MANAGEMENT_KEY_EXPIRES_AT in .env)"

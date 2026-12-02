@@ -12,7 +12,16 @@ Exit codes, in short: `0` all well, `1` read the output, `2` a source could not 
 ./rapidselector.sh run-script scripts/status.sh
 ```
 
-**You should see:** OpenRouter's balance; the inference key's limit, what is left and when it resets; its usage today, this week and this month; a forecast for the month; the gateway's global budget and each team's spend and reset date; the management key's expiry. It ends with `No warnings.` (exit 0) or a list of warnings (exit 1, see [the last section](#a-warning-from-statussh-or-a-grafana-alert)). The balance and key figures should match OpenRouter's dashboard within a few cents.
+**You should see:** OpenRouter's balance; the inference key's limit, what is left and when it resets; its usage today, this week and this month; a forecast for the month; the gateway's global budget and each team's spend and reset date; the spend log's last 30 days; the management key's expiry. It ends with `No warnings.` (exit 0) or a list of warnings (exit 1, see [the last section](#a-warning-from-statussh-or-a-grafana-alert)). The balance and key figures should match OpenRouter's dashboard within a few cents.
+
+Under "Gateway (LiteLLM)", two lines are about the global budget:
+
+```
+  Global budget            $0.00 of $32.00 spent, resets 2027-01-01
+  Spend, last 30 days      $5.54 (the spend log, not a limit)
+```
+
+The first is the budget that blocks calls: its spend goes back to $0 on the 1st, with the teams'. The second is a trend: a rolling sum over the last 30 days, which never drops to zero on the 1st and is not compared with any limit.
 
 **Cost:** nothing.
 
@@ -199,8 +208,8 @@ The README's "Backups" section has the commands for a backup without the integra
 |---|---|---|
 | Balance below $10 (`status.sh`, or the Grafana alert) | Little credit left. OpenRouter then adds billing checks, so calls get slower and speed comparisons are unreliable | [Top up](#top-up-the-balance), or wait with speed comparisons |
 | The inference key is disabled | Every model call fails | If you disabled it, enable it when ready; if not, look at OpenRouter's dashboard first |
-| A budget above 80% spent | The global budget or a team's is close to its limit; calls are refused once it is reached | Look at what spent it (LiteLLM's admin UI, Usage); [raise the budget](#change-a-budget) only deliberately |
-| A team resets on another day, or the key's limit does not reset monthly | OpenRouter's key limit and LiteLLM's budgets no longer reset together on the 1st | Check the key's reset in OpenRouter's dashboard (monthly), then run `setup-keys.sh` |
+| A budget above 80% spent | The global budget (its "spent" figure, not the 30 days) or a team's is close to its limit; calls are refused once it is reached | Look at what spent it (LiteLLM's admin UI, Usage); [raise the budget](#change-a-budget) only deliberately |
+| A team or the global budget resets on another day, or the key's limit does not reset monthly | OpenRouter's key limit and LiteLLM's budgets no longer reset together on the 1st | Check the key's reset in OpenRouter's dashboard (monthly), then run `setup-keys.sh` |
 | The management key expires within 30 days, or has expired (`status.sh`, or the Grafana alert) | `status.sh` and `reconcile.sh` will stop working (exit 2) | Make a new management key in OpenRouter's dashboard with a one-year expiry; put it in secrets-service or `.env` (`OPENROUTER_MANAGEMENT_KEY`) and its date in `.env` (`OPENROUTER_MANAGEMENT_KEY_EXPIRES_AT`); delete the old key |
 | A day does not reconcile (`reconcile.sh`, or the Grafana alert) | A model's recorded spend differs from what OpenRouter charged | [The monthly check](#the-monthly-check), "If it fails" |
 | Cost figures stale (Grafana) | `write-metrics.sh` has not updated `status.sh`'s or `reconcile.sh`'s figures for over 3 hours | Run `status.sh` by hand to see why; check the cron line and `journalctl -t rapidselector-metrics` |

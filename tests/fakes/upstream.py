@@ -119,6 +119,9 @@ def default_gateway():
     return {
         "pages": [],  # GET /user/daily/activity?page=N answers pages[N-1], has_more while more follow
         "global": {"spend": 0, "max_budget": 32},
+        # GET /user/info?user_id=litellm-proxy-budget: the global budget's row, reset on the 1st;
+        # null answers 404, as with no max_budget in litellm_settings
+        "budget": {"spend": 0, "max_budget": 32},
         "teams": {"team-production": 8, "team-experiments": 24},  # team id: max_budget
         "team_keys": 0,  # how many key rows each /team/info answer carries in .keys, as the real one does
     }
@@ -238,6 +241,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(200, page)
             elif url.path == "/global/spend":
                 self._send_json(200, gw["global"])
+            elif url.path == "/user/info":
+                user = query.get("user_id", [""])[0]
+                if user != "litellm-proxy-budget" or gw["budget"] is None:
+                    self._send_json(404, {"error": {"message": f"User {user} not found", "code": "404"}})
+                else:
+                    self._send_json(200, {"user_id": user, "keys": [], "teams": [], "user_info": {
+                        "user_id": user, **gw["budget"], "budget_duration": "30d",
+                        "budget_reset_at": next_month_start()}})
             elif url.path == "/team/info":
                 team = query.get("team_id", [""])[0]
                 if team not in gw["teams"]:

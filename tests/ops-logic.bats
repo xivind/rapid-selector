@@ -13,13 +13,18 @@ teams_fixture() {
     | .max_budget = 8 | .spend = 0.5))]' "$FX/gateway-team-info.json" | jq -c "${1:-.}"
 }
 
+# budget_fixture [jq filter]: the litellm-proxy-budget row's fields, as status.sh passes them.
+budget_fixture() {
+  jq -c '.user_info | {spend, max_budget, budget_reset_at}' "$FX/gateway-user-info-proxy-budget.json" | jq -c "${1:-.}"
+}
+
 # status_report [jq arguments]: status.jq on the fixtures at 2026-11-15 12:00 UTC. The arguments
 # come first, so they win over the defaults (jq 1.6 keeps the first of two with one name).
 status_report() {
   jq -n "$@" --arg now 2026-11-15T12:00:00Z --arg expires 2027-11-07 --arg key_name rapidselector-gateway \
     --argjson credits "$(cat "$FX/openrouter-credits.json")" --argjson key "$(cat "$FX/openrouter-key.json")" \
-    --argjson global "$(cat "$FX/gateway-global-spend.json")" --argjson teams "$(teams_fixture)" \
-    -f "$REPO/scripts/jq/status.jq"
+    --argjson global "$(cat "$FX/gateway-global-spend.json")" --argjson budget "$(budget_fixture)" \
+    --argjson teams "$(teams_fixture)" -f "$REPO/scripts/jq/status.jq"
 }
 
 # warning_with <text>: the report on stdin has exactly one warning, and it holds <text>.
@@ -66,7 +71,7 @@ warning_with() {
   echo "$report"
   [ "$(jq -c '.warnings' <<<"$report")" = "[]" ]
   # Numbers are compared as values: jq 1.7 prints them as written in the input (32.0), 1.6 does not.
-  jq -e '[.gateway.spend_usd, .gateway.budget_usd] == [1.23, 32]' <<<"$report"
+  jq -e '[.gateway.spend_usd, .gateway.budget_usd] == [0.75, 32]' <<<"$report"
   [ "$(jq -c '[.teams[] | .id] | sort' <<<"$report")" = '["team-experiments","team-production"]' ]
   [ "$(jq -r '.teams[] | select(.id == "team-experiments") | .reset_at' <<<"$report")" = "2026-12-01T00:00:00Z" ]
 }
@@ -86,8 +91,31 @@ warning_with() {
     | warning_with "team-experiments"
 }
 
+@test "status: the global budget shows the row that blocks calls and the 30-day sum apart" {
+  report="$(status_report)"
+  echo "$report"
+  # The row (the fixture's 0.75 of 32, reset on the 1st) and the spend log's 30 days (1.23).
+  jq -e '.gateway == {spend_usd: 0.75, budget_usd: 32, reset_at: "2026-12-01T00:00:00Z", spend_30d_usd: 1.23}' <<<"$report"
+}
+
+@test "status: no spend in 30 days shows as zero" {
+  # A gateway with no spend log rows in the window answers {"spend": null} (level 1, v1.110.4).
+  status_report --argjson global '{"spend": null, "max_budget": 32}' | jq -e '.gateway.spend_30d_usd == 0'
+}
+
 @test "status: the global budget above 80% warns" {
-  status_report --argjson global '{"spend": 26, "max_budget": 32}' | warning_with "global budget"
+  status_report --argjson budget "$(budget_fixture '.spend = 26')" | warning_with "global budget is 81% spent"
+}
+
+@test "status: a 30-day sum above 80% of the budget does not warn" {
+  # The rolling sum is no limit: the row, under budget, decides.
+  report="$(status_report --argjson global '{"spend": 26, "max_budget": 32}')"
+  [ "$(jq -c '.warnings' <<<"$report")" = "[]" ]
+}
+
+@test "status: the global budget resetting on another day warns" {
+  status_report --argjson budget "$(budget_fixture '.budget_reset_at = "2026-11-30T00:00:00Z"')" \
+    | warning_with "the global budget resets on 2026-11-30T00:00:00Z, OpenRouter's key limit on 2026-12-01"
 }
 
 @test "status: a team resetting on another day warns" {

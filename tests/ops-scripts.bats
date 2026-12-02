@@ -52,6 +52,11 @@ STATUS_GAUGES="rapidselector_openrouter_balance_usd rapidselector_openrouter_key
   [ "$(openrouter_requests | jq '[.[] | select(.path | test("^/api/v1/keys/.+"))] | length')" = "1" ]
   grep -q '^ *Team team-production' <<<"$output"
   grep -q '^ *Team team-experiments' <<<"$output"
+  # Both figures for the global budget: the row that blocks calls, and the spend log's 30 days.
+  global="$(awk '/^  max_budget:/ { printf "%.2f", $2 }' "$RAPIDSELECTOR_GATEWAY_CONFIG")"
+  next="$(date -u -d "$(date -u +%Y-%m-01) +1 month" +%F)"
+  grep -E "^  Global budget +\\\$[0-9.]+ of \\\$$global spent, resets $next\$" <<<"$output"
+  grep -E '^  Spend, last 30 days +\$[0-9.]+ \(the spend log, not a limit\)$' <<<"$output"
 }
 
 @test "status.sh exits 1 with a balance below \$10" {
