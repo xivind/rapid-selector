@@ -94,6 +94,20 @@ Source: `scripts/check-prices.sh` on the switch day, then `https://openrouter.ai
 - **In the owner's home:** `vmodel-coding` became a copy of `deepseek-v4.1-flash@deepinfra`, the experiment names `qwen3.8-2.4t-a95b@siliconflow` and `llama-3.2-1b-instruct@cloudflare` were removed, and `qwen3-coder-30b-a3b-instruct@siliconflow` was not added.
 - **Candidates on DeepInfra, CoreWeave and Cloudflare with zero data retention, not added** (for when the arena and promptfoo get keys; check the prices again then): the smallest general model left is `google/gemma-3-4b-it` at `deepinfra/bf16` ($0.05 / $0.10), nothing near 1B; at the large end `deepseek/deepseek-v4-pro` at `deepinfra/fp8` ($1.30 / $2.60), `moonshotai/kimi-k3.1-pro` at `deepinfra/bf16` ($1.90 / $9.50) and `moonshotai/kimi-k3` at `deepinfra/mxfp4` ($2.85 / $14.25); as a coder, `qwen/qwen3-coder` at `deepinfra/turbo` (fp4, $0.30 / $1.00, 262,144 tokens of context).
 
+### The example config, checked 2026-12-01
+Source: `https://openrouter.ai/api/v1/endpoints/zdr` (940 endpoints) and `https://openrouter.ai/api/v1/models` (descriptions give the sizes), both public. Prices in USD per million tokens, input / output.
+- **`config/gateway.example.yaml`'s `vmodel-coding`** now copies `deepseek-v4.1-flash@deepinfra`, as in the owner's home: `deepseek/deepseek-v4.1-flash` at `deepinfra/fp8`, still on the zero data retention list at $0.14 / $0.42.
+- **`qwen/qwen3.8-2.4t-a95b`** is still on the zero data retention list only at `fireworks` and `venice` ($2 / $6), neither in the example's `ALLOWED_HOSTS`.
+- **Large models with zero data retention on DeepInfra, CoreWeave or Cloudflare,** all with `reasoning_effort`, as candidates for the example's large experiment name (the one `tests/drain-balance.sh` uses). The cost of one drain call (100 tokens in, 1,000 out) is given beside each; `qwen3.8` cost $0.0062.
+  - `moonshotai/kimi-k3` at `deepinfra/mxfp4`: 2.8T parameters, $2.85 / $14.25, up to 943,718 output tokens; $0.0145 a drain call.
+  - `deepseek/deepseek-v4-pro` at `deepinfra/fp8`: 1.6T parameters (49B active), $1.30 / $2.60, up to 393,216 output tokens; $0.0027 a drain call.
+  - `nvidia/nemotron-3-ultra-550b-a55b` at `coreweave/bf16`: 550B (55B active), $0.50 / $2.15, up to 235,929 output tokens; $0.0022 a drain call. Its `deepinfra/fp4` endpoint allows only 16,384 output tokens.
+  - Also there: `moonshotai/kimi-k3.1-pro` at `deepinfra/bf16` ($1.90 / $9.50; size not stated), `z-ai/glm-5.3` at `coreweave/nvfp4` ($0.75 / $3.00) and `cloudflare` ($0.56 / $1.76; size not stated), `qwen/qwen3.5-397b-a17b` at `deepinfra/fp8` ($0.45 / $3.00).
+- **Chosen (owner, 2026-12-01): `kimi-k3@deepinfra`,** replacing `qwen3.8-2.4t-a95b@siliconflow` in the example, the tests and `tests/drain-balance.sh`. Reason: step D6 drains a balance of about $6 within `--max-calls 2000`, which the two cheaper models cannot (about 2,200 and 2,700 calls), and the example's top entry stays the largest model. `check-prices.sh` passed on it on 2026-12-01.
+  - Its endpoint caches on its own (`supports_implicit_caching`), with a cache read at $0.285 per million (`input_cache_read`), set as `cache_read_input_token_cost`.
+  - Reasoning: on by default with effort `max` (supported: `max`, `high`, `low`, `none`); the example sets `reasoning_effort: high`, one step down, as `qwen3.8` was set one step below its default.
+  - `siliconflow` left the example's `ALLOWED_HOSTS`, as no entry uses it.
+
 ## LiteLLM
 
 ### 2026-11-02 (owner) and 2026-11-03 (checked)

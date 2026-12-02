@@ -3,9 +3,10 @@
 # The only list of models: every entry is pinned to one OpenRouter endpoint, with fallbacks
 # off and zero data retention required. scripts/check-prices.sh checks every rule.
 # Prices are the pinned endpoint's (USD per token), checked with scripts/check-prices.sh on
-# 2026-11-12, and the three new endpoints against OpenRouter's endpoint
-# list on 2026-11-29, the cache-read prices on 2026-12-01. Prices at a host change without
-# notice: check them again before you use them.
+# 2026-11-12, the three new endpoints against OpenRouter's endpoint list on 2026-11-29, and
+# vmodel-coding's (now deepseek-v4.1-flash at deepinfra/fp8, as SiliconFlow lost zero data
+# retention), kimi-k3@deepinfra's and the cache-read prices on 2026-12-01. Prices at a host change without notice:
+# check them again before you use them.
 # LiteLLM (v1.109.0 and later) records spend at these prices, never at the cost OpenRouter
 # reports, so they must be the pinned endpoint's: drift is caught by check-prices.sh and
 # reconcile.sh, and OpenRouter's key limit still counts the true cost. An endpoint that caches
@@ -90,21 +91,22 @@ model_list:
       reasoning: true
   - model_name: vmodel-coding
     litellm_params:
-      model: openrouter/qwen/qwen3-coder-30b-a3b-instruct
+      model: openrouter/deepseek/deepseek-v4.1-flash
       api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
       max_tokens: 8192
-      input_cost_per_token: 0.00000007
-      output_cost_per_token: 0.00000028
+      input_cost_per_token: 0.00000014
+      output_cost_per_token: 0.00000042
+      cache_read_input_token_cost: 0.0000000042
       extra_body:
         provider:
-          order: ["siliconflow/fp8"]
-          only: ["siliconflow/fp8"]
+          order: ["deepinfra/fp8"]
+          only: ["deepinfra/fp8"]
           allow_fallbacks: false
           zdr: true
           data_collection: deny
     model_info:
       rapidselector_kind: vmodel
-      reasoning: false
+      reasoning: true
 
   # --- Experiment names (chat and the arena), smallest to largest ---
   - model_name: gpt-oss-120b@coreweave
@@ -125,18 +127,19 @@ model_list:
     model_info:
       rapidselector_kind: experiment
       reasoning: true
-  - model_name: qwen3.8-2.4t-a95b@siliconflow
+  - model_name: kimi-k3@deepinfra
     litellm_params:
-      model: openrouter/qwen/qwen3.8-2.4t-a95b
+      model: openrouter/moonshotai/kimi-k3
       api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
       max_tokens: 8192
-      reasoning_effort: medium   # the model defaults to xhigh
-      input_cost_per_token: 0.000002
-      output_cost_per_token: 0.000006
+      reasoning_effort: high   # the model defaults to max
+      input_cost_per_token: 0.00000285
+      output_cost_per_token: 0.00001425
+      cache_read_input_token_cost: 0.000000285
       extra_body:
         provider:
-          order: ["siliconflow/fp8"]
-          only: ["siliconflow/fp8"]
+          order: ["deepinfra/mxfp4"]
+          only: ["deepinfra/mxfp4"]
           allow_fallbacks: false
           zdr: true
           data_collection: deny

@@ -23,7 +23,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=SCRIPTDIR/../scripts/lib.sh
 . "$ROOT/scripts/lib.sh"
 
-MODEL="qwen3.8-2.4t-a95b@siliconflow"
+MODEL="kimi-k3@deepinfra"
 USAGE="usage: drain-balance.sh --max-usd <amount> [--max-calls N] [--max-tokens N] [--parallel N]"
 MIN_TOKENS=16
 # Worst-case input per call, in tokens: the prompt below is about 20.
