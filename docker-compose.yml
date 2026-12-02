@@ -58,7 +58,7 @@ services:
 
   chat:
     # Slim: no bundled embedding or Whisper model, and no local model loaded or downloaded.
-    image: ghcr.io/open-webui/open-webui:v0.13.3-slim
+    image: ghcr.io/open-webui/open-webui:v0.13.5-slim
     container_name: rapidselector-chat
     restart: unless-stopped
     environment:
@@ -67,7 +67,6 @@ services:
       OPENAI_API_BASE_URL: http://gateway:4000/v1
       OPENAI_API_KEY: ${KEY_OPEN_WEBUI:?set KEY_OPEN_WEBUI}
       ENABLE_OLLAMA_API: "False"
-      ENABLE_DIRECT_CONNECTIONS: "False"
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY}
       # Settings live here, not in the admin panel: changes made there are not saved.
       ENABLE_PERSISTENT_CONFIG: "False"
@@ -86,7 +85,6 @@ services:
       # No outside services.
       ENABLE_WEB_SEARCH: "False"
       ENABLE_IMAGE_GENERATION: "False"
-      ENABLE_EVALUATION_ARENA_MODELS: "False"
       # No embedding or retrieval for files in chats.
       BYPASS_EMBEDDING_AND_RETRIEVAL: "True"
     volumes:
