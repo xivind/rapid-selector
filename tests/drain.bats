@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Level 1: tests/drain-balance.sh (tests A and B) against the fake upstream.
 # Fake answers report 100 prompt and 1000 completion tokens, so one call to
-# qwen3.8-2.4t-a95b@siliconflow costs 100 x $2/M + 1000 x $6/M = $0.0062.
+# kimi-k3@deepinfra costs 100 x $2.85/M + 1000 x $14.25/M = $0.014535.
 
 bats_require_minimum_version 1.5.0
 
@@ -59,13 +59,13 @@ drain_keys_left() {
 @test "the default size is 8192 on the largest model" {
   run drain "drain" --max-usd 1 --max-calls 1
   [ "$status" -eq 0 ]
-  [ "$(upstream_requests | jq -c '.[0].body | {model, max_tokens}')" = '{"model":"qwen/qwen3.8-2.4t-a95b","max_tokens":8192}' ]
+  [ "$(upstream_requests | jq -c '.[0].body | {model, max_tokens}')" = '{"model":"moonshotai/kimi-k3","max_tokens":8192}' ]
 }
 
 @test "the summary shows the spend the gateway recorded" {
   run drain "drain" --max-usd 1 --max-calls 1
   echo "$output"
-  grep -qx "recorded_spend_usd 0.0062.*" <<<"$output"
+  grep -qx "recorded_spend_usd 0.014535.*" <<<"$output"
 }
 
 @test "--max-tokens sets the size" {
@@ -110,8 +110,8 @@ drain_keys_left() {
 }
 
 @test "a round that could pass --max-usd does not start" {
-  # 0.0062 a call. Worst case per call: (1000 + 100) x $6/M = 0.0066.
-  run drain "drain" --max-usd 0.02 --max-tokens 1000 --parallel 1
+  # 0.014535 a call. Worst case per call: (1000 + 100) x $14.25/M = 0.015675.
+  run drain "drain" --max-usd 0.05 --max-tokens 1000 --parallel 1
   echo "$output"
   [ "$status" -eq 0 ]
   grep -q "stopped: max-usd" <<<"$output"
@@ -227,19 +227,32 @@ drain_keys_left() {
   grep -q "round 2: max_tokens 32: 000," <<<"$output"
 }
 
-@test "an answer with no cost is a fault, so spend cannot go uncounted" {
+@test "an answer the upstream reports at no cost is counted at the configured price" {
+  # Since LiteLLM v1.109.0 the gateway bills an entry with its own prices at them (PR #48953).
   fake_mode '{"cost":0}'
   run drain "drain" --max-usd 1 --max-calls 3 --parallel 1
   echo "$output"
-  grep -q "stopped: error" <<<"$output"
-  [ "$(calls_received)" = "1" ]
+  grep -q "stopped: max-calls" <<<"$output"
+  grep -qx "cost_of_calls_usd 0.043605" <<<"$output"
+  [ "$(calls_received)" = "3" ]
+}
+
+@test "a cost OpenRouter reports above the configured price is what counts" {
+  # $0.05 a call against $0.014535 at the configured price. A round starts only while
+  # spent + (8192 + 100) x $14.25/M = spent + $0.118161 stays within $0.2: two calls.
+  fake_mode '{"cost":0.05}'
+  run drain "drain" --max-usd 0.2 --max-calls 10 --parallel 1
+  echo "$output"
+  grep -q "stopped: max-usd" <<<"$output"
+  grep -qx "cost_of_calls_usd 0.100000" <<<"$output"
+  [ "$(calls_received)" = "2" ]
 }
 
 @test "the cost of the calls adds up over a mixed round" {
   fake_mode '{"fail_after":2}'
   run drain "drain" --max-usd 1 --max-tokens 32 --parallel 5
   echo "$output"
-  grep -qx "cost_of_calls_usd 0.012400" <<<"$output"
+  grep -qx "cost_of_calls_usd 0.029070" <<<"$output"
 }
 
 @test "the summary waits for all the spend to be recorded" {
@@ -278,8 +291,8 @@ drain_keys_left() {
 
 # Last in the file: the team's budget stays used up, apart from what run_setup_keys restores.
 @test "the gateway's own budget is told apart from OpenRouter's limit" {
-  gw_call "$(test_env KEY_SYSTEM_TESTS)" "qwen3.8-2.4t-a95b@siliconflow"
-  wait_for_key_spend_above "$(test_env KEY_SYSTEM_TESTS)" 0.006
+  gw_call "$(test_env KEY_SYSTEM_TESTS)" "kimi-k3@deepinfra"
+  wait_for_key_spend_above "$(test_env KEY_SYSTEM_TESTS)" 0.014
   run_setup_keys BUDGET_TEAM_EXPERIMENTS=0.005 >/dev/null
   run drain "drain" --max-usd 0.004 --max-tokens 16 --parallel 1
   run_setup_keys >/dev/null

@@ -23,6 +23,8 @@ DEFAULT_MODE = {
     "delay_ms": 0,
     "prompt_tokens": 100,
     "completion_tokens": 50,
+    # Cached prompt tokens, part of prompt_tokens, in OpenRouter's usage format.
+    "cached_tokens": None,
     "fail_after": None,
     "refusal": None,
     "refuse_first": None,
@@ -144,6 +146,8 @@ def usage_for(mode):
         "completion_tokens": mode["completion_tokens"],
         "total_tokens": mode["prompt_tokens"] + mode["completion_tokens"],
     }
+    if mode["cached_tokens"] is not None:
+        usage["prompt_tokens_details"] = {"cached_tokens": mode["cached_tokens"]}
     if mode["cost"] is not None:
         usage["cost"] = mode["cost"]
     return usage

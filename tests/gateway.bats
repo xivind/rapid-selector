@@ -9,9 +9,9 @@ ENTRIES='vmodel-simple-agent|meta-llama/llama-3.1-8b-instruct|deepinfra/fp8|0.00
 vmodel-advanced-agent|deepseek/deepseek-v4.1-flash|deepinfra/fp8|0.00000014|0.00000042|8192|vmodel|true
 vmodel-simple-chat|openai/gpt-oss-120b|deepinfra/bf16|0.000000037|0.00000017|8192|vmodel|true
 vmodel-advanced-chat|deepseek/deepseek-v4.1-flash|deepinfra/fp8|0.00000014|0.00000042|8192|vmodel|true
-vmodel-coding|qwen/qwen3-coder-30b-a3b-instruct|siliconflow/fp8|0.00000007|0.00000028|8192|vmodel|false
+vmodel-coding|deepseek/deepseek-v4.1-flash|deepinfra/fp8|0.00000014|0.00000042|8192|vmodel|true
 gpt-oss-120b@coreweave|openai/gpt-oss-120b|coreweave/fp4|0.00000003|0.00000017|8192|experiment|true
-qwen3.8-2.4t-a95b@siliconflow|qwen/qwen3.8-2.4t-a95b|siliconflow/fp8|0.000002|0.000006|8192|experiment|true'
+kimi-k3@deepinfra|moonshotai/kimi-k3|deepinfra/mxfp4|0.00000285|0.00001425|8192|experiment|true'
 
 FINDINGS="$ARTIFACTS/findings.txt"
 
@@ -116,12 +116,12 @@ finding() {
   done <<<"$ENTRIES"
 }
 
-@test "reasoning effort reaches the upstream for qwen3.8" {
-  gw_call "$MASTER" qwen3.8-2.4t-a95b@siliconflow
+@test "reasoning effort reaches the upstream for kimi-k3" {
+  gw_call "$MASTER" kimi-k3@deepinfra
   body="$(last_body)"
   effort="$(jq -r '.reasoning_effort // .reasoning.effort // empty' <<<"$body")"
-  finding "qwen3.8 reasoning effort form: $(jq -c '{reasoning_effort, reasoning}' <<<"$body")"
-  [ "$effort" = "medium" ]
+  finding "kimi-k3 reasoning effort form: $(jq -c '{reasoning_effort, reasoning}' <<<"$body")"
+  [ "$effort" = "high" ]
 }
 
 @test "spend is above zero without upstream cost" {
@@ -140,11 +140,25 @@ finding() {
   done <<<"$ENTRIES"
 }
 
-@test "spend source with upstream cost is recorded" {
+@test "spend follows the configured price, not the cost the upstream reports" {
+  # Since LiteLLM v1.109.0 an entry with its own prices is billed at them (PR #48953).
   upstream_mode 200 0.01
   gw_call "$MASTER" vmodel-simple-agent
   finding "upstream reported cost 0.01 for vmodel-simple-agent; LiteLLM x-litellm-response-cost=$GW_COST (configured price gives 0.000004)"
-  [ -n "$GW_COST" ]
+  [ "$(awk -v a="$GW_COST" 'BEGIN { d = a - 0.000004; if (d < 0) d = -d; print (d < 1e-12) ? "yes" : "no" }')" = "yes" ] \
+    || { echo "cost $GW_COST, expected 0.000004"; false; }
+}
+
+@test "cached prompt tokens are recorded at the cache price" {
+  # vmodel-simple-chat (deepinfra/bf16): input 0.000000037, cache read 0.0000000185, output
+  # 0.00000017 per token. OpenRouter counts cached tokens inside prompt_tokens.
+  curl -sS -X POST "$FAKE_UPSTREAM_URL/_mode" \
+    -d '{"status":200,"prompt_tokens":100,"cached_tokens":60,"completion_tokens":50}' >/dev/null
+  gw_call "$MASTER" vmodel-simple-chat
+  [ "$GW_STATUS" = "200" ]
+  expected="$(awk 'BEGIN { printf "%.12f", 40 * 0.000000037 + 60 * 0.0000000185 + 50 * 0.00000017 }')"
+  [ "$(awk -v a="$GW_COST" -v b="$expected" 'BEGIN { d = a - b; if (d < 0) d = -d; print (d < 1e-12) ? "yes" : "no" }')" = "yes" ] \
+    || { echo "cost $GW_COST, expected $expected"; false; }
 }
 
 @test "a streamed call records spend" {
