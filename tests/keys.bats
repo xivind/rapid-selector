@@ -29,6 +29,27 @@ all_state() {
   for t in team-production team-experiments; do team_state "$t"; done
 }
 
+# wait_for_settled_state [quiet seconds] [ceiling seconds]: wait until all_state has not changed
+# for longer than one spend write (every 10 s), so spend from earlier calls has reached the
+# database. Defaults 15 and 120; fails at the ceiling, saying so.
+wait_for_settled_state() {
+  local quiet="${1:-15}" ceiling="${2:-120}" start=$SECONDS changed=$SECONDS last state
+  last="$(all_state)"
+  while [ $((SECONDS - changed)) -lt "$quiet" ]; do
+    if [ $((SECONDS - start)) -ge "$ceiling" ]; then
+      echo "spend still changing after $ceiling s: no $quiet s without a change" >&2
+      return 1
+    fi
+    sleep 2
+    state="$(all_state)"
+    if [ "$state" != "$last" ]; then
+      last="$state"
+      changed=$SECONDS
+    fi
+  done
+  echo "# state settled after $((SECONDS - start)) s, last change at $((changed - start)) s" >&3
+}
+
 @test "setup-keys registers our own key values" {
   for k in KEY_NODE_RED KEY_SYSTEM_TESTS; do
     gw_call "$(test_env "$k")" vmodel-simple-agent
@@ -63,7 +84,7 @@ all_state() {
 
 @test "second run changes nothing unexpected" {
   # Let spend from earlier calls reach the database first (written every 10 s).
-  sleep 12
+  wait_for_settled_state
   before="$(all_state)"
   run_setup_keys >/dev/null
   after="$(all_state)"
