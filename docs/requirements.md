@@ -18,7 +18,7 @@ What each service must do. The principles in `CLAUDE.md` apply to all of them. H
 - Every model has a default `max_tokens` for calls that do not set one, large enough for reasoning models.
 - Two kinds of public names: the five **vmodels** (`vmodel-simple-agent`, `vmodel-advanced-agent`, `vmodel-simple-chat`, `vmodel-advanced-chat`, `vmodel-coding`) for standing use, each pointing to one model on one host and all required in every home, and **experiment names** in the form `model@host`.
 - Teams `team-production` and `team-experiments`, each with its own budget share. The team budgets add up to no more than LiteLLM's global budget, which is no more than the OpenRouter key's monthly limit.
-- Team `team-production`: one key per client (Open WebUI, Node-RED, ThinkRail, each app), allowed vmodels only, with a low cap and, for automated clients, a rate limit. Team `team-experiments`: the system tests' key and keys for benchmark runs. `key-system-scripts` belongs to no team and calls no model.
+- Team `team-production`: one key per client (Open WebUI, Node-RED, opencode, each app), allowed vmodels only, with a low cap and, for automated clients, a rate limit. Team `team-experiments`: the system tests' key and keys for benchmark runs. `key-system-scripts` belongs to no team and calls no model.
 - `/metrics` for Prometheus.
 - Does not start without its secrets, and waits for `db` to be healthy.
 - Spend log with a retention period.

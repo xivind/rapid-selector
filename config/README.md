@@ -5,7 +5,7 @@
 | File | What it holds | Read by |
 |---|---|---|
 | `gateway.yaml` | The allowlist: the five vmodels and the experiment names, each pinned to one model and host with its prices (input, output and, where the endpoint caches, cache read) and `max_tokens`; the global budget (`litellm_settings.max_budget`); LiteLLM's other settings. LiteLLM's own format | The gateway (mounted at `/app/config.yaml`), `scripts/check-prices.sh`, `./rapidselector.sh restart gateway` |
-| `home.env` | The team and key budgets, the rate limits of Node-RED and ThinkRail, the account's allowed providers (`ALLOWED_HOSTS`), and optionally `RAPIDSELECTOR_REMOTE_DIR` for `copy-config.sh`. `KEY=VALUE` lines, read literally | `scripts/setup-keys.sh`, `scripts/check-prices.sh`, `scripts/copy-config.sh` |
+| `home.env` | The team and key budgets, the rate limits of Node-RED and opencode, the account's allowed providers (`ALLOWED_HOSTS`), and optionally `RAPIDSELECTOR_REMOTE_DIR` for `copy-config.sh`. `KEY=VALUE` lines, read literally | `scripts/setup-keys.sh`, `scripts/check-prices.sh`, `scripts/copy-config.sh` |
 | `gateway.example.yaml`, `home.example.env` | The starting point: a small allowlist (the five vmodels, a few experiment names) and modest budgets, with a comment on every setting | Only the tests, and you, once |
 
 No secrets go here: they stay in `.env` (or secrets-service), which never leaves the host.

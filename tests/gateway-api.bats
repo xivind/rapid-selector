@@ -142,7 +142,7 @@ activity() {
   for query in '' '?user_id=key-system-scripts' '?user_id=default_user_id' '?user_id=litellm-proxy-budget'; do
     sk GET "/user/info$query"
     [ "$SK_STATUS" = "200" ] || failures+=("$query -> $SK_STATUS")
-    for name in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS KEY_SYSTEM_SCRIPTS \
+    for name in KEY_OPEN_WEBUI KEY_NODE_RED KEY_OPENCODE KEY_SYSTEM_TESTS KEY_SYSTEM_SCRIPTS \
       LITELLM_MASTER_KEY LITELLM_SALT_KEY RAPIDSELECTOR_OPENROUTER_KEY; do
       [[ "$output" != *"$(test_env "$name")"* ]] || failures+=("$query holds $name")
     done

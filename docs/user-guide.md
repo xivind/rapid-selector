@@ -48,7 +48,7 @@ Without `--days`, `reconcile.sh` looks at the last 7 completed UTC days. Today i
 
 ## Add a model or an experiment name
 
-**When:** to try a model, or the same model at another host. Experiment names have the form `model@host` and can be called by the system tests' key (`key-system-tests`), not by Open WebUI, Node-RED or ThinkRail.
+**When:** to try a model, or the same model at another host. Experiment names have the form `model@host` and can be called by the system tests' key (`key-system-tests`), not by Open WebUI, Node-RED or opencode.
 
 1. In `config/gateway.yaml`, copy an entry with `rapidselector_kind: experiment` and change its name, `model`, its prices, `max_tokens`, and the host tag in both `order` and `only` (e.g. `"deepinfra/fp8"`). The prices are the pinned endpoint's, from `https://openrouter.ai/api/v1/endpoints/zdr`, in USD per token: `input_cost_per_token` (`pricing.prompt`), `output_cost_per_token` (`pricing.completion`) and, if the endpoint caches (`supports_implicit_caching`), `cache_read_input_token_cost` (`pricing.input_cache_read`); leave the cache price out if it does not. The gateway records spend at these prices, not at what OpenRouter charges, so a wrong or missing price makes the budgets count wrong (`docs/decisions.md`, 2026-12-01). The host must be one of the account's allowed providers (`ALLOWED_HOSTS` in `config/home.env`). Set `reasoning: true` for a reasoning model, and give it a larger `max_tokens`.
 2. Check it, and fix every `FAIL` line:
@@ -97,7 +97,7 @@ Edit that vmodel's entry in `config/gateway.yaml` (model, prices with the cache 
 
 **When:** a new kind of task needs its own stable name, or a vmodel is no longer used. The five vmodels (`vmodel-simple-agent`, `vmodel-advanced-agent`, `vmodel-simple-chat`, `vmodel-advanced-chat` and `vmodel-coding`) are the contract with the clients: renaming or removing one is a change to this repository, not only to your `config/`.
 
-- **Add:** a new entry with `rapidselector_kind: vmodel`, then steps 2 to 4 above. `setup-keys.sh` adds it to team `team-production` by itself. A key may call it only once it is added to that key's list in `scripts/setup-keys.sh` (`MODELS_OPEN_WEBUI`, `MODELS_NODE_RED` or `MODELS_THINKRAIL`).
+- **Add:** a new entry with `rapidselector_kind: vmodel`, then steps 2 to 4 above. `setup-keys.sh` adds it to team `team-production` by itself. A key may call it only once it is added to that key's list in `scripts/setup-keys.sh` (`MODELS_OPEN_WEBUI`, `MODELS_NODE_RED` or `MODELS_OPENCODE`).
 - **Rename or remove:** every client that calls the old name gets an error from the moment the gateway restarts. First find who calls it: Grafana's LLM dashboard, which counts per name, or LiteLLM's Logs page, one row per call (not the admin UI's usage view, which merges names sharing a model id); in Node-RED, every flow that calls it. Change them all at the same time as the gateway, or add the new name first, move the clients, and remove the old name last. Then run `setup-keys.sh`, which takes the old name off the keys' lists.
 - `vmodel-simple-chat` is also Open WebUI's title model (`docker-compose.yml`), and a removed or renamed vmodel is refused by the rules check, `restart gateway` and `setup-keys.sh`.
 - Note the change in your home's notes (a vmodel is part of the clients' contract).
@@ -121,7 +121,7 @@ The limits must stay in this order (`CLAUDE.md`, principle 1), from the top down
 1. OpenRouter's balance (the most you can lose), and the inference key's monthly limit (in OpenRouter's dashboard), the actual monthly cap.
 2. LiteLLM's global budget (`max_budget` under `litellm_settings` in `config/gateway.yaml`), below the key limit.
 3. The team budgets (`BUDGET_TEAM_PRODUCTION` and `BUDGET_TEAM_EXPERIMENTS` in `config/home.env`), adding up to no more than the global budget. The rules check refuses a sum above it.
-4. The key budgets inside a team (`BUDGET_KEY_OPEN_WEBUI`, `BUDGET_KEY_NODE_RED`, `BUDGET_KEY_THINKRAIL` and `BUDGET_KEY_SYSTEM_TESTS` in `config/home.env`), no more than their team's.
+4. The key budgets inside a team (`BUDGET_KEY_OPEN_WEBUI`, `BUDGET_KEY_NODE_RED`, `BUDGET_KEY_OPENCODE` and `BUDGET_KEY_SYSTEM_TESTS` in `config/home.env`), no more than their team's.
 
 Change the value in `config/`, run `scripts/check-prices.sh --rules-only` (and `scripts/copy-config.sh to` if you edit on another machine), then on the host either `./rapidselector.sh run-script scripts/setup-keys.sh` (teams and keys) or `./rapidselector.sh restart gateway` (the global budget). Raising a limit means more can be spent: flag it, and note it with the date and the reason in your home's own notes.
 

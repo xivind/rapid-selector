@@ -90,7 +90,7 @@ set_secret LITELLM_UI_PASSWORD "$(openssl rand -hex 16)"
 set_secret WEBUI_SECRET_KEY "$(openssl rand -hex 32)"
 set_secret KEY_OPEN_WEBUI "sk-$(openssl rand -hex 24)"
 set_secret KEY_NODE_RED "sk-$(openssl rand -hex 24)"
-set_secret KEY_THINKRAIL "sk-$(openssl rand -hex 24)"
+set_secret KEY_OPENCODE "sk-$(openssl rand -hex 24)"
 set_secret KEY_SYSTEM_TESTS "sk-$(openssl rand -hex 24)"
 set_secret KEY_SYSTEM_SCRIPTS "sk-$(openssl rand -hex 24)"
 unset -f set_secret
@@ -160,7 +160,7 @@ SECRET_ARGS=(
   --arg WEBUI_SECRET_KEY "$(openssl rand -hex 32)"
   --arg KEY_OPEN_WEBUI "sk-$(openssl rand -hex 24)"
   --arg KEY_NODE_RED "sk-$(openssl rand -hex 24)"
-  --arg KEY_THINKRAIL "sk-$(openssl rand -hex 24)"
+  --arg KEY_OPENCODE "sk-$(openssl rand -hex 24)"
   --arg KEY_SYSTEM_TESTS "sk-$(openssl rand -hex 24)"
   --arg OPENROUTER_MANAGEMENT_KEY "$MGMTKEY"
   --arg KEY_SYSTEM_SCRIPTS "sk-$(openssl rand -hex 24)"
@@ -248,7 +248,7 @@ All limits are in USD and reset on the 1st of the month at 00:00 UTC. The budget
 | Team `team-production` | `BUDGET_TEAM_PRODUCTION` ($6) | Every vmodel |
 | Key `key-open-webui` (`KEY_OPEN_WEBUI`, used by Open WebUI) | `BUDGET_KEY_OPEN_WEBUI` ($2) | `vmodel-simple-chat` and `vmodel-advanced-chat` |
 | Key `key-node-red` (`KEY_NODE_RED`) | `BUDGET_KEY_NODE_RED` ($1), and `NODE_RED_RPM` calls and `NODE_RED_TPM` tokens a minute (30 and 100,000) | `vmodel-simple-agent` and `vmodel-advanced-agent` |
-| Key `key-thinkrail` (`KEY_THINKRAIL`, used by ThinkRail) | `BUDGET_KEY_THINKRAIL` ($2), and `THINKRAIL_RPM` calls and `THINKRAIL_TPM` tokens a minute (30 and 1,000,000) | `vmodel-coding` |
+| Key `key-opencode` (`KEY_OPENCODE`, used by opencode) | `BUDGET_KEY_OPENCODE` ($2), and `OPENCODE_RPM` calls and `OPENCODE_TPM` tokens a minute (30 and 1,000,000) | `vmodel-coding` |
 | Team `team-experiments` | `BUDGET_TEAM_EXPERIMENTS` ($2) | Every name |
 | Key `key-system-tests` (`KEY_SYSTEM_TESTS`, used by `smoke-test.sh`) | `BUDGET_KEY_SYSTEM_TESTS` ($1) | Every name |
 | Key `key-system-scripts` (`KEY_SYSTEM_SCRIPTS`, used by `status.sh` and `reconcile.sh`) | none | No model: it may only read spend and budgets |
