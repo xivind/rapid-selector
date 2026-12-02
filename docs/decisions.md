@@ -112,6 +112,11 @@ Docs hold what is of use to any home; a home's own facts go to that home's own r
 - **Decision (owner):** `status.sh` shows the figure that blocks calls (the `litellm-proxy-budget` row: spend, budget and reset date) and, labelled apart, the rolling 30-day sum of the spend log that it shows today (`GET /global/spend`). Closes finding 46.
 - **Why:** the first says whether calls still go through and when it resets; the second is a trend that does not drop to zero on the 1st. Shown alone, the 30-day sum looked like a budget that never resets (`provider-facts.md`, "Does the global budget reset?").
 
+### 2026-12-02: opencode replaces ThinkRail, with a new key
+- **Decision (owner):** opencode takes ThinkRail's place as the coding agent on `vmodel-coding`. `key-thinkrail` becomes `key-opencode`, with a new value: keys follow products, and one client per key at a time (2026-11-29). Its budget and limits stay as they were.
+- **Why a new value:** ThinkRail still holds the old one. Kept, it would let ThinkRail call as `key-opencode`, and its spend would count as opencode's.
+- **The old key is deleted first:** `setup-keys.sh` finds a key by its value, so a new value makes a new key and leaves the old one working (finding 30). Both together would also put the key budgets in `team-production` above its budget. The new key's spend starts at $0 for the month; the team's budget still caps it. Steps: `docs/test-procedures/switch-to-opencode.md`.
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.

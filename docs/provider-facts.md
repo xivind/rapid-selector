@@ -343,6 +343,15 @@ Sources: https://github.com/JetBrains/thinkrail/blob/main/README.md, https://thi
 - **No approval for commands:** "Pi does not ask before every tool call" (`usage.md`): commands and file writes run as the user. ThinkRail asks only before MCP calls the server does not mark read-only.
 - **MCP:** Settings → MCP servers, or Pi's `mcp.json`. No built-in web search was found; a built-in extension named `web-access` is reserved, with no description.
 
+## opencode
+
+### Its docs, read 2026-12-02
+Sources: https://opencode.ai/docs/config/, https://opencode.ai/docs/providers/ and https://opencode.ai/docs/models/, read 2026-12-02. https://opencode.ai/docs/share/ answered 404. It replaces ThinkRail on `vmodel-coding` (`decisions.md`, 2026-12-02); it is set up in the owner's own repository.
+- **Custom provider:** package `@opencode/ai/providers/openai-compatible`, with `settings.baseURL` and `env` (the names of the variables that hold the key), and at least one model under `models`.
+- **Model catalogue:** opencode lists models from models.dev, provider integrations and its config. No setting to stop it fetching models.dev is documented.
+- **Updates:** `update` is `"disable"`, `"notify"` (the default) or `"auto"`, set in the global config.
+- **Not documented:** a separate model for titles or summaries (compaction has settings, `auto`, `keep` and `buffer`, but no model named), telemetry, and how sharing a session works. These are checked in practice: its key may call only `vmodel-coding`, so any call it makes by itself lands there, on LiteLLM's Logs page.
+
 ## OpenRouter catalogue
 
 ### Price changes seen, 2026-11-03 and 2026-11-04
