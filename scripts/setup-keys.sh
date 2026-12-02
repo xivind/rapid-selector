@@ -24,15 +24,20 @@ BUDGET_DURATION="30d"
 # Virtual keys may only call chat completions and list models: no pass-through or admin routes.
 ALLOWED_ROUTES='["/v1/chat/completions","/chat/completions","/v1/models","/models"]'
 # The scripts' key (user key-system-scripts) may only read what scripts/status.sh and scripts/reconcile.sh need:
-#   /global/spend          status.sh, the gateway's spend against its global budget
+#   /global/spend          status.sh, the spend log's rolling 30-day sum (a trend, not a limit)
 #   /team/info             status.sh, each team's spend, budget and reset date
 #   /user/daily/activity   reconcile.sh, spend per day and model (every user's, so the role must see them all)
-# LiteLLM also lets a key call routes under these (prefix match, e.g. /global/spend/reset), which it
-# refuses separately as master-key-only (docs/provider-facts.md).
-# The role is proxy_admin_viewer: level 1 showed on 2026-11-08 that it reads every user's daily activity
-# (docs/provider-facts.md, "The scripts' routes"). proxy_admin would be the fallback.
+#   /user/info             status.sh, the global budget that blocks calls: the user litellm-proxy-budget's
+#                          spend, budget and reset date. It also reads any user, and without user_id every
+#                          key's hash, alias and budget, but no key value (level 1, 2026-12-02).
+# LiteLLM also lets a key call routes under these (prefix match, e.g. /global/spend/reset, which it
+# refuses separately as master-key-only, and /user/daily/activity/aggregated); tests/gateway-api.bats
+# lists every one (docs/provider-facts.md, "The scripts' routes").
+# The role is proxy_admin_viewer: level 1 showed on 2026-11-08 that it reads every user's daily activity,
+# and on 2026-12-02 the litellm-proxy-budget row (docs/provider-facts.md, "The scripts' routes").
+# proxy_admin would be the fallback.
 SCRIPTS_ROLE=proxy_admin_viewer
-SCRIPTS_ROUTES='["/global/spend","/team/info","/user/daily/activity"]'
+SCRIPTS_ROUTES='["/global/spend","/team/info","/user/daily/activity","/user/info"]'
 
 require_env LITELLM_MASTER_KEY RAPIDSELECTOR_LAN_ADDRESS GATEWAY_PORT KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS KEY_SYSTEM_SCRIPTS
 set_config_paths "$ROOT"

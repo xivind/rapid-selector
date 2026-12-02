@@ -20,7 +20,7 @@ At `http://<host>:4000/ui` (the gateway's address, README "What runs").
 ### L2. Usage
 
 - **Where:** **Usage** in the menu, global view.
-- **Look for:** spend, requests and tokens per day, per key and per model. The month's total should match `status.sh`'s "Global budget … spent".
+- **Look for:** spend, requests and tokens per day, per key and per model. The month's total, from the 1st, should match `status.sh`'s "Global budget … spent"; its "Spend, last 30 days" is a rolling window and differs from it except late in a 30-day month.
 - **Known limit:** names that share an OpenRouter model id are merged into one row, for example `vmodel-simple-chat`, `gpt-oss-120b@deepinfra` and `gpt-oss-120b@coreweave` are all `openai/gpt-oss-120b`. Totals and per-key figures are right; per name they are not (`provider-facts.md`). Grafana's LLM dashboard counts per name correctly.
 - **Don't change:** nothing to change here.
 
@@ -28,7 +28,7 @@ At `http://<host>:4000/ui` (the gateway's address, README "What runs").
 
 - **Where:** **Virtual Keys**.
 - **Look for:** `key-open-webui`, `key-node-red`, `key-thinkrail`, `key-system-tests` and `key-system-scripts`, each with its team, budget, spend and the names it may call: `key-open-webui` and `key-node-red` two vmodels each, `key-thinkrail` one, `key-system-tests` every name. L1's session key does not show.
-- **"All Proxy Models" on `key-system-scripts`** is expected: an empty list means no model restriction, and what stops that key from calling models is its route list (three read routes only), tested at level 1.
+- **"All Proxy Models" on `key-system-scripts`** is expected: an empty list means no model restriction, and what stops that key from calling models is its route list (four read routes only), tested at level 1.
 - **The one thing to do here:** **block** a key to stop one client and keep the others running (README, "Stopping all spending"). Unblock it the same way.
 - **Don't change:** budgets, models, limits or routes. `setup-keys.sh` is the source of truth: an edit here works until its next run, which silently puts it back. Change the numbers in `config/home.env` and run it instead (user guide, "Change a budget").
 
