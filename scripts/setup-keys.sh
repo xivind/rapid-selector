@@ -4,14 +4,14 @@
 # creates what is missing and resets the rest. Run it at first setup, after a name is added to
 # or removed from config/gateway.yaml, and after a budget or limit in config/home.env changed.
 # Run:     ./rapidselector.sh run-script scripts/setup-keys.sh
-# Secrets: LITELLM_MASTER_KEY, KEY_OPEN_WEBUI, KEY_NODE_RED, KEY_THINKRAIL, KEY_SYSTEM_TESTS,
+# Secrets: LITELLM_MASTER_KEY, KEY_OPEN_WEBUI, KEY_NODE_RED, KEY_OPENCODE, KEY_SYSTEM_TESTS,
 #          KEY_SYSTEM_SCRIPTS.
 # Cost:    nothing (no model call).
 # Exit:    0 done (prints the teams and keys), 1 a rule in config/ is broken (nothing changed),
 #          or the gateway refused or could not be read, 2 config/home.env not found, 3 a missing
 #          value.
 #
-# The budgets (USD, reset on the 1st of the month, 00:00 UTC) and the limits of Node-RED and ThinkRail come from
+# The budgets (USD, reset on the 1st of the month, 00:00 UTC) and the limits of Node-RED and opencode come from
 # config/home.env. A BUDGET_* already in the environment wins, for tests only (level 1, and
 # step D8 of docs/test-procedures/initial-setup-walkthrough.md).
 set -euo pipefail
@@ -39,7 +39,7 @@ ALLOWED_ROUTES='["/v1/chat/completions","/chat/completions","/v1/models","/model
 SCRIPTS_ROLE=proxy_admin_viewer
 SCRIPTS_ROUTES='["/global/spend","/team/info","/user/daily/activity","/user/info"]'
 
-require_env LITELLM_MASTER_KEY RAPIDSELECTOR_LAN_ADDRESS GATEWAY_PORT KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS KEY_SYSTEM_SCRIPTS
+require_env LITELLM_MASTER_KEY RAPIDSELECTOR_LAN_ADDRESS GATEWAY_PORT KEY_OPEN_WEBUI KEY_NODE_RED KEY_OPENCODE KEY_SYSTEM_TESTS KEY_SYSTEM_SCRIPTS
 set_config_paths "$ROOT"
 load_home_env "$HOME_ENV"
 # The rules restart gateway and copy-config.sh to check, here too, where the budgets are applied
@@ -54,7 +54,7 @@ VMODELS="$(jq -c '[.data[] | select(.model_info.rapidselector_kind == "vmodel") 
 # What each production key may call. The rules check has made sure all five vmodels exist.
 MODELS_OPEN_WEBUI='["vmodel-simple-chat","vmodel-advanced-chat"]'
 MODELS_NODE_RED='["vmodel-simple-agent","vmodel-advanced-agent"]'
-MODELS_THINKRAIL='["vmodel-coding"]'
+MODELS_OPENCODE='["vmodel-coding"]'
 
 # key_hash <key value>: the hash LiteLLM stores for a key, so the value is never in a URL.
 key_hash() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
@@ -110,7 +110,7 @@ ensure_team team-production "$BUDGET_TEAM_PRODUCTION" "$VMODELS"
 ensure_team team-experiments "$BUDGET_TEAM_EXPERIMENTS" "$ALL_NAMES"
 ensure_key key-open-webui "$KEY_OPEN_WEBUI" team-production "$BUDGET_KEY_OPEN_WEBUI" "$MODELS_OPEN_WEBUI" null null
 ensure_key key-node-red "$KEY_NODE_RED" team-production "$BUDGET_KEY_NODE_RED" "$MODELS_NODE_RED" "$NODE_RED_RPM" "$NODE_RED_TPM"
-ensure_key key-thinkrail "$KEY_THINKRAIL" team-production "$BUDGET_KEY_THINKRAIL" "$MODELS_THINKRAIL" "$THINKRAIL_RPM" "$THINKRAIL_TPM"
+ensure_key key-opencode "$KEY_OPENCODE" team-production "$BUDGET_KEY_OPENCODE" "$MODELS_OPENCODE" "$OPENCODE_RPM" "$OPENCODE_TPM"
 ensure_key key-system-tests "$KEY_SYSTEM_TESTS" team-experiments "$BUDGET_KEY_SYSTEM_TESTS" "$ALL_NAMES" null null
 ensure_scripts_key
 
@@ -118,6 +118,6 @@ printf '%-22s %-16s %-10s %-8s %-6s %-6s %s\n' ALIAS TEAM BUDGET_USD RESETS NAME
 for team in team-production team-experiments; do
   api GET "/team/info?team_id=$team" | jq -r '.team_info | [.team_alias, "-", (.max_budget // "none"), (.budget_duration // "-"), (.models | length), "-", "-"] | @tsv'
 done | while IFS=$'\t' read -r a t b d n r m; do printf '%-22s %-16s %-10s %-8s %-6s %-6s %s\n' "team:$a" "$t" "$b" "$d" "$n" "$r" "$m"; done
-for key in "$KEY_OPEN_WEBUI" "$KEY_NODE_RED" "$KEY_THINKRAIL" "$KEY_SYSTEM_TESTS" "$KEY_SYSTEM_SCRIPTS"; do
+for key in "$KEY_OPEN_WEBUI" "$KEY_NODE_RED" "$KEY_OPENCODE" "$KEY_SYSTEM_TESTS" "$KEY_SYSTEM_SCRIPTS"; do
   api GET "/key/info?key=$(key_hash "$key")" | jq -r '.info | [.key_alias, (.team_id // "-"), (.max_budget // (if .team_id then "team" else "none" end)), (.budget_duration // "-"), (.models | length), (.rpm_limit // "-"), (.tpm_limit // "-")] | @tsv'
 done | while IFS=$'\t' read -r a t b d n r m; do printf '%-22s %-16s %-10s %-8s %-6s %-6s %s\n' "$a" "$t" "$b" "$d" "$n" "$r" "$m"; done

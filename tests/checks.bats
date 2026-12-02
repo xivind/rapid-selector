@@ -360,9 +360,9 @@ home_fails() {
   [ "$output" = "cannot read $BATS_TEST_TMPDIR/home.env" ]
 }
 
-@test "home.env: a ThinkRail limit that is not a whole number" {
-  broken_home 's/^THINKRAIL_TPM=.*/THINKRAIL_TPM=3e5/'
-  home_fails "THINKRAIL_TPM must be a whole number above zero"
+@test "home.env: an opencode limit that is not a whole number" {
+  broken_home 's/^OPENCODE_TPM=.*/OPENCODE_TPM=3e5/'
+  home_fails "OPENCODE_TPM must be a whole number above zero"
 }
 
 @test "home.env: an old name left behind is not enough" {

@@ -25,7 +25,7 @@ team_state() {
   team_info "$1" | jq -S '.team_info | {team_alias, models, max_budget, budget_duration, spend, budget_reset_at}'
 }
 all_state() {
-  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS; do key_state "$(test_env "$k")"; done
+  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_OPENCODE KEY_SYSTEM_TESTS; do key_state "$(test_env "$k")"; done
   for t in team-production team-experiments; do team_state "$t"; done
 }
 
@@ -57,7 +57,7 @@ wait_for_settled_state() {
   done
   gw_call "$(test_env KEY_OPEN_WEBUI)" vmodel-simple-chat
   [ "$GW_STATUS" = "200" ]
-  gw_call "$(test_env KEY_THINKRAIL)" vmodel-coding
+  gw_call "$(test_env KEY_OPENCODE)" vmodel-coding
   [ "$GW_STATUS" = "200" ]
   [ "$(key_state "$(test_env KEY_NODE_RED)" | jq -r '.team_id')" = "team-production" ]
   # Budgets and limits come from home.env (the example's values).
@@ -73,11 +73,11 @@ wait_for_settled_state() {
 
 @test "setup-keys prints a summary without key values" {
   out="$(cat "$ARTIFACTS/setup-keys-first.txt")"
-  [[ "$out" == *key-open-webui* && "$out" == *key-thinkrail* && "$out" == *team-production* ]]
+  [[ "$out" == *key-open-webui* && "$out" == *key-opencode* && "$out" == *team-production* ]]
   # The limits per minute are shown: requests, then tokens.
   [ "$(grep '^ALIAS ' <<<"$out" | awk '{print $6, $7}')" = "RPM TPM" ]
-  [ "$(grep '^key-thinkrail ' <<<"$out" | awk '{print $6, $7}')" = "$(home_value THINKRAIL_RPM) $(home_value THINKRAIL_TPM)" ]
-  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS KEY_SYSTEM_SCRIPTS LITELLM_MASTER_KEY; do
+  [ "$(grep '^key-opencode ' <<<"$out" | awk '{print $6, $7}')" = "$(home_value OPENCODE_RPM) $(home_value OPENCODE_TPM)" ]
+  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_OPENCODE KEY_SYSTEM_TESTS KEY_SYSTEM_SCRIPTS LITELLM_MASTER_KEY; do
     [[ "$out" != *"$(test_env "$k")"* ]]
   done
 }
@@ -122,10 +122,10 @@ wait_for_settled_state() {
 
 @test "virtual keys are refused on pass-through and admin routes" {
   # The body names a model the key may use, so only allowed_routes can refuse it.
-  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL KEY_SYSTEM_TESTS; do
+  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_OPENCODE KEY_SYSTEM_TESTS; do
     model=vmodel-simple-agent
     if [ "$k" = KEY_OPEN_WEBUI ]; then model=vmodel-simple-chat; fi
-    if [ "$k" = KEY_THINKRAIL ]; then model=vmodel-coding; fi
+    if [ "$k" = KEY_OPENCODE ]; then model=vmodel-coding; fi
     for path in /openrouter/v1/chat/completions /anthropic/v1/messages /key/generate; do
       code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$GATEWAY_URL$path" \
         -H "Authorization: Bearer $(test_env "$k")" -H 'Content-Type: application/json' \
@@ -197,17 +197,17 @@ wait_for_settled_state() {
 @test "each production key gets exactly its vmodels" {
   [ "$(key_state "$(test_env KEY_OPEN_WEBUI)" | jq -c '.models | sort')" = '["vmodel-advanced-chat","vmodel-simple-chat"]' ]
   [ "$(key_state "$(test_env KEY_NODE_RED)" | jq -c '.models | sort')" = '["vmodel-advanced-agent","vmodel-simple-agent"]' ]
-  [ "$(key_state "$(test_env KEY_THINKRAIL)" | jq -c '.models')" = '["vmodel-coding"]' ]
-  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_THINKRAIL; do
+  [ "$(key_state "$(test_env KEY_OPENCODE)" | jq -c '.models')" = '["vmodel-coding"]' ]
+  for k in KEY_OPEN_WEBUI KEY_NODE_RED KEY_OPENCODE; do
     [ "$(key_state "$(test_env "$k")" | jq -r '.team_id')" = "team-production" ]
   done
   [ "$(key_state "$(test_env KEY_SYSTEM_TESTS)" | jq -r '.team_id')" = "team-experiments" ]
   [ "$(key_state "$(test_env KEY_SYSTEM_TESTS)" | jq '.models | length')" = "$(config_count)" ]
 }
 
-@test "thinkrail key has its budget and limits from home.env" {
-  [ "$(key_state "$(test_env KEY_THINKRAIL)" | jq --argjson b "$(home_value BUDGET_KEY_THINKRAIL)" \
-    --argjson r "$(home_value THINKRAIL_RPM)" --argjson t "$(home_value THINKRAIL_TPM)" \
+@test "opencode key has its budget and limits from home.env" {
+  [ "$(key_state "$(test_env KEY_OPENCODE)" | jq --argjson b "$(home_value BUDGET_KEY_OPENCODE)" \
+    --argjson r "$(home_value OPENCODE_RPM)" --argjson t "$(home_value OPENCODE_TPM)" \
     '.max_budget == $b and .rpm_limit == $r and .tpm_limit == $t and .budget_duration == "30d"')" = "true" ]
   [ "$(key_state "$(test_env KEY_OPEN_WEBUI)" | jq --argjson b "$(home_value BUDGET_KEY_OPEN_WEBUI)" '.max_budget == $b and .rpm_limit == null')" = "true" ]
 }
