@@ -51,6 +51,10 @@ Researched on 2026-11-02 and left out for now:
   - **Cost:** documents raise input size, which `max_tokens` does not limit. A limit on file size and on what goes into each message, retrieval query generation pointed at the cheapest model the key may call or off, and the cost per document measured against the `team-experiments` budget.
   - **Privacy:** principle 4 holds for every file: no work data, no personal or health data, whatever the host promises.
   - **Comparisons:** off in arena and benchmark runs, like search.
+- **Memory in chat** (seen by the owner, 2026-12-04): in a chat, the model tried to save a memory with Open WebUI's built-in memory tool, and Open WebUI answered that it had nowhere to store it. Expected: memories are stored as embeddings, and the slim image has no embedding model (`decisions.md`, 2026-11-06). It shares the embedding question with "Documents and media in chat" above. To settle first, against current docs:
+  - **Whether to have it at all:** a saved memory is added to later chats' prompts, so it goes to the provider again and again, and what it collects is facts about the owner. Principle 4 decides what may be stored.
+  - **Meanwhile:** whether the memory tool can be switched off (a setting, or the Memory capability per model in Workspace → Models), so the model stops trying and failing.
+  - **Cost:** memories raise the input of every chat that uses them.
 - **To consider: graphify in this repository** (owner's wish, 2026-11-06). A development tool, not part of the stack: it builds a knowledge graph of the repository for Claude Code, and its hooks steer Claude to the graph instead of reading files one by one. The `production` repository already uses it. To settle first, against current docs:
   - **Which repository** is the real one, since several forks exist, and which version to pin.
   - **What it touches:** the Claude Code hooks it installs, any git post-commit hook, and which generated files are committed or listed in `.gitignore`. In `production`, its hook leaves modified files in the checkout.
