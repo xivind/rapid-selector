@@ -1,5 +1,7 @@
 # Switch the coding key to opencode
 
+**Done on 2026-12-03** (`docs/decisions.md`, "Tested in practice"). Kept as a record, not to be run again.
+
 Run this once, on the day the pull request that renames `key-thinkrail` to `key-opencode` is merged. It replaces ThinkRail's key with a new one for opencode, with the same budget and limits (`docs/decisions.md`, 2026-12-02). Claude walks you through it one step at a time: you run a step, report what you see, and only then go on.
 
 **Cost:** nothing for steps 1 to 5 (no model call). Step 6 is your own first opencode session. **Stop rule:** if a step's output differs from "You should see", stop before the next step.

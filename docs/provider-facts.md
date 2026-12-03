@@ -352,6 +352,12 @@ Sources: https://opencode.ai/docs/config/, https://opencode.ai/docs/providers/ a
 - **Updates:** `update` is `"disable"`, `"notify"` (the default) or `"auto"`, set in the global config.
 - **Not documented:** a separate model for titles or summaries (compaction has settings, `auto`, `keep` and `buffer`, but no model named), telemetry, and how sharing a session works. These are checked in practice: its key may call only `vmodel-coding`, so any call it makes by itself lands there, on LiteLLM's Logs page.
 
+### Through the gateway, 2026-12-03
+Seen on LiteLLM's Logs page, which groups calls by opencode's session id (`ses_…`) and shows its `User-Agent: opencode`.
+- **Calls and cost:** two sessions on `vmodel-coding`, each call with a cost above 0: 15 calls, 268,983 input and 4,351 output tokens, $0.0081; and 3 calls, 25,167 and 652 tokens, $0.0020. About 18,000 input tokens a call in the longer session (ThinkRail: about 15,000).
+- **The host's cache works for it:** worked back from the configured prices, about 86% of the longer session's input was read from the cache (52% in the short one). Uncached, the longer session would have cost about $0.040, five times as much.
+- **Calls of its own:** not told apart, since the Logs page groups a session's calls. Its key may call only `vmodel-coding`, so any such call lands there at a known price.
+
 ## OpenRouter catalogue
 
 ### Price changes seen, 2026-11-03 and 2026-11-04
