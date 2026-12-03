@@ -117,6 +117,10 @@ Docs hold what is of use to any home; a home's own facts go to that home's own r
 - **Why a new value:** ThinkRail still holds the old one. Kept, it would let ThinkRail call as `key-opencode`, and its spend would count as opencode's.
 - **The old key is deleted first:** `setup-keys.sh` finds a key by its value, so a new value makes a new key and leaves the old one working (finding 30). Both together would also put the key budgets in `team-production` above its budget. The new key's spend starts at $0 for the month; the team's budget still caps it. Steps: `docs/test-procedures/switch-to-opencode.md`.
 
+### 2026-12-03: Data stays in named volumes, not bind mounts
+- **Decision (owner):** Postgres and Open WebUI keep their data in the named volumes `rapidselector_pgdata` and `rapidselector_chatdata`, in Docker's own folder, not in a folder a home picks (such as one shared by its other containers).
+- **Why:** it works in any home with only Docker, with no folder to create or file owner to get right. Backups do not need the path: they run `pg_dump` in the container and read Open WebUI's volume through the container (README, "Backups"). Moving the data later means downtime and a careful copy, for no gain in function. Docker's folder must be on the SSD (`CLAUDE.md`, "Platform and operations"); check with `df -h "$(docker info -f '{{.DockerRootDir}}')"`.
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.
