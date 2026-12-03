@@ -16,6 +16,7 @@ Everything goes through one gateway ([LiteLLM](https://docs.litellm.ai/)): only 
 | Change this home's own settings: models, vmodels, budgets | [`config/README.md`](config/README.md) |
 | Find your way in LiteLLM's admin UI and OpenRouter's dashboard | [`docs/onboarding.md`](docs/onboarding.md) |
 | Understand why things are the way they are | `CLAUDE.md` (the rules), [`docs/requirements.md`](docs/requirements.md), [`docs/decisions.md`](docs/decisions.md), [`docs/provider-facts.md`](docs/provider-facts.md) |
+| See what testing models showed, and which is good enough for what | [`docs/model-findings.md`](docs/model-findings.md) |
 | See where the work stands and what is next | [`docs/roadmap.md`](docs/roadmap.md) |
 | Change the code or run the tests | This README, ["For developers"](#for-developers) |
 

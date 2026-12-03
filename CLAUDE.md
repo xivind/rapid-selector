@@ -25,6 +25,7 @@ This file holds only what is always true: purpose, principles, architecture, ope
 | `docs/roadmap.md` | Now (where we are and what is next), phases and parked options |
 | `docs/decisions.md` | Open questions and decisions, with date and reason, and what was tested in practice |
 | `docs/provider-facts.md` | Dated observations about providers, models, prices and tool behaviour |
+| `docs/model-findings.md` | What testing models showed: quality, hallucinations, tool calling, speed and cost, per model and host |
 | `docs/test-procedures/` | Procedures the owner runs on the host, starting with the initial setup walkthrough |
 | `docs/user-guide.md` | The tasks done most often |
 | `docs/onboarding.md` | A tour of LiteLLM's admin UI and OpenRouter's dashboard |
