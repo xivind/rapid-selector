@@ -121,6 +121,10 @@ Docs hold what is of use to any home; a home's own facts go to that home's own r
 - **Decision (owner):** Postgres and Open WebUI keep their data in the named volumes `rapidselector_pgdata` and `rapidselector_chatdata`, in Docker's own folder, not in a folder a home picks (such as one shared by its other containers).
 - **Why:** it works in any home with only Docker, with no folder to create or file owner to get right. Backups do not need the path: they run `pg_dump` in the container and read Open WebUI's volume through the container (README, "Backups"). Moving the data later means downtime and a careful copy, for no gain in function. Docker's folder must be on the SSD (`CLAUDE.md`, "Platform and operations"); check with `df -h "$(docker info -f '{{.DockerRootDir}}')"`.
 
+### 2026-12-03: The stack stays on its Compose network, not Docker's default bridge
+- **Decision (owner):** the services stay on the network Compose makes for the project (`rapidselector_default`), not on Docker's default bridge (`network_mode: bridge`), even where a home runs its other containers there.
+- **Why:** the services find each other by name (the gateway reaches `db`, chat reaches `gateway`), and the default bridge resolves no names; only the deprecated `links:` would bring that back. On the shared bridge, Postgres, which publishes no port, could be reached by IP from every other container on the host. The default bridge gains no connectivity: clients outside the project reach the stack through the published ports either way. Services added later, such as promptfoo or the arena, join the same network and reach the gateway by name.
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.
