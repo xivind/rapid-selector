@@ -467,3 +467,10 @@ APPS_HOME="$REPO/tests/fixtures/home.apps.env"
   [ "$status" -eq 0 ]
   grep -q "^rules ok" <<<"$output"
 }
+
+@test "home.env: an app whose models are only spaces" {
+  # An empty list would let the key call every name in its team (LiteLLM: no models = no restriction).
+  export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+  broken_home 's/^APP_TEST_APP_MODELS=.*/APP_TEST_APP_MODELS=   /'
+  home_fails "missing APP_TEST_APP_MODELS"
+}

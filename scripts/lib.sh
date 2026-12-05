@@ -218,7 +218,8 @@ home_env_failures() {
         echo "$name is set more than once"
       fi
       value="$(home_env_value "$file" "$name")"
-      if [ -z "$value" ]; then
+      # Blank counts as missing: a models list of only spaces would give the key no restriction.
+      if [ -z "${value//[[:space:]]/}" ]; then
         echo "missing $name"
         [ "$field" != BUDGET ] || prod_ok=0
         continue

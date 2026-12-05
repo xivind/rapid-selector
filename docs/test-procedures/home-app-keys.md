@@ -20,25 +20,7 @@ git pull
 
 **You should see:** the update, with `config/notes.example.md` and `docs/test-procedures/home-app-keys.md` among the files.
 
-## 2. The app's secret
-
-**With secrets-service:** its UI never shows a stored value, and a write replaces the whole secret. Claude gives the commands one at a time, from the `rapidselector` entry of secrets-service's runbook. Read the secret `rapidselector` into a private file, add `KEY_LES_CAUSEURS` as `sk-$(openssl rand -hex 24)`, and check that every other field is unchanged (`LITELLM_SALT_KEY` must never change). Then write it back, read it back and compare, and delete the files. Only names and lengths are printed, never a value.
-
-**With `.env`:** add the line with a new value:
-
-```bash
-echo "KEY_LES_CAUSEURS=sk-$(openssl rand -hex 24)" >> .env
-```
-
-Then, either way:
-
-```bash
-./rapidselector.sh run-script bash -c 'echo ${#KEY_LES_CAUSEURS}'
-```
-
-**You should see:** `51`.
-
-## 3. The app and the budgets in `config/home.env`
+## 2. The app and the budgets in `config/home.env`
 
 Edit your own `config/home.env` (git does not hold it):
 
@@ -58,13 +40,35 @@ APP_LES_CAUSEURS_TPM=1000000
 
 Then make the budgets meet the rule above: lower other keys in `team-production`, or raise `BUDGET_TEAM_PRODUCTION` within the global budget. Save and exit with `Ctrl+O`, `Enter`, `Ctrl+X`.
 
+## 3. The app's secret
+
+**With secrets-service:** its UI never shows a stored value, and a write replaces the whole secret. Claude gives the commands one at a time, from the `rapidselector` entry of secrets-service's runbook. Read the secret `rapidselector` into a private file, add `KEY_LES_CAUSEURS` as `sk-$(openssl rand -hex 24)`, and check that every other field is unchanged (`LITELLM_SALT_KEY` must never change). Then write it back, read it back and compare, and delete the files. Only names and lengths are printed, never a value.
+
+**With `.env`:** add the line with a new value. The first command makes sure `.env` ends with a new line, so the new line is not glued to the last one:
+
+```bash
+echo >> .env
+```
+
+```bash
+echo "KEY_LES_CAUSEURS=sk-$(openssl rand -hex 24)" >> .env
+```
+
+Then, either way (`run-script` reads the key of each app listed in `APP_KEYS`, which step 2 added):
+
+```bash
+./rapidselector.sh run-script bash -c 'echo ${#KEY_LES_CAUSEURS}'
+```
+
+**You should see:** `51`.
+
 ## 4. The rules check
 
 ```bash
 ./rapidselector.sh run-script scripts/check-prices.sh --rules-only
 ```
 
-**You should see:** `rules ok: <n> entries`, and no `FAIL` line. A line such as `FAIL home.env: team-production's key budgets add up to 7, above its budget 6` means step 3's budgets do not meet the rule yet: fix them and run it again.
+**You should see:** `rules ok: <n> entries`, and no `FAIL` line. A line such as `FAIL home.env: team-production's key budgets add up to 7, above its budget 6` means step 2's budgets do not meet the rule yet: fix them and run it again.
 
 ## 5. Make the key
 
