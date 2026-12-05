@@ -3,7 +3,8 @@
 # Run:     source it, do not run it (rapidselector.sh and every routine script do).
 # Secrets: RAPIDSELECTOR_SECRETS and RAPIDSELECTOR_OPTIONAL_SECRETS below are the only lists of
 #          their names; they come from .env (SECRETS_SOURCE=env) or from the secret
-#          "rapidselector" in secrets-service.
+#          "rapidselector" in secrets-service. Besides them, KEY_<APP> for each app listed in
+#          config/home.env (APP_KEYS): optional here, required by scripts/setup-keys.sh alone.
 # Cost:    nothing.
 # Exit:    through die: 2 no settings file, no config/home.env or a wrong SECRETS_SOURCE, 3 a missing value,
 #          4 secrets-service unreachable or refusing.
@@ -278,6 +279,16 @@ load_secrets_from_service() {
     value="$(jq -r --arg k "$name" '.blob[$k] // empty' <<<"$body")"
     export "$name=$value"
   done
+  # The keys of this home's apps (APP_KEYS in config/home.env), when the secret has them: only
+  # scripts/setup-keys.sh needs them, and it says which one is missing.
+  set_config_paths "$RAPIDSELECTOR_ROOT"
+  [ -f "$HOME_ENV" ] || return 0
+  while IFS= read -r name; do
+    [[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || continue
+    name="$(app_secret_name "$name")"
+    value="$(jq -r --arg k "$name" '.blob[$k] // empty' <<<"$body")"
+    [ -z "$value" ] || export "$name=$value"
+  done < <(home_app_names "$HOME_ENV")
 }
 
 # load_settings_and_secrets [with-optional]: read the settings file, then the secrets from the

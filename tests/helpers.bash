@@ -49,8 +49,11 @@ ensure_test_env() {
       echo "SECRETS_SOURCE=env"
     } > "$TEST_ENV_FILE"
   fi
-  # The optional management key too: the scripts' tests and the fake OpenRouter need it.
-  for name in "${RAPIDSELECTOR_SECRETS[@]}" "${RAPIDSELECTOR_OPTIONAL_SECRETS[@]}"; do
+  # The optional management key too: the scripts' tests and the fake OpenRouter need it. And a key
+  # for each app in tests/fixtures/home.apps.env, for the tests that list one.
+  local -a apps=()
+  mapfile -t apps < <(home_app_names "$REPO/tests/fixtures/home.apps.env" | while read -r name; do app_secret_name "$name"; done)
+  for name in "${RAPIDSELECTOR_SECRETS[@]}" "${RAPIDSELECTOR_OPTIONAL_SECRETS[@]}" "${apps[@]}"; do
     grep -q "^$name=." "$TEST_ENV_FILE" && continue
     sed -i "/^$name=\$/d" "$TEST_ENV_FILE"
     case "$name" in

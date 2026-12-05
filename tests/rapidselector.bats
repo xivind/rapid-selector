@@ -256,6 +256,29 @@ rules_env() {
   [ "$output" = "key=v-OPENROUTER_MANAGEMENT_KEY" ]
 }
 
+@test "secrets-service source: an app's key is fetched for run-script" {
+  blob_json | jq '. + {KEY_TEST_APP: "v-KEY_TEST_APP"}' > "$ARTIFACTS/secrets.json"
+  secrets_service_env
+  RAPIDSELECTOR_HOME_ENV="$REPO/tests/fixtures/home.apps.env" \
+    run "$REPO/rapidselector.sh" run-script bash -c 'echo "app key ${KEY_TEST_APP:+set}"'
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [ "$output" = "app key set" ]
+}
+
+@test "secrets-service source: a missing app key does not stop up" {
+  blob_json > "$ARTIFACTS/secrets.json"
+  secrets_service_env
+  export RAPIDSELECTOR_HOME_ENV="$REPO/tests/fixtures/home.apps.env"
+  run "$REPO/rapidselector.sh" up
+  [ "$status" -eq 0 ]
+  [ -e "$DOCKER_CALL_LOG" ]
+  # Nor run-script: only setup-keys.sh requires it.
+  run "$REPO/rapidselector.sh" run-script bash -c 'echo "app key ${KEY_TEST_APP:-unset}"'
+  [ "$status" -eq 0 ]
+  [ "$output" = "app key unset" ]
+}
+
 @test "secrets-service: a blob that is not an object exits 4 without calling docker" {
   echo '["not", "an", "object"]' > "$ARTIFACTS/secrets.json"
   secrets_service_env
