@@ -288,7 +288,7 @@ Background calls are limited on purpose: chat titles are generated through `vmod
 
 ## Backups
 
-With the owner's `backup-orchestrator` (in the `production` repository), the database and Open WebUI's data are backed up nightly. Without it, on the host:
+Three things hold a home's state: the database (keys, budgets, spend), Open WebUI's data, and `config/` (your allowlist with its prices, your budgets, limits and notes). Git ignores `config/`, so nothing but a backup keeps it, and it takes careful work to recreate. Back up all three nightly with your own backup system, or by hand on the host, in the clone:
 
 ```bash
 docker exec rapidselector-db pg_dump -U litellm litellm > "litellm-$(date +%F).sql"
@@ -299,6 +299,12 @@ docker stop rapidselector-chat
 docker run --rm -v rapidselector_chatdata:/data -v "$PWD":/backup postgres:17.11-alpine tar czf "/backup/chatdata-$(date +%F).tgz" -C /data .
 docker start rapidselector-chat
 ```
+
+```bash
+tar czf "config-$(date +%F).tgz" config
+```
+
+`config/` holds no secrets. To restore it, unpack the archive in the clone (`tar xzf config-YYYY-MM-DD.tgz`), run `scripts/check-prices.sh --rules-only`, then `./rapidselector.sh restart gateway`.
 
 Keep the secrets (at least `LITELLM_MASTER_KEY`, `LITELLM_SALT_KEY` and the virtual keys) safely with the backups: without the salt key, a restored database cannot read its stored provider keys.
 
