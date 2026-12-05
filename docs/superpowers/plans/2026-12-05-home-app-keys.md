@@ -255,6 +255,8 @@ git commit -m "feat: setup-keys makes a key for each app a home lists in home.en
   - `docs/decisions.md`: four dated decisions (2026-12-05): app keys in `home.env` (why: one home's app must not be required in another; the built-in clients stay, as well-known apps used by many); decision models through `/v1/systemone`, optional `vmodel-decision`, Clef Flash as the example (why, the dropped routes); key budgets enforced within their team; OpenRouter's workspace limit as a further hard layer, with a monthly reset, at or below the key's limit, in general terms; not yet tested in practice.
   - `docs/provider-facts.md`: LiteLLM's decision routes (`/v1/systemone` OpenRouter's shape, `/v1/decisions` the OpenAI Decisions shape, since v1.104.2, pass-through records $0), the decision models with zero data retention seen 2026-12-05 (the table from the spec, with DeepInfra's `discount` of 0.5 noted), sources linked.
   - `docs/roadmap.md` "Now": this work merged, the owner's procedure next.
+  - `CLAUDE.md` (approved by the owner, 2026-12-05): in "Way of working", the bullet "Decisions are recorded in `docs/decisions.md`, with date and reason: only what is of use to any home. A home's own facts go to that home's own repository." becomes exactly: "Decisions are recorded in `docs/decisions.md`, with date and reason: only what is of use to any home. A home's own notes on its settings (why a budget or limit is what it is, its own test results, what an app of its own was promised) go in `config/notes.md`, which git ignores, like the rest of `config/`; `config/notes.example.md` shows what belongs there. Facts about the home's other services stay in that home's own repository." Also the repo structure line for `config/` mentions `notes.md`.
+  - `config/notes.example.md` (new, in git): headings for a home's notes (budgets and limits, with date and reason; apps and what each was promised; results tested on the host), each with a one-line general example, les-causeurs as the app example. `.gitignore` gains `config/notes.md`. `config/README.md` lists the file. Every doc that says "your home's own notes" or "the home's own notes" points at `config/notes.md`. `docs/decisions.md` 2026-11-12's rule is updated by a new dated entry, not rewritten.
 
 - [ ] **Step 2: The procedure** `docs/test-procedures/home-app-keys.md`, in the style of `switch-to-opencode.md` (cost, stop rule, secrets by name only, one step at a time, short command lines), general: les-causeurs is the example app with the commented example's settings, and the budgets are "your figures", with the rule they must meet (each team's keys within the team, the teams within the global budget):
   1. Merge, `git pull`.
@@ -276,7 +278,7 @@ git commit -m "feat: setup-keys makes a key for each app a home lists in home.en
 - [ ] **Step 4: Commit and open the pull request.**
 
 ```bash
-git add -A README.md config/README.md scripts/README.md docs/
+git add -A README.md CLAUDE.md .gitignore config/README.md config/notes.example.md scripts/README.md docs/
 git commit -m "docs: a home's own app keys and decision models; procedure for the owner's host"
 git push -u origin home-app-keys
 ```
