@@ -191,6 +191,8 @@ The stored secrets are only as safe as secrets-service's own backup, which also 
 
 **`LITELLM_SALT_KEY` must never change after the first start,** or the stored provider keys become unreadable. A database backup is useless without it.
 
+**Your own apps** each need a secret of their own, `KEY_<APP>`, added the same way once you list the app in `config/home.env` (`docs/user-guide.md`, "Add a key for your own app"). The first setup lists none.
+
 ### 4. Start everything
 
 ```bash
@@ -250,13 +252,14 @@ All limits are in USD and reset on the 1st of the month at 00:00 UTC. The budget
 | Key `key-open-webui` (`KEY_OPEN_WEBUI`, used by Open WebUI) | `BUDGET_KEY_OPEN_WEBUI` ($2) | `vmodel-simple-chat` and `vmodel-advanced-chat` |
 | Key `key-node-red` (`KEY_NODE_RED`) | `BUDGET_KEY_NODE_RED` ($1), and `NODE_RED_RPM` calls and `NODE_RED_TPM` tokens a minute (30 and 100,000) | `vmodel-simple-agent` and `vmodel-advanced-agent` |
 | Key `key-opencode` (`KEY_OPENCODE`, used by opencode) | `BUDGET_KEY_OPENCODE` ($2), and `OPENCODE_RPM` calls and `OPENCODE_TPM` tokens a minute (30 and 1,000,000) | `vmodel-coding` |
+| Your own apps (`key-<app>`, `KEY_<APP>`): listed in `config/home.env` (`APP_KEYS`; none in the example) | `APP_<APP>_BUDGET`, and `APP_<APP>_RPM` calls and `APP_<APP>_TPM` tokens a minute | The vmodels in `APP_<APP>_MODELS` |
 | Team `team-experiments` | `BUDGET_TEAM_EXPERIMENTS` ($2) | Every name |
 | Key `key-system-tests` (`KEY_SYSTEM_TESTS`, used by `smoke-test.sh`) | `BUDGET_KEY_SYSTEM_TESTS` ($1) | Every name |
 | Key `key-system-scripts` (`KEY_SYSTEM_SCRIPTS`, used by `status.sh` and `reconcile.sh`) | none | No model: it may only read spend and budgets |
 
-Every key belongs to one client, and a client has one key. Which vmodels a key may call is set in `scripts/setup-keys.sh`.
+Every key belongs to one client, and a client has one key. Which vmodels a key may call is set in `scripts/setup-keys.sh` for the built-in clients, and in `config/home.env` for your own apps ([`config/README.md`](config/README.md), "Your own apps").
 
-Above these comes LiteLLM's global budget (`max_budget` in `config/gateway.yaml`, $10 in the example), and above that the OpenRouter key's own monthly limit (set in OpenRouter's dashboard), the actual cap. The two team budgets must add up to no more than the global budget; the rules check refuses otherwise. Virtual keys can call only chat completions and the model list, and a request cannot change the routing: the gateway removes `extra_body`, `provider`, `models`, `route`, `transforms` and `fallbacks` from every request (`gateway/request_guard.py`).
+Above these comes LiteLLM's global budget (`max_budget` in `config/gateway.yaml`, $10 in the example), and above that the OpenRouter key's own monthly limit (set in OpenRouter's dashboard), the actual cap. The two team budgets must add up to no more than the global budget, and each team's key budgets to no more than the team's; the rules check refuses otherwise. Virtual keys can call only chat completions and the model list, and a request cannot change the routing: the gateway removes `extra_body`, `provider`, `models`, `route`, `transforms` and `fallbacks` from every request (`gateway/request_guard.py`).
 
 Budgets and limits live in `config/home.env`, the models in `config/gateway.yaml`. How to change them: [`docs/user-guide.md`](docs/user-guide.md), "Change a budget" and "Add a model or an experiment name".
 
@@ -320,7 +323,7 @@ Two ways that do not depend on anything else running (not even secrets-service):
 
 To stop one client but keep the rest, block its key in LiteLLM's admin UI (`http://<host>:4000/ui`, Virtual Keys). `scripts/status.sh` warns while the inference key is disabled.
 
-Afterwards, `reconcile.sh` and `status.sh` show what was spent, and the cause goes in your home's own notes (or in `docs/decisions.md`, if it is a lesson for every home). It costs nothing; it stops cost.
+Afterwards, `reconcile.sh` and `status.sh` show what was spent, and the cause goes in your home's own notes, `config/notes.md` (or in `docs/decisions.md`, if it is a lesson for every home). It costs nothing; it stops cost.
 
 ## Optional: cost figures in Prometheus
 

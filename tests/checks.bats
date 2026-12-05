@@ -386,3 +386,91 @@ home_fails() {
   [ "$status" -eq 1 ]
   [ "$(grep -c '^FAIL vmodels: missing ' <<<"$output")" = "5" ]
 }
+
+# The fixture: the example home.env with one app, test-app (its budget fills team production).
+APPS_HOME="$REPO/tests/fixtures/home.apps.env"
+
+@test "home.env: an app passes" {
+  RAPIDSELECTOR_HOME_ENV="$APPS_HOME" run "$REPO/scripts/check-prices.sh" --rules-only
+  echo "$output"
+  [ "$status" -eq 0 ]
+  grep -q "^rules ok: $(config_count) entries" <<<"$output"
+}
+
+@test "home.env: the example lists no apps and passes" {
+  [ -z "$(home_app_names "$REPO/config/home.example.env")" ]
+  [ "$(home_app_names "$APPS_HOME")" = "test-app" ]
+  [ "$(app_secret_name test-app)" = "KEY_TEST_APP" ]
+  [ "$(app_setting_name test-app MODELS)" = "APP_TEST_APP_MODELS" ]
+}
+
+@test "home.env: an app without one of its settings" {
+  for field in BUDGET MODELS RPM TPM; do
+    export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+    broken_home "/^APP_TEST_APP_$field=/d"
+    home_fails "missing APP_TEST_APP_$field"
+  done
+}
+
+@test "home.env: an app budget of zero" {
+  export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+  broken_home 's/^APP_TEST_APP_BUDGET=.*/APP_TEST_APP_BUDGET=0/'
+  home_fails "APP_TEST_APP_BUDGET must be a number above zero"
+}
+
+@test "home.env: an app limit that is not a whole number" {
+  export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+  broken_home 's/^APP_TEST_APP_RPM=.*/APP_TEST_APP_RPM=1.5/'
+  home_fails "APP_TEST_APP_RPM must be a whole number above zero"
+}
+
+@test "home.env: an app name that is not allowed" {
+  export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+  broken_home 's/^APP_KEYS=.*/APP_KEYS=Test_App/'
+  home_fails "APP_KEYS: Test_App is not a valid app name (lowercase letters, digits and -)"
+}
+
+@test "home.env: an app named like a built-in client" {
+  export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+  broken_home 's/^APP_KEYS=.*/APP_KEYS=opencode/'
+  home_fails "APP_KEYS: opencode is a built-in client"
+}
+
+@test "home.env: an app listing a name that is not a vmodel" {
+  export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+  broken_home 's/^APP_TEST_APP_MODELS=.*/APP_TEST_APP_MODELS=vmodel-simple-chat gpt-oss-120b@coreweave/'
+  home_fails "APP_TEST_APP_MODELS: gpt-oss-120b@coreweave is not a vmodel in the gateway config"
+}
+
+@test "home.env: an app setting written twice" {
+  export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+  broken_home '$a APP_TEST_APP_RPM=600'
+  home_fails "APP_TEST_APP_RPM is set more than once"
+}
+
+@test "home.env: production's keys above its budget" {
+  export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+  broken_home 's/^APP_TEST_APP_BUDGET=.*/APP_TEST_APP_BUDGET=2/'
+  home_fails "team-production's key budgets add up to 7, above its budget 6"
+}
+
+@test "home.env: experiments' key above its budget" {
+  broken_home 's/^BUDGET_KEY_SYSTEM_TESTS=.*/BUDGET_KEY_SYSTEM_TESTS=3/'
+  home_fails "team-experiments's key budgets add up to 3, above its budget 2"
+}
+
+@test "home.env: lines for an app not listed are ignored" {
+  export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+  broken_home 's/^APP_KEYS=.*/APP_KEYS=/; s/^APP_TEST_APP_RPM=.*/APP_TEST_APP_RPM=lots/'
+  run "$REPO/scripts/check-prices.sh" --rules-only
+  echo "$output"
+  [ "$status" -eq 0 ]
+  grep -q "^rules ok" <<<"$output"
+}
+
+@test "home.env: an app whose models are only spaces" {
+  # An empty list would let the key call every name in its team (LiteLLM: no models = no restriction).
+  export RAPIDSELECTOR_HOME_ENV="$APPS_HOME"
+  broken_home 's/^APP_TEST_APP_MODELS=.*/APP_TEST_APP_MODELS=   /'
+  home_fails "missing APP_TEST_APP_MODELS"
+}

@@ -128,6 +128,22 @@ Docs hold what is of use to any home; a home's own facts go to that home's own r
 - **Why:** LiteLLM v1.110.4 sends `/v1/systemone` calls to OpenRouter without the entry's `provider` object, so the host cannot be pinned and fallbacks cannot be turned off (principle 1); OpenRouter's Decisions API has no per-request zero data retention either (principle 4). Relying on the account's settings alone would break principle 1 as written; gateway code of our own would work against LiteLLM's internals (principle 5) and still not give zero data retention per call. Found by a free level 1 check before anything was built (`docs/provider-facts.md`, "Decision models through `/v1/systemone`"). Key model lists, routes, budgets and spend held on the route.
 - **When to look again:** parked in `docs/roadmap.md`.
 
+### 2026-12-05: A home's own apps get their keys from `config/home.env`
+- **Decision (owner):** a home lists its own apps in `config/home.env` (`APP_KEYS`, and `APP_<APP>_BUDGET`, `_MODELS`, `_RPM`, `_TPM` for each); `setup-keys.sh` makes `key-<app>` in `team-production` for each, with its budget, a fixed list of vmodels and limits per minute, and the routes every key has. Its secret `KEY_<APP>` is required only in a home that lists it, and only by `setup-keys.sh`.
+- **Why:** one home's app must not be required in another. Named in `setup-keys.sh` like opencode, every home would get its key and a required secret it has no use for. The built-in clients (Open WebUI, Node-RED, opencode) stay in the scripts: they are well-known apps, used by many, and a home that does not want one changes its own setup.
+- **Rules:** an app calls vmodels only (the rules check refuses a `model@host` name: those belong to experiments); a vmodel added later reaches an app only when the home adds it to the app's list; no vmodel is made for one app (keys tie apps to vmodels, vmodels name kinds of work). An app taken out of `APP_KEYS` keeps its key until the owner deletes it in the admin UI; `setup-keys.sh` names it as an unknown key in `team-production` until then. Steps on the host: `docs/test-procedures/home-app-keys.md`.
+
+### 2026-12-05: Key budgets are enforced within their team
+- **Decision (owner):** the rules check refuses a `home.env` whose key budgets in a team add up to more than the team's budget: in `team-production` Open WebUI's, Node-RED's, opencode's and every app's, in `team-experiments` the system tests'. Before, it checked only the teams against the global budget, and the rule for keys was written down but not checked.
+- **Why:** one key must not be able to use up another key's money. With every key's budget inside its team's, a key that reaches its budget stops before it eats into the others'. The team's own budget still caps the team.
+
+### 2026-12-05: OpenRouter's workspace limit, a further hard layer
+- **Fact (owner):** OpenRouter can also limit a workspace's spend, with a monthly reset, besides each key's own limit. It is a further hard layer at the provider, enforced by OpenRouter like the key limit (`CLAUDE.md`, principle 1): it still holds if a key's limit is raised by mistake, and it caps all the workspace's keys together. A home records its own figure in its notes.
+- **Not yet tested in practice:** whether it stops calls, how late, and how it adds to the key limit's overshoot (D1).
+
+### 2026-12-05: A home's own notes go in `config/notes.md`
+Updates 2026-11-12. A home's own notes on its settings (why a budget or limit is what it is, its own test results, what an app of its own was promised) go in `config/notes.md`, ignored by git like the rest of `config/` and backed up with it; `config/notes.example.md` shows the headings. Facts about the home's other services stay in that home's own repository. `docs/decisions.md` keeps only what is of use to any home.
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.

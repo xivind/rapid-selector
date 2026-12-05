@@ -97,16 +97,51 @@ Edit that vmodel's entry in `config/gateway.yaml` (model, prices with the cache 
 
 **When:** a new kind of task needs its own stable name, or a vmodel is no longer used. The five vmodels (`vmodel-simple-agent`, `vmodel-advanced-agent`, `vmodel-simple-chat`, `vmodel-advanced-chat` and `vmodel-coding`) are the contract with the clients: renaming or removing one is a change to this repository, not only to your `config/`.
 
-- **Add:** a new entry with `rapidselector_kind: vmodel`, then steps 2 to 4 above. `setup-keys.sh` adds it to team `team-production` by itself. A key may call it only once it is added to that key's list in `scripts/setup-keys.sh` (`MODELS_OPEN_WEBUI`, `MODELS_NODE_RED` or `MODELS_OPENCODE`).
+- **Add:** a new entry with `rapidselector_kind: vmodel`, then steps 2 to 4 above. `setup-keys.sh` adds it to team `team-production` by itself. A key may call it only once it is added to that key's list in `scripts/setup-keys.sh` (`MODELS_OPEN_WEBUI`, `MODELS_NODE_RED` or `MODELS_OPENCODE`), or, for your own apps, to `APP_<APP>_MODELS` in `config/home.env`.
 - **Rename or remove:** every client that calls the old name gets an error from the moment the gateway restarts. First find who calls it: Grafana's LLM dashboard, which counts per name, or LiteLLM's Logs page, one row per call (not the admin UI's usage view, which merges names sharing a model id); in Node-RED, every flow that calls it. Change them all at the same time as the gateway, or add the new name first, move the clients, and remove the old name last. Then run `setup-keys.sh`, which takes the old name off the keys' lists.
 - `vmodel-simple-chat` is also Open WebUI's title model (`docker-compose.yml`), and a removed or renamed vmodel is refused by the rules check, `restart gateway` and `setup-keys.sh`.
-- Note the change in your home's notes (a vmodel is part of the clients' contract).
+- Note the change in your home's notes, `config/notes.md` (a vmodel is part of the clients' contract).
 
 **Cost:** the smoke test call.
 
+## Add a key for your own app
+
+**When:** an app of your own (an app in a container, a Node-RED flow family of its own, an agent) needs to call the gateway. Every automated client gets its own key, cap, call limit per run and maximum input size (`CLAUDE.md`, principle 1; `docs/requirements.md`, programmatic access): the key gives the first two, and the app itself must keep the other two. The app lives in your `config/`, so this is no change to the repository ([`config/README.md`](../config/README.md), "Your own apps"). In the commands below, `<app>` is its name in lowercase letters, digits and `-` (for example `les-causeurs`), and `<APP>` the same in upper case with `-` as `_` (`LES_CAUSEURS`).
+
+1. **Its secret,** `KEY_<APP>`: a new value made on the host (`echo "sk-$(openssl rand -hex 24)"`), added to `.env`, or as a field of the secret `rapidselector` in secrets-service. secrets-service replaces the whole secret on every write and never shows a stored value, so read the secret with the client token, add the field, check that every other field is unchanged, write it back and read it back again; never retype the other values, and `LITELLM_SALT_KEY` must not change. Never paste the value into a conversation.
+2. **Its lines in `config/home.env`:** its name added to `APP_KEYS` (separated by spaces), and its four settings, as in the commented example in `config/home.example.env`:
+   ```
+   APP_KEYS=<app>
+   APP_<APP>_BUDGET=1
+   APP_<APP>_MODELS=vmodel-simple-agent vmodel-simple-chat
+   APP_<APP>_RPM=120
+   APP_<APP>_TPM=1000000
+   ```
+   The budget comes out of `team-production`'s: lower another key's budget, or raise the team's within the global budget ([Change a budget](#change-a-budget)). The models are the vmodels its key may call, vmodels only; a vmodel added later reaches the app only when you add it here.
+3. **The rules check:**
+   ```bash
+   scripts/check-prices.sh --rules-only
+   ```
+   (and `scripts/copy-config.sh to` if you edit on another machine).
+4. **On the host, the key:**
+   ```bash
+   ./rapidselector.sh run-script scripts/setup-keys.sh
+   ```
+5. **A first call** with the app's key, on the cheapest vmodel in its list (here `vmodel-simple-agent`); it prints the HTTP status and the recorded cost, never the key:
+   ```bash
+   ./rapidselector.sh run-script bash -c 'printf "Authorization: Bearer %s\n" "$KEY_<APP>" | curl -s -H @- -H "Content-Type: application/json" -o /dev/null -w "%{http_code} cost %header{x-litellm-response-cost}\n" -d "{\"model\": \"vmodel-simple-agent\", \"max_tokens\": 16, \"messages\": [{\"role\": \"user\", \"content\": \"hi\"}]}" "http://$RAPIDSELECTOR_LAN_ADDRESS:$GATEWAY_PORT/v1/chat/completions"' | sed -E "s/sk-[A-Za-z0-9_-]+/sk-REDACTED/g"
+   ```
+6. Give the app its key straight from `.env` or secrets-service, and note in `config/notes.md` what it does, its budget and limits, and what it promised: its utility calls (titles, summaries) on the cheapest vmodel its key may call, its cap on calls per run and its input bound, and no personal or work data.
+
+**You should see:** `rules ok: <n> entries`; `setup-keys.sh`'s summary with a row `key-<app>`, team `team-production`, your budget, `30d`, the number of vmodels and your limits, and no `unknown key` line; the call prints `200` and a cost above zero. A missing secret stops `setup-keys.sh` with exit 3 and `missing value for KEY_<APP>`, before anything is changed.
+
+**Cost:** nothing until the app calls; the first call a fraction of a cent.
+
+**To take an app away:** remove it from `APP_KEYS`. Its key keeps working until you delete it in LiteLLM's admin UI (**Virtual Keys**); until then `setup-keys.sh` lists it as `unknown key in team-production`. Then remove its `APP_<APP>_*` lines and its secret.
+
 ## Add a key for a new client
 
-**When:** a new Node-RED flow family or app needs to call the gateway. One client has one key at a time: a second client doing the same job gets its own key, and a key gets a new value when the product behind it changes. Every automated client gets its own key, cap, call limit per run and maximum input size (`CLAUDE.md`, principle 1; `docs/requirements.md`, programmatic access).
+**When:** a new built-in client, one that every home would use like Open WebUI, Node-RED and opencode, needs to call the gateway; an app of your own is [the section above](#add-a-key-for-your-own-app). One client has one key at a time: a second client doing the same job gets its own key, and a key gets a new value when the product behind it changes. Every automated client gets its own key, cap, call limit per run and maximum input size (`CLAUDE.md`, principle 1; `docs/requirements.md`, programmatic access).
 
 This is a change to the repository, not a command: a new secret name (`KEY_<CLIENT>`) in `scripts/lib.sh`'s list and in `.env.example`, a new `ensure_key` line in `scripts/setup-keys.sh` in team `team-production` with its rate limit and the list of vmodels it may call, its budget as a new name in `RAPIDSELECTOR_HOME_SETTINGS` (`scripts/lib.sh`), `config/home.example.env` and your `config/home.env`, and the value in `.env` or secrets-service (`echo "sk-$(openssl rand -hex 24)"`). secrets-service replaces the whole secret on every write and never shows a stored value, so read the secret with the client token, add the field, check that every other field is unchanged, write it back and read it back again; never retype the other values, and `LITELLM_SALT_KEY` must not change. Its budget comes out of `team-production`'s, so check the order of limits ([next section](#change-a-budget)). Record the client, its key and its budget in `docs/decisions.md`. Then, on the host, `git pull` and `./rapidselector.sh run-script scripts/setup-keys.sh`; the new row appears in its summary.
 
@@ -121,9 +156,9 @@ The limits must stay in this order (`CLAUDE.md`, principle 1), from the top down
 1. OpenRouter's balance (the most you can lose), and the inference key's monthly limit (in OpenRouter's dashboard), the actual monthly cap.
 2. LiteLLM's global budget (`max_budget` under `litellm_settings` in `config/gateway.yaml`), below the key limit.
 3. The team budgets (`BUDGET_TEAM_PRODUCTION` and `BUDGET_TEAM_EXPERIMENTS` in `config/home.env`), adding up to no more than the global budget. The rules check refuses a sum above it.
-4. The key budgets inside a team (`BUDGET_KEY_OPEN_WEBUI`, `BUDGET_KEY_NODE_RED`, `BUDGET_KEY_OPENCODE` and `BUDGET_KEY_SYSTEM_TESTS` in `config/home.env`), no more than their team's.
+4. The key budgets inside a team, adding up to no more than their team's: in `team-production` `BUDGET_KEY_OPEN_WEBUI`, `BUDGET_KEY_NODE_RED`, `BUDGET_KEY_OPENCODE` and each of your apps' `APP_<APP>_BUDGET`, in `team-experiments` `BUDGET_KEY_SYSTEM_TESTS` (all in `config/home.env`). The rules check refuses a sum above the team's budget (since 2026-12-05).
 
-Change the value in `config/`, run `scripts/check-prices.sh --rules-only` (and `scripts/copy-config.sh to` if you edit on another machine), then on the host either `./rapidselector.sh run-script scripts/setup-keys.sh` (teams and keys) or `./rapidselector.sh restart gateway` (the global budget). Raising a limit means more can be spent: flag it, and note it with the date and the reason in your home's own notes.
+Change the value in `config/`, run `scripts/check-prices.sh --rules-only` (and `scripts/copy-config.sh to` if you edit on another machine), then on the host either `./rapidselector.sh run-script scripts/setup-keys.sh` (teams and keys) or `./rapidselector.sh restart gateway` (the global budget). Raising a limit means more can be spent: flag it, and note it with the date and the reason in your home's own notes (`config/notes.md`).
 
 **You should see:** `setup-keys.sh`'s summary with the new figure; `status.sh` with the new budget.
 
@@ -133,7 +168,7 @@ Change the value in `config/`, run `scripts/check-prices.sh --rules-only` (and `
 
 **When:** `status.sh` warns that the balance is below $10, or before a month you expect to spend more.
 
-First `status.sh`, to see the balance and the month's forecast. Then in OpenRouter's dashboard, buy credits (auto top-up stays off). Keep the balance small: it is the most you can lose. Note the top-up in your home's own notes.
+First `status.sh`, to see the balance and the month's forecast. Then in OpenRouter's dashboard, buy credits (auto top-up stays off). Keep the balance small: it is the most you can lose. Note the top-up in your home's own notes (`config/notes.md`).
 
 **You should see:** `status.sh` with the new balance, and the balance warning gone.
 

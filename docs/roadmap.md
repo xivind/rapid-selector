@@ -12,7 +12,8 @@ Where we are, the phases, and options parked for later. Each piece of work gets 
 - **When step D6's drain is next run:** first add `kimi-k3@deepinfra` to the home's config.
 - **Done, 2026-12-05:** `config/` is backed up too (README, "Backups"); in the owner's home, by a twelfth nightly job in the `production` repository.
 - **Done, 2026-12-05:** the plan's free check of decision models through `/v1/systemone` stopped them: the host cannot be pinned there (`docs/decisions.md`). Parked below.
-- **Next:** build `docs/superpowers/plans/2026-12-05-home-app-keys.md` (a home's own app keys, key budgets enforced within their team, `config/notes.md`), in a cloud sandbox for the Docker suites.
+- **Done, 2026-12-05, not yet verified on a host:** a home's own app keys in `config/home.env` (`APP_KEYS`), made by `setup-keys.sh`; key budgets enforced within their team by the rules check; a home's own notes in `config/notes.md` (`decisions.md`, 2026-12-05).
+- **Next:** the owner runs `docs/test-procedures/home-app-keys.md` on the host, with les-causeurs as the first app.
 - **After that:** the README dry run (phase 1 below), then benchmarking (phase 2). Ideas waiting for evidence: opencode writing a spec and plan with the superpowers skills, to see whether a cheap model can plan as well as build (`decisions.md`, 2026-11-30); a second coding vmodel (`vmodel-simple-coding` and `vmodel-advanced-coding`) only if that shows a stronger model is needed; `check-prices.sh` showing each endpoint's cache and capabilities.
 - **The owner's host, `sandbox`,** runs the real stack: never run level 1 there. Its own facts are in the owner's `production` repository (`CLAUDE.md`, "Infrastructure Services"). Still open there: the first real use from Node-RED.
 

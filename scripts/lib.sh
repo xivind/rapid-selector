@@ -3,7 +3,8 @@
 # Run:     source it, do not run it (rapidselector.sh and every routine script do).
 # Secrets: RAPIDSELECTOR_SECRETS and RAPIDSELECTOR_OPTIONAL_SECRETS below are the only lists of
 #          their names; they come from .env (SECRETS_SOURCE=env) or from the secret
-#          "rapidselector" in secrets-service.
+#          "rapidselector" in secrets-service. Besides them, KEY_<APP> for each app listed in
+#          config/home.env (APP_KEYS): optional here, required by scripts/setup-keys.sh alone.
 # Cost:    nothing.
 # Exit:    through die: 2 no settings file, no config/home.env or a wrong SECRETS_SOURCE, 3 a missing value,
 #          4 secrets-service unreachable or refusing.
@@ -113,12 +114,46 @@ load_home_env() {
   require_env "${RAPIDSELECTOR_HOME_SETTINGS[@]}"
 }
 
-# home_env_failures <home.env file> <global budget, or ->: print one reason per broken rule in
-# the file, nothing if all pass. Judges the file alone (home_env_value). The global budget is
-# litellm_settings.max_budget in the gateway config; "-" skips the team budgets' sum.
+# The built-in clients' names, which no app of a home's own may take (their keys are made by
+# scripts/setup-keys.sh itself).
+RAPIDSELECTOR_BUILTIN_CLIENTS=(open-webui node-red opencode system-tests system-scripts)
+
+# home_app_names <home.env file>: print each app in the file's APP_KEYS, one per line; nothing when
+# it is absent or empty. Reads the file alone, like home_env_value.
+home_app_names() {
+  local -a names
+  read -r -a names <<<"$(home_env_value "$1" APP_KEYS)"
+  [ "${#names[@]}" -eq 0 ] || printf '%s\n' "${names[@]}"
+}
+
+# app_secret_name <app>: the name of the app's secret, KEY_<APP> (upper case, - as _).
+app_secret_name() {
+  local upper="${1^^}"
+  printf 'KEY_%s\n' "${upper//-/_}"
+}
+
+# app_setting_name <app> <FIELD>: the name of one of the app's settings in config/home.env,
+# APP_<APP>_<FIELD>, FIELD one of BUDGET MODELS RPM TPM.
+app_setting_name() {
+  local upper="${1^^}"
+  printf 'APP_%s_%s\n' "${upper//-/_}" "$2"
+}
+
+# is_budget <value>: whether the value is a plain number above zero.
+is_budget() {
+  [[ "$1" =~ ^[0-9]+([.][0-9]+)?$ ]] && awk -v v="$1" 'BEGIN { exit !(v + 0 > 0) }'
+}
+
+# home_env_failures <home.env file> <global budget, or -> [vmodel name...]: print one reason per
+# broken rule in the file, nothing if all pass. Judges the file alone (home_env_value). The global
+# budget is litellm_settings.max_budget in the gateway config; "-" skips the team budgets' sum.
+# Each team's key budgets must add up to no more than the team's budget: in team-production
+# Open WebUI's, Node-RED's, opencode's and every listed app's, in team-experiments the system
+# tests'. An app's models are checked against the vmodel names, when names are given.
 home_env_failures() {
-  local file="$1" global="$2" name value word teams_ok=1
-  local -a words
+  local file="$1" global="$2" name value word app field teams_ok=1 prod_ok=1 exp_ok=1 prod_sum
+  shift 2
+  local -a words vmodels=("$@")
   for name in "${RAPIDSELECTOR_HOME_SETTINGS[@]}"; do
     # load_env_file keeps the first of two lines, so a second one would silently do nothing.
     if [ "$(grep -cE "^[[:space:]]*$name=" "$file")" -gt 1 ]; then
@@ -127,14 +162,22 @@ home_env_failures() {
     value="$(home_env_value "$file" "$name")"
     if [ -z "$value" ]; then
       echo "missing $name"
-      if [[ "$name" == BUDGET_TEAM_* ]]; then teams_ok=0; fi
+      case "$name" in
+        BUDGET_TEAM_*) teams_ok=0 ;;&
+        BUDGET_TEAM_PRODUCTION | BUDGET_KEY_OPEN_WEBUI | BUDGET_KEY_NODE_RED | BUDGET_KEY_OPENCODE) prod_ok=0 ;;
+        BUDGET_TEAM_EXPERIMENTS | BUDGET_KEY_SYSTEM_TESTS) exp_ok=0 ;;
+      esac
       continue
     fi
     case "$name" in
       BUDGET_*)
-        if ! [[ "$value" =~ ^[0-9]+([.][0-9]+)?$ ]] || ! awk -v v="$value" 'BEGIN { exit !(v + 0 > 0) }'; then
+        if ! is_budget "$value"; then
           echo "$name must be a number above zero"
-          if [[ "$name" == BUDGET_TEAM_* ]]; then teams_ok=0; fi
+          case "$name" in
+            BUDGET_TEAM_*) teams_ok=0 ;;&
+            BUDGET_TEAM_PRODUCTION | BUDGET_KEY_OPEN_WEBUI | BUDGET_KEY_NODE_RED | BUDGET_KEY_OPENCODE) prod_ok=0 ;;
+            BUDGET_TEAM_EXPERIMENTS | BUDGET_KEY_SYSTEM_TESTS) exp_ok=0 ;;
+          esac
         fi
         ;;
       NODE_RED_RPM | NODE_RED_TPM | OPENCODE_RPM | OPENCODE_TPM)
@@ -154,6 +197,60 @@ home_env_failures() {
   if [ "$global" != "-" ] && [ "$teams_ok" -eq 1 ]; then
     awk -v p="$(home_env_value "$file" BUDGET_TEAM_PRODUCTION)" -v e="$(home_env_value "$file" BUDGET_TEAM_EXPERIMENTS)" -v g="$global" \
       'BEGIN { if (p + e > g + 0) printf "team budgets add up to %g, above the global budget %s (litellm_settings.max_budget)\n", p + e, g }'
+  fi
+
+  # The apps listed in APP_KEYS; lines for an app not listed are ignored.
+  [ "$(grep -cE '^[[:space:]]*APP_KEYS=' "$file")" -le 1 ] || echo "APP_KEYS is set more than once"
+  prod_sum="$(home_env_value "$file" BUDGET_KEY_OPEN_WEBUI) $(home_env_value "$file" BUDGET_KEY_NODE_RED) $(home_env_value "$file" BUDGET_KEY_OPENCODE)"
+  while IFS= read -r app; do
+    [ -n "$app" ] || continue
+    if ! [[ "$app" =~ ^[a-z][a-z0-9-]*$ ]]; then
+      echo "APP_KEYS: $app is not a valid app name (lowercase letters, digits and -)"
+      continue
+    fi
+    if [[ " ${RAPIDSELECTOR_BUILTIN_CLIENTS[*]} " == *" $app "* ]]; then
+      echo "APP_KEYS: $app is a built-in client"
+      continue
+    fi
+    for field in BUDGET MODELS RPM TPM; do
+      name="$(app_setting_name "$app" "$field")"
+      if [ "$(grep -cE "^[[:space:]]*$name=" "$file")" -gt 1 ]; then
+        echo "$name is set more than once"
+      fi
+      value="$(home_env_value "$file" "$name")"
+      # Blank counts as missing: a models list of only spaces would give the key no restriction.
+      if [ -z "${value//[[:space:]]/}" ]; then
+        echo "missing $name"
+        [ "$field" != BUDGET ] || prod_ok=0
+        continue
+      fi
+      case "$field" in
+        BUDGET)
+          if is_budget "$value"; then prod_sum+=" $value"; else echo "$name must be a number above zero"; prod_ok=0; fi
+          ;;
+        RPM | TPM)
+          [[ "$value" =~ ^[1-9][0-9]*$ ]] || echo "$name must be a whole number above zero"
+          ;;
+        MODELS)
+          [ "${#vmodels[@]}" -gt 0 ] || continue
+          read -r -a words <<<"$value"
+          for word in "${words[@]}"; do
+            [[ " ${vmodels[*]} " == *" $word "* ]] || echo "$name: $word is not a vmodel in the gateway config"
+          done
+          ;;
+      esac
+    done
+  done < <(home_app_names "$file")
+
+  # Each team's key budgets within the team's budget, when every part is a valid number.
+  if [ "$prod_ok" -eq 1 ]; then
+    awk -v parts="$prod_sum" -v t="$(home_env_value "$file" BUDGET_TEAM_PRODUCTION)" \
+      'BEGIN { n = split(parts, a, " "); for (i = 1; i <= n; i++) s += a[i]
+               if (s > t + 1e-9) printf "team-production\047s key budgets add up to %g, above its budget %s\n", s, t }'
+  fi
+  if [ "$exp_ok" -eq 1 ]; then
+    awk -v s="$(home_env_value "$file" BUDGET_KEY_SYSTEM_TESTS)" -v t="$(home_env_value "$file" BUDGET_TEAM_EXPERIMENTS)" \
+      'BEGIN { if (s + 0 > t + 1e-9) printf "team-experiments\047s key budgets add up to %g, above its budget %s\n", s, t }'
   fi
 }
 
@@ -183,6 +280,16 @@ load_secrets_from_service() {
     value="$(jq -r --arg k "$name" '.blob[$k] // empty' <<<"$body")"
     export "$name=$value"
   done
+  # The keys of this home's apps (APP_KEYS in config/home.env), when the secret has them: only
+  # scripts/setup-keys.sh needs them, and it says which one is missing.
+  set_config_paths "$RAPIDSELECTOR_ROOT"
+  [ -f "$HOME_ENV" ] || return 0
+  while IFS= read -r name; do
+    [[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || continue
+    name="$(app_secret_name "$name")"
+    value="$(jq -r --arg k "$name" '.blob[$k] // empty' <<<"$body")"
+    [ -z "$value" ] || export "$name=$value"
+  done < <(home_app_names "$HOME_ENV")
 }
 
 # load_settings_and_secrets [with-optional]: read the settings file, then the secrets from the
