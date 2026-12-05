@@ -278,6 +278,16 @@ Source: `litellm/proxy/spend_tracking/spend_management_endpoints.py` (`global_sp
 - **So on 2026-12-01** the $5.54 that `status.sh` showed was November's spend in the rolling window, not the counter that blocks calls, which should have gone to $0 with the teams and keys. Neither "never resets" nor "counted over 30 days" was quite right: the limit resets on the 1st, and the figure shown is a rolling 30 days. To see the enforced figure: `GET /user/info?user_id=litellm-proxy-budget` (master key, or since 2026-12-02 the scripts' key: "The scripts' routes" above), fields `spend` and `budget_reset_at`.
 - **Seen at level 1 on 2026-12-01,** on both v1.106.6 and v1.110.4 with `budget_duration: 30d`: that row had `"budget_duration": "30d"` and `"budget_reset_at": "2027-01-01T00:00:00Z"`, and on v1.106.6 `GET /global/spend` gave the same spend as the row, as all the test stack's spend was from the last 30 days.
 
+### Decision models through `/v1/systemone`, v1.110.4, level 1, 2026-12-05
+Source: `tests/decisions.bats` on the branch `decisions-gate` (fake upstream, no real calls), and LiteLLM's code (`litellm/decisions/call.py`, `litellm/llms/base_llm/decisions/transformation.py`). LiteLLM has had native decision routes since v1.104.2: `/v1/systemone` takes OpenRouter's Decisions shape (`state`, a map of named `questions`, types `noul`, `choice`, `score`, `box`), `/v1/decisions` the OpenAI Decisions shape; the pass-through `/openrouter/...` records $0.
+- **Upstream path:** `POST <api_base without /v1>/alpha/decisions`, that is OpenRouter's `https://openrouter.ai/api/alpha/decisions`.
+- **The pin does not reach the upstream.** The body holds only `model`, `state` and `questions`: the entry's `extra_body.provider` (order, only, allow_fallbacks, zdr, data_collection) is dropped, as LiteLLM builds this route's request from the decision fields alone and reads no `extra_body` there. Fields a client sends (`provider`, `models`, `extra_body`) are dropped too, so a client cannot change routing, but the gateway cannot pin the host either.
+- **What holds:** a key without the decision name in its models, without the route in its `allowed_routes`, or naming a model outside its list gets 403, and nothing reaches the upstream. Spend is recorded at the configured price (100 input tokens × $0.019 per million = 1.9e-06), not OpenRouter's `usage.cost` (0.01 in the test); LiteLLM's docs say spend follows `usage.cost` since v1.104.3, which this route did not do. A key's budget applies as on chat.
+- **`max_tokens` is not forwarded.**
+- **A decision model called on `/v1/chat/completions`** is sent as an ordinary chat call: an entry's `model_info.mode: decisions` does not stop it. Whether OpenRouter refuses it is not known.
+- **OpenRouter's Decisions API** documents a `provider` object with `order`, `only`, `ignore` and `allow_fallbacks`, and no `zdr` or `data_collection` (read 2026-12-05). So even with the object forwarded, zero data retention would rest on the account's setting alone on this route.
+- **The fake's answer shape** that LiteLLM parses for a yes/no question: `{"type":"noul","noul":0.9}`.
+
 ## Open WebUI
 
 ### Checked in the docs, 2026-11-03

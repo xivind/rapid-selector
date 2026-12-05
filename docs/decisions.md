@@ -123,6 +123,11 @@ Docs hold what is of use to any home; a home's own facts go to that home's own r
 - **Decision (owner):** the services stay on the network Compose makes for the project (`rapidselector_default`), not on Docker's default bridge (`network_mode: bridge`), even where a home runs its other containers there.
 - **Why:** the services find each other by name (the gateway reaches `db`, chat reaches `gateway`), and the default bridge resolves no names; only the deprecated `links:` would bring that back. On the shared bridge, Postgres, which publishes no port, could be reached by IP from every other container on the host. The default bridge gains no connectivity: clients outside the project reach the stack through the published ports either way. Services added later, such as promptfoo or the arena, join the same network and reach the gateway by name.
 
+### 2026-12-05: No decision models through the gateway, for now
+- **Decision (owner):** no decision vmodel or decision entry; an app that wanted one (les-causeurs' Director, to pick the next speaker) is told that decision models are not available from the gateway in a way that keeps the principles, and decides itself how to do without.
+- **Why:** LiteLLM v1.110.4 sends `/v1/systemone` calls to OpenRouter without the entry's `provider` object, so the host cannot be pinned and fallbacks cannot be turned off (principle 1); OpenRouter's Decisions API has no per-request zero data retention either (principle 4). Relying on the account's settings alone would break principle 1 as written; gateway code of our own would work against LiteLLM's internals (principle 5) and still not give zero data retention per call. Found by a free level 1 check before anything was built (`docs/provider-facts.md`, "Decision models through `/v1/systemone`"). Key model lists, routes, budgets and spend held on the route.
+- **When to look again:** parked in `docs/roadmap.md`.
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.
