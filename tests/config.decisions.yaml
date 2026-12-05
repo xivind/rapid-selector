@@ -1,0 +1,200 @@
+# Level 1, tests only: config/gateway.example.yaml plus the two example decision entries
+# (vmodel-decision and clef-flash@deepinfra), for tests/decisions.bats.
+# Prices are the pinned endpoint's (USD per token), checked with scripts/check-prices.sh on
+# 2026-11-12, the three new endpoints against OpenRouter's endpoint list on 2026-11-29, and
+# vmodel-coding's (now deepseek-v4.1-flash at deepinfra/fp8, as SiliconFlow lost zero data
+# retention), kimi-k3@deepinfra's and the cache-read prices on 2026-12-01. Prices at a host change without notice:
+# check them again before you use them.
+# LiteLLM (v1.109.0 and later) records spend at these prices, never at the cost OpenRouter
+# reports, so they must be the pinned endpoint's: drift is caught by check-prices.sh and
+# reconcile.sh, and OpenRouter's key limit still counts the true cost. An endpoint that caches
+# needs its cache-read price as cache_read_input_token_cost, or cached input counts at full price.
+# vmodel-simple-chat must stay the cheaper of Open WebUI's two vmodels: its titles use it.
+# All five vmodels must exist in every home (the rules check refuses a config without one).
+# litellm_settings.max_budget is the global budget: the team budgets in config/home.env must
+# add up to no more than it.
+
+model_list:
+  # --- vmodels (permanent use) ---
+  - model_name: vmodel-simple-agent
+    litellm_params:
+      model: openrouter/meta-llama/llama-3.1-8b-instruct
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 2048
+      input_cost_per_token: 0.00000002
+      output_cost_per_token: 0.00000004
+      extra_body:
+        provider:
+          order: ["deepinfra/fp8"]
+          only: ["deepinfra/fp8"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: vmodel
+      reasoning: false
+  - model_name: vmodel-advanced-agent
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.00000014
+      output_cost_per_token: 0.00000042
+      cache_read_input_token_cost: 0.0000000042
+      extra_body:
+        provider:
+          order: ["deepinfra/fp8"]
+          only: ["deepinfra/fp8"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: vmodel
+      reasoning: true
+  - model_name: vmodel-simple-chat
+    litellm_params:
+      model: openrouter/openai/gpt-oss-120b
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.000000037
+      output_cost_per_token: 0.00000017
+      cache_read_input_token_cost: 0.0000000185
+      extra_body:
+        provider:
+          order: ["deepinfra/bf16"]
+          only: ["deepinfra/bf16"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: vmodel
+      reasoning: true
+  - model_name: vmodel-advanced-chat
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.00000014
+      output_cost_per_token: 0.00000042
+      cache_read_input_token_cost: 0.0000000042
+      extra_body:
+        provider:
+          order: ["deepinfra/fp8"]
+          only: ["deepinfra/fp8"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: vmodel
+      reasoning: true
+  - model_name: vmodel-coding
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.00000014
+      output_cost_per_token: 0.00000042
+      cache_read_input_token_cost: 0.0000000042
+      extra_body:
+        provider:
+          order: ["deepinfra/fp8"]
+          only: ["deepinfra/fp8"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: vmodel
+      reasoning: true
+
+  - model_name: vmodel-decision
+    litellm_params:
+      model: openrouter/cloudflare/clef-flash
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.000000019
+      output_cost_per_token: 0
+      extra_body:
+        provider:
+          order: ["deepinfra/fp8"]
+          only: ["deepinfra/fp8"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: vmodel
+      reasoning: false
+      mode: decisions
+  # --- Experiment names (chat and the arena), smallest to largest ---
+  - model_name: gpt-oss-120b@coreweave
+    litellm_params:
+      model: openrouter/openai/gpt-oss-120b
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.00000003
+      output_cost_per_token: 0.00000017
+      cache_read_input_token_cost: 0.00000003
+      extra_body:
+        provider:
+          order: ["coreweave/fp4"]
+          only: ["coreweave/fp4"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: experiment
+      reasoning: true
+  - model_name: kimi-k3@deepinfra
+    litellm_params:
+      model: openrouter/moonshotai/kimi-k3
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      reasoning_effort: high   # the model defaults to max
+      input_cost_per_token: 0.00000285
+      output_cost_per_token: 0.00001425
+      cache_read_input_token_cost: 0.000000285
+      extra_body:
+        provider:
+          order: ["deepinfra/mxfp4"]
+          only: ["deepinfra/mxfp4"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: experiment
+      reasoning: true
+  - model_name: clef-flash@deepinfra
+    litellm_params:
+      model: openrouter/cloudflare/clef-flash
+      api_key: os.environ/RAPIDSELECTOR_OPENROUTER_KEY
+      max_tokens: 8192
+      input_cost_per_token: 0.000000019
+      output_cost_per_token: 0
+      extra_body:
+        provider:
+          order: ["deepinfra/fp8"]
+          only: ["deepinfra/fp8"]
+          allow_fallbacks: false
+          zdr: true
+          data_collection: deny
+    model_info:
+      rapidselector_kind: experiment
+      reasoning: false
+      mode: decisions
+
+litellm_settings:
+  max_budget: 10
+  budget_duration: 30d
+  # request_guard (gateway/request_guard.py) strips routing fields clients could send.
+  callbacks: ["prometheus", "request_guard.request_guard"]
+  # Also publish health metrics for Postgres and the spend writer (litellm_postgres_* etc.).
+  service_callback: ["prometheus_system"]
+  require_auth_for_metrics_endpoint: false
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_model_in_db: false
+  maximum_spend_logs_retention_period: "90d"
+  # Declared here, so the file owns it: the admin UI's "Store Prompts in Spend Logs" switch is
+  # then ignored, and no click puts chat contents into Postgres and its backups (principle 4).
+  store_prompts_in_spend_logs: false

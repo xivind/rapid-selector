@@ -130,6 +130,24 @@ gw_call() {
   export GW_STATUS GW_COST
 }
 
+# sys1_call <key> <model> [extra_json]: a tiny decision call on the gateway's /v1/systemone
+# (OpenRouter's Decisions shape: state and named questions). Sets $output, $GW_STATUS and $GW_COST
+# like gw_call.
+sys1_call() {
+  local key="$1" model="$2" extra="${3:-{\}}" headers
+  headers="$(mktemp)"
+  local body
+  body="$(jq -nc --arg m "$model" --argjson x "$extra" \
+    '{model:$m, state:"Reply ok", questions:{ok:{type:"noul", instructions:"Is the text a greeting?"}}} + $x')"
+  output="$(curl -sS -D "$headers" -o - -w '\n%{http_code}' -X POST "$GATEWAY_URL/v1/systemone" \
+    -H "Authorization: Bearer $key" -H 'Content-Type: application/json' -d "$body")"
+  GW_STATUS="${output##*$'\n'}"
+  output="${output%$'\n'*}"
+  GW_COST="$(grep -i '^x-litellm-response-cost:' "$headers" | tail -1 | cut -d: -f2- | tr -d ' \r')"
+  rm -f "$headers"
+  export GW_STATUS GW_COST
+}
+
 # host_limits_memory: whether this host's kernel enforces and reports container memory.
 # Raspberry Pi OS ships without it (cgroup_disable=memory).
 host_limits_memory() {

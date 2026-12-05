@@ -156,6 +156,33 @@ def usage_for(mode):
     return usage
 
 
+def decision_answer(question):
+    """A typed answer in OpenRouter's Decisions shape (docs/provider-facts.md, 2026-12-05)."""
+    kind = question.get("type") if isinstance(question, dict) else None
+    criteria = question.get("criteria") if isinstance(question, dict) else None
+    if kind == "choice" and isinstance(criteria, dict) and criteria:
+        first = next(iter(criteria))
+        return {"type": "choice", "choice": first, "confidence": 0.9,
+                "probabilities": {k: (0.9 if k == first else 0.1 / max(len(criteria) - 1, 1)) for k in criteria}}
+    if kind == "score" and isinstance(criteria, list) and criteria:
+        return {"type": "score", "score": 0, "confidence": 0.9,
+                "probabilities": {str(i): (0.9 if i == 0 else 0.1 / max(len(criteria) - 1, 1))
+                                  for i in range(len(criteria))}}
+    return {"type": "noul", "noul": 0.9}
+
+
+def decision_response(gen_id, body, mode):
+    """OpenRouter's Decisions response: answers by question name, usage with input tokens only
+    (the output of a decision model is free), and cost when the mode sets one."""
+    questions = body.get("questions") if isinstance(body.get("questions"), dict) else {}
+    usage = {"input_tokens": mode["prompt_tokens"], "output_tokens": 0}
+    if mode["cost"] is not None:
+        usage["cost"] = mode["cost"]
+    return {"id": gen_id.replace("gen-fake", "gen-dec-fake"), "model": body.get("model", ""),
+            "provider": "DeepInfra", "answers": {name: decision_answer(q) for name, q in questions.items()},
+            "usage": usage}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
@@ -329,6 +356,9 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(mode["delay_ms"] / 1000)
         if status != 200:
             self._send_json(status, {"error": {"code": status, "message": "Fake upstream error"}})
+            return
+        if re.search(r"/(alpha/)?decisions$|/systemone$", urlsplit(self.path).path):
+            self._send_json(200, decision_response(gen_id, body, mode))
             return
         if not self.path.endswith("/chat/completions"):
             self._send_json(404, {"error": {"code": 404, "message": "Unknown path"}})
