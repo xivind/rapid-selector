@@ -138,7 +138,7 @@ Docs hold what is of use to any home; a home's own facts go to that home's own r
 - **Why:** one key must not be able to use up another key's money. With every key's budget inside its team's, a key that reaches its budget stops before it eats into the others'. The team's own budget still caps the team.
 
 ### 2026-12-05: OpenRouter's workspace limit, a further hard layer
-- **Fact (owner):** OpenRouter can also limit a workspace's spend, with a monthly reset, besides each key's own limit. Set at or below the key's limit, it is a further hard layer at the provider, enforced by OpenRouter like the key limit (`CLAUDE.md`, principle 1). A home records its own figure in its notes.
+- **Fact (owner):** OpenRouter can also limit a workspace's spend, with a monthly reset, besides each key's own limit. It is a further hard layer at the provider, enforced by OpenRouter like the key limit (`CLAUDE.md`, principle 1): it still holds if a key's limit is raised by mistake, and it caps all the workspace's keys together. A home records its own figure in its notes.
 - **Not yet tested in practice:** whether it stops calls, how late, and how it adds to the key limit's overshoot (D1).
 
 ### 2026-12-05: A home's own notes go in `config/notes.md`

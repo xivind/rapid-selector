@@ -122,7 +122,7 @@ ensure_key key-opencode "$KEY_OPENCODE" team-production "$BUDGET_KEY_OPENCODE" "
 ensure_key key-system-tests "$KEY_SYSTEM_TESTS" team-experiments "$BUDGET_KEY_SYSTEM_TESTS" "$ALL_NAMES" null null
 for app in "${APPS[@]}"; do
   secret="$(app_secret_name "$app")"
-  models="$(home_env_value "$HOME_ENV" "$(app_setting_name "$app" MODELS)" | jq -Rc '[splits(" +") | select(. != "")]')"
+  models="$(home_env_value "$HOME_ENV" "$(app_setting_name "$app" MODELS)" | jq -Rc '[splits("\\s+") | select(. != "")]')"
   ensure_key "key-$app" "${!secret}" team-production "$(home_env_value "$HOME_ENV" "$(app_setting_name "$app" BUDGET)")" \
     "$models" "$(home_env_value "$HOME_ENV" "$(app_setting_name "$app" RPM)")" "$(home_env_value "$HOME_ENV" "$(app_setting_name "$app" TPM)")"
 done
