@@ -27,7 +27,7 @@ At `http://<host>:4000/ui` (the gateway's address, README "What runs").
 ### L3. Virtual Keys
 
 - **Where:** **Virtual Keys**.
-- **Look for:** `key-open-webui`, `key-node-red`, `key-opencode`, `key-system-tests` and `key-system-scripts`, each with its team, budget, spend and the names it may call: `key-open-webui` and `key-node-red` two vmodels each, `key-opencode` one, `key-system-tests` every name. L1's session key does not show.
+- **Look for:** `key-open-webui`, `key-node-red`, `key-opencode`, `key-system-tests` and `key-system-scripts`, and a `key-<app>` for each app in your `config/home.env`, each with its team, budget, spend and the names it may call: `key-open-webui` and `key-node-red` two vmodels each, `key-opencode` one, `key-system-tests` every name. L1's session key does not show.
 - **"All Proxy Models" on `key-system-scripts`** is expected: an empty list means no model restriction, and what stops that key from calling models is its route list (four read routes only), tested at level 1.
 - **The one thing to do here:** **block** a key to stop one client and keep the others running (README, "Stopping all spending"). Unblock it the same way.
 - **Don't change:** budgets, models, limits or routes. `setup-keys.sh` is the source of truth: an edit here works until its next run, which silently puts it back. Change the numbers in `config/home.env` and run it instead (user guide, "Change a budget").

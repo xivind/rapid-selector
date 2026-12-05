@@ -81,9 +81,9 @@ Bash with `jq`, in `scripts/`, documented in `scripts/README.md` for a person an
 - Clients call vmodels, never specific models.
 - Every client handles a failed call by skipping that step and logging it: a fixed timeout, at most one retry on a timeout or 5xx, and no retry on budget or limit errors.
 - Every new use case, whatever it is:
-  - gets its own virtual key in team `team-production`, with its own cap, a call limit per run and a maximum input size;
+  - gets its own virtual key in team `team-production`, with its own cap, a call limit per run and a maximum input size; a home's own apps get theirs from `config/home.env` (`APP_KEYS`), with a budget, a fixed list of vmodels and limits per minute;
   - calls an existing vmodel, or a new vmodel added in `config/gateway.yaml`;
   - has its input checked for personal data, according to what it sends (`CLAUDE.md`, principle 4);
-  - is recorded in `decisions.md`: what it does, its key and its budget.
+  - is recorded in the home's own notes (`config/notes.md`): what it does, its key and its budget.
 - **MQTT is not decided.** An asynchronous layer is only added if a real use case needs it, for example a job that outlasts HTTP timeouts or a device that can only use MQTT. Try a Node-RED flow first (MQTT in, HTTP request to the gateway, MQTT out), since that needs no code of our own.
 - A custom `bridge` service is the last resort. If one is built, its contract (topics, payload format, correlation IDs, error handling, max size) is designed before any code is written, and it uses its own virtual key like any other client.
