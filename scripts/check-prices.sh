@@ -7,8 +7,10 @@
 #    wildcard; a cache_read_input_token_cost, where set, above zero. A field the parser cannot
 #    read fails as "cannot read <field>". All five vmodels
 #    (RAPIDSELECTOR_VMODELS in lib.sh) exist, each as an entry of kind vmodel. And config/home.env:
-#    every setting present, budgets and limits above zero, providers as plain tags, and the two
-#    team budgets adding up to no more than litellm_settings.max_budget (lib.sh, home_env_failures).
+#    every setting present, budgets and limits above zero, providers as plain tags, the two
+#    team budgets adding up to no more than litellm_settings.max_budget, each team's key budgets
+#    (a home's apps in APP_KEYS included) adding up to no more than the team's budget, and every
+#    listed app's settings present and valid, its models vmodels only (lib.sh, home_env_failures).
 # 2. The prices, online, against OpenRouter's public list of zero data retention endpoints:
 #    the pinned endpoint must exist, not be in the flex tier, not use Safety Retention (the
 #    list includes those), and have the configured input and output price. An endpoint that
@@ -151,6 +153,12 @@ for vmodel in "${RAPIDSELECTOR_VMODELS[@]}"; do
     failed=1
   fi
 done
+# The names of the entries of kind vmodel: the only names a home's app may call.
+vmodel_names=()
+for entry in "${entries[@]}"; do
+  read -r -a fields <<<"$entry"
+  if [ "${fields[10]:-}" = "vmodel" ]; then vmodel_names+=("${fields[0]}"); fi
+done
 # The global budget: one numeric max_budget directly under litellm_settings, else "-".
 global="$(awk '
   /^litellm_settings:/ { s = 1; next }
@@ -166,7 +174,7 @@ while IFS= read -r reason; do
   [ -n "$reason" ] || continue
   echo "FAIL home.env: $reason"
   failed=1
-done < <(home_env_failures "$HOME_ENV" "$global")
+done < <(home_env_failures "$HOME_ENV" "$global" "${vmodel_names[@]}")
 [ "$failed" -eq 1 ] || echo "rules ok: ${#entries[@]} entries"
 [ "$rules_only" -eq 0 ] || exit "$failed"
 
