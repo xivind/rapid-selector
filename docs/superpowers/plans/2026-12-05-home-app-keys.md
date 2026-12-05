@@ -12,7 +12,8 @@
 
 ## Global Constraints
 
-- Work on a branch `home-app-keys`; one commit per task; a pull request at the end. `main` is not edited while it is open.
+- Work on a branch `home-app-keys`; one commit per task; a pull request at the end. While it is open, files the branch changes are not edited on `main`.
+- This repository is public: nothing specific to the owner's home (figures, hosts, the owner's own services' paths) goes into code, tests or docs; les-causeurs appears only as an example. The owner's figures live in the owner's private `production` repository.
 - Docker suites (`tests/run.sh <file>`) run only in the cloud sandbox (claude.ai/code on the branch; start Docker with `dockerd > /tmp/dockerd.log 2>&1 &`), never on the owner's host. The no-Docker suites (`tests/checks.bats`, `tests/ops-logic.bats`, `tests/smoke-args.bats`) also run with `npx --yes bats@1.11.0 <file>` on a machine without Docker.
 - No real model call and no real money anywhere in this plan; the one real call is a step in the owner's procedure.
 - Every allowlist entry: `provider.order` and `only` naming one endpoint, `allow_fallbacks: false`, `zdr: true`, `data_collection: deny`, non-zero recorded spend.
@@ -47,7 +48,7 @@
 
 - [ ] **Step 1: Make the fake upstream answer decision calls.** In `Handler.do_POST`, before the `/chat/completions` check, a path matching `r"/(alpha/)?decisions$|/systemone$"` returns 200 with `{"id": gen_id, "model": model, "provider": "DeepInfra", "answers": {<each question name>: {"type": <its type>, "value": true, "probability": 0.9}}, "usage": usage}`, where `usage` is `{"input_tokens": mode["prompt_tokens"], "output_tokens": 0}` plus `"cost": mode["cost"]` when set. Requests are already recorded before this point. Check the response shape against https://docs.litellm.ai/docs/decisions and OpenRouter's https://openrouter.ai/docs/guides/features/decisions-schema; adjust field names if LiteLLM cannot parse it, and note that in the finding.
 
-- [ ] **Step 2: Write `tests/decisions.bats`.** `setup_file` exports `RAPIDSELECTOR_GATEWAY_CONFIG="$REPO/tests/config.decisions.yaml"` and runs `stack_up`. `sys1_call <key> <model> [extra json]`, added to `tests/helpers.bash`, posts `{"model":<model>,"state":"Reply ok","questions":{"ok":{"type":"noul","instructions":"Is the text a greeting?"}}} + extra` to `$GATEWAY_URL/v1/systemone` and sets `GW_STATUS` and `GW_COST` like `gw_call`. Temporary keys for test 3 are made with the master key through `/key/generate` (as `tests/drain-balance.sh` does), in `team-experiments`. Every test writes what it saw with `finding`. Tests:
+- [ ] **Step 2: Write `tests/decisions.bats`.** `setup_file` exports `RAPIDSELECTOR_GATEWAY_CONFIG="$REPO/tests/config.decisions.yaml"` and runs `stack_up`. `sys1_call <key> <model> [extra json]`, added to `tests/helpers.bash`, posts `{"model":<model>,"state":"Reply ok","questions":{"ok":{"type":"noul","instructions":"Is the text a greeting?"}}} + extra` to `$GATEWAY_URL/v1/systemone` and sets `GW_STATUS` and `GW_COST` like `gw_call`. Temporary keys for the key and budget tests are made with the master key through `/key/generate` (as `tests/drain-balance.sh` does), in `team-experiments`. Every test writes what it saw with `finding`. Tests:
   - `systemone reaches the upstream with the pinned provider`: master key, `vmodel-decision`; `GW_STATUS` 200; last upstream body has `.model == "cloudflare/clef-flash"` and `.provider == {"order":["deepinfra/fp8"],"only":["deepinfra/fp8"],"allow_fallbacks":false,"zdr":true,"data_collection":"deny"}`; finding records the upstream path and whether `max_tokens` is in the body.
   - `systemone strips routing fields the client sends`: extra `{"provider":{"order":["cloudflare"]},"models":["openai/gpt-4o"],"extra_body":{"provider":{"only":["cloudflare"]}}}`; the upstream body's `.provider` equals the pinned object above and has no `.models`.
   - `a key without the decision name is refused on systemone`: key with models `["vmodel-simple-chat"]` and routes chat plus decision routes; status 401 or 403; no new upstream request.
@@ -59,7 +60,7 @@
 
 - [ ] **Step 3: Run it in the cloud sandbox.** Run: `tests/run.sh tests/decisions.bats`. Expected: every test passes, and `tests/.artifacts/findings.txt` holds the path, the `max_tokens` finding and the spend source.
 
-- [ ] **Step 4: Gate.** If any of the first seven tests fails, stop here and report to the owner with the findings: no workaround, no fallback to a chat vmodel, without the owner's decision (spec, "To find out first"). If only the last fails because the call succeeds, report that too and wait.
+- [ ] **Step 4: Gate.** If the gateway does not start with `mode: decisions` under `model_info`, or misreads it, mark decision entries `rapidselector_decision: true` instead and use that everywhere this plan says `mode: decisions` (note it in the finding); that needs no owner decision. If any of the first seven tests fails, stop here and report to the owner with the findings: no workaround, no fallback to a chat vmodel, without the owner's decision (spec, "To find out first"). If only the last fails because the call succeeds, report that too and wait.
 
 - [ ] **Step 5: Record and commit.** Add the findings to `docs/provider-facts.md` (dated 2026-12-05 or the run's date, source "level 1"). Then:
 
@@ -78,7 +79,7 @@ git commit -m "test: how LiteLLM's /v1/systemone treats the pin, keys and spend"
 - Consumes: `tests/config.decisions.yaml` (Task 1); Task 1's `max_tokens` finding.
 - Produces: `check-prices.sh` passing a config with decision entries; later tasks rely on it through `restart gateway` and `setup-keys.sh`.
 
-- [ ] **Step 1: Write the failing tests** in `tests/checks.bats`, each against `tests/config.decisions.yaml` (the `setup` endpoint list is built from `$RAPIDSELECTOR_GATEWAY_CONFIG`, so these tests set it to that file before calling `setup`'s builder, or build their own list the same way):
+- [ ] **Step 1: Write the failing tests** in `tests/checks.bats`, each against `tests/config.decisions.yaml`. `setup`'s endpoint list is built from the example; move its awk and jq into a helper `zdr_list_for <config> <out file>`, used by `setup` and by these tests to build a list from `tests/config.decisions.yaml`:
   - `rules: a decision entry may have an output price of zero`: `check-prices.sh --rules-only tests/config.decisions.yaml` exits 0 with `rules ok: 9 entries`.
   - `rules: an output price of zero without mode decisions still fails`: the decisions config with `mode: decisions` removed from `vmodel-decision`; output has `FAIL vmodel-decision: output_cost_per_token must be above zero`.
   - `rules: a decision entry still needs an input price above zero`: input set to 0; `FAIL vmodel-decision: input_cost_per_token must be above zero`.
@@ -118,7 +119,7 @@ git commit -m "feat: the rules check accepts decision entries, whose output is f
 - [ ] **Step 1: Write the failing tests** in `tests/checks.bats`, using `tests/fixtures/home.apps.env` with `tests/config.decisions.yaml` as the gateway config, and the existing `broken_home`/`home_fails` helpers (pointed at the fixture):
   - `home.env: an app passes`: exit 0, `rules ok`.
   - `home.env: the example lists no apps and passes` (covered by `rules: the example passes`; assert `home_app_names config/home.example.env` prints nothing).
-  - `home.env: an app without its budget`: `home_fails "missing APP_TEST_APP_BUDGET"`; likewise one test each for `MODELS`, `RPM`, `TPM` folded into a loop.
+  - `home.env: an app without one of its settings`: one test looping over `BUDGET MODELS RPM TPM`, each time deleting that line and asserting `home_fails "missing APP_TEST_APP_<FIELD>"`.
   - `home.env: an app limit that is not a whole number`: `APP_TEST_APP_RPM=1.5`; `home_fails "APP_TEST_APP_RPM must be a whole number above zero"`.
   - `home.env: an app name that is not allowed`: `APP_KEYS=Test_App`; `home_fails "APP_KEYS: Test_App is not a valid app name (lowercase letters, digits and -)"`.
   - `home.env: an app named like a built-in client`: `APP_KEYS=opencode`; `home_fails "APP_KEYS: opencode is a built-in client"`.
@@ -177,7 +178,7 @@ git commit -m "feat: an app's key is read from the secret store for run-script, 
 - Delete: `tests/config.decisions.yaml`; `tests/decisions.bats` and `tests/checks.bats` use the example instead
 - Modify: `scripts/setup-keys.sh` (`key-system-tests` gets the decision routes when the config has a decision entry)
 - Modify: `scripts/smoke-test.sh` (decision entries on `/v1/systemone`)
-- Modify: `tests/gateway.bats` (`ENTRIES` gains the two entries with a kind column value; the chat loops skip decision entries), `tests/smoke.bats`, `tests/keys.bats`
+- Modify: `tests/gateway.bats` (`ENTRIES` gains a route column and the two entries; the chat loops skip decision entries), `tests/smoke.bats`, `tests/keys.bats`
 - Test: `tests/smoke.bats`, `tests/gateway.bats`, `tests/keys.bats`, `tests/smoke-noprice.bats`, `tests/decisions.bats`, `tests/checks.bats`
 
 **Interfaces:**
@@ -220,7 +221,7 @@ git commit -m "feat: vmodel-decision in the example; the smoke test calls decisi
   - `an app without a decision vmodel gets no decision route`: fixture variant with models `vmodel-simple-chat`; routes are the four chat routes.
   - `a missing app secret stops setup-keys before any change`: `run_setup_keys KEY_TEST_APP=` (empty); exit 3, output names `KEY_TEST_APP`; `all_state` unchanged.
   - `a second run updates the app's key, not a new one`: change `APP_TEST_APP_BUDGET` to 0.5 in a copy of the fixture, run again; same key hash, `max_budget 0.5`; the number of keys in `team-production` unchanged.
-  - `an app taken out of the list is named, not deleted`: run with `APP_KEYS=`; exit 0; output has `unknown key in team-production: key-test-app`; the key still answers on `vmodel-simple-chat`.
+  - `an app taken out of the list is named, not deleted`: run with a copy of the fixture whose `APP_KEYS=` is empty (`home_app_names` reads the file alone, so an environment value does not count); exit 0; output has `unknown key in team-production: key-test-app`; the key still answers on `vmodel-simple-chat`.
   - `setup-keys prints a summary without key values` covers `key-test-app` and leaves out `KEY_TEST_APP`'s value.
 
 - [ ] **Step 2: Run them to see them fail.** Run: `tests/run.sh tests/keys.bats` (or `tests/apps.bats`). Expected: the new tests fail.
@@ -251,14 +252,14 @@ git commit -m "feat: setup-keys makes a key for each app a home lists in home.en
   - `scripts/README.md`: `setup-keys.sh` (apps, unknown keys, exit 3 for an app's missing secret), `check-prices.sh` (decision entries, key budgets within teams), `smoke-test.sh` (decision entries on `/v1/systemone`).
   - `docs/user-guide.md`: a new section "Add a key for your own app" (When, the `home.env` lines, the secret by name, rules check, `setup-keys.sh`, a first call, Cost: nothing until the app calls; a decision model through `/v1/systemone`); "Change a budget" lists app budgets and says the rules check now refuses key budgets above their team's.
   - `docs/requirements.md`, programmatic access: "is recorded in `decisions.md`" becomes "is recorded in the home's own notes"; a home's apps get their keys from `config/home.env`.
-  - `docs/decisions.md`: four dated decisions (2026-12-05): app keys in `home.env` (why: one home's app must not be required in another; the built-in clients stay, as well-known apps used by many); decision models through `/v1/systemone`, optional `vmodel-decision`, Clef Flash as the example (why, the dropped routes); key budgets enforced within their team; OpenRouter's workspace limit as a further hard layer (owner's home: $35, monthly reset), not yet tested in practice.
+  - `docs/decisions.md`: four dated decisions (2026-12-05): app keys in `home.env` (why: one home's app must not be required in another; the built-in clients stay, as well-known apps used by many); decision models through `/v1/systemone`, optional `vmodel-decision`, Clef Flash as the example (why, the dropped routes); key budgets enforced within their team; OpenRouter's workspace limit as a further hard layer, with a monthly reset, at or below the key's limit, in general terms; not yet tested in practice.
   - `docs/provider-facts.md`: LiteLLM's decision routes (`/v1/systemone` OpenRouter's shape, `/v1/decisions` the OpenAI Decisions shape, since v1.104.2, pass-through records $0), the decision models with zero data retention seen 2026-12-05 (the table from the spec, with DeepInfra's `discount` of 0.5 noted), sources linked.
   - `docs/roadmap.md` "Now": this work merged, the owner's procedure next.
 
-- [ ] **Step 2: The procedure** `docs/test-procedures/home-app-keys.md`, in the style of `switch-to-opencode.md` (cost, stop rule, secrets by name only, one step at a time, short command lines), with les-causeurs and the owner's figures (spec, "The owner's budgets") as the worked example:
+- [ ] **Step 2: The procedure** `docs/test-procedures/home-app-keys.md`, in the style of `switch-to-opencode.md` (cost, stop rule, secrets by name only, one step at a time, short command lines), general: les-causeurs is the example app with the commented example's settings, and the budgets are "your figures", with the rule they must meet (each team's keys within the team, the teams within the global budget):
   1. Merge, `git pull`.
-  2. Make `KEY_LES_CAUSEURS` on the host and add it to secrets-service (written after reading `../production/secrets-service`: a write replaces the whole secret; read, merge, write back).
-  3. Edit `config/home.env`: the new budgets and the five `APP_LES_CAUSEURS_*` lines.
+  2. Make `KEY_LES_CAUSEURS` on the host and add it to `.env`, or to secrets-service (a write replaces the whole secret: read, merge, write back).
+  3. Edit `config/home.env`: budgets that meet the rule, and the five `APP_LES_CAUSEURS_*` lines.
   4. Copy the two decision entries from `config/gateway.example.yaml` into `config/gateway.yaml`.
   5. `./rapidselector.sh run-script scripts/check-prices.sh` (rules and live prices): `rules ok`, `ok vmodel-decision (deepinfra/fp8)`.
   6. `./rapidselector.sh restart gateway`, wait for `healthy`.
@@ -266,11 +267,11 @@ git commit -m "feat: setup-keys makes a key for each app a home lists in home.en
   8. `./rapidselector.sh run-script scripts/smoke-test.sh`: every vmodel 200 with a cost above zero, `vmodel-decision` included (cost: under $0.01).
   9. One real call on `/v1/systemone` with `KEY_LES_CAUSEURS` on `vmodel-decision` through `./rapidselector.sh run-script bash -c '…'`, header on stdin, output through the `sed` redaction (`CLAUDE.md`, way of working): HTTP 200, answers, a cost above zero (a fraction of a cent).
   10. Next day: `reconcile.sh --days 1`: a `cloudflare/clef-flash` line, nothing flagged (a flag at half the price would mean DeepInfra's discount applies: fix the price, recheck).
-  11. The home's Grafana key-budget alerts cover `key-les-causeurs` (the `production` repository).
+  11. With the metrics integration: the key-budget alerts cover `key-les-causeurs`.
   - **Branch, if step 8 or 9 fails at OpenRouter for Clef Flash, or les-causeurs later finds it judges worse:** add TypeSafe to the account's allowed providers and to `ALLOWED_HOSTS`, point `vmodel-decision` at `openrouter/typesafe/jev-1.14` at `typesafe/zdr` with its prices (`input_cost_per_token: 0.000000042`, output 0; check them first), and run steps 5 to 10 again.
-  - Results go to `docs/decisions.md`, "Tested in practice" (what is of use to any home) and the owner's `production` repository: the home's figures, and the conditions for les-causeurs (spec, "Conditions passed on to les-causeurs").
+  - Results go to `docs/decisions.md`, "Tested in practice" (what is of use to any home) and the home's own notes (for the owner, the private `production` repository): the home's figures, and the conditions for les-causeurs (spec, "Conditions passed on to les-causeurs").
 
-- [ ] **Step 3: Check.** Run: `npx --yes bats@1.11.0 tests/checks.bats` (the docs name no setting the rules do not know) and `grep -rn "les-causeurs\|les_causeurs\|LES_CAUSEURS" scripts/ tests/ config/*.example.*`. Expected: tests pass; les-causeurs appears only in `config/home.example.env`'s commented example and `.env.example`'s comment.
+- [ ] **Step 3: Check.** Run: `npx --yes bats@1.11.0 tests/checks.bats` (the docs name no setting the rules do not know) and `grep -rn "les-causeurs\|les_causeurs\|LES_CAUSEURS" scripts/ tests/ config/*.example.*`. Expected: tests pass; les-causeurs appears only in `config/home.example.env`'s commented example and `.env.example`'s comment. Also `grep -rn '\$31\|sandbox\|\.\./production' docs/test-procedures/home-app-keys.md docs/user-guide.md config/README.md`: nothing of the owner's home.
 
 - [ ] **Step 4: Commit and open the pull request.**
 

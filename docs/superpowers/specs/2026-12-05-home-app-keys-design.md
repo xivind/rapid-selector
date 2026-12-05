@@ -19,7 +19,7 @@ The built-in clients (Open WebUI, Node-RED, opencode) stay as they are: they are
 - A home lists its apps in `config/home.env`; each gets `key-<app>` in `team-production`, with a budget, the vmodels it may call (a fixed list) and per-minute limits. Its secret is required only in a home that lists it.
 - An optional `vmodel-decision` in the example config, with `cloudflare/clef-flash` at DeepInfra as the example model, pinned, fallbacks off, zero data retention, correct non-zero spend.
 - The rules check fails when a team's key budgets add up to more than the team's budget, for both teams.
-- In the owner's home: `key-les-causeurs`, and budgets where every limit fits and the keys add up to the global $32.
+- In the owner's home: `key-les-causeurs`, and budgets where every limit fits and the keys add up to the global budget.
 
 ## Non-goals
 
@@ -62,21 +62,8 @@ For the Director:
 - **A fixed list of vmodels per app key.** A later vmodel reaches an app only when the home adds it to that app's list.
 - **The rules check enforces key budgets within their team**, for both teams: in `team-production` Open WebUI, Node-RED, opencode and every app; in `team-experiments` the system tests.
 - **The decision model:** `cloudflare/clef-flash` at `deepinfra/fp8` first ($0.019 per million input tokens, output free, 24,576 tokens of context, zero data retention, DeepInfra already allowed). Fallback in the owner's home: `typesafe/jev-1.14` at `typesafe/zdr` ($0.042 per million input, output free, 262,144 tokens), which means adding TypeSafe to the account's allowed providers and `ALLOWED_HOSTS`. The switch happens if Clef Flash fails on the real call or judges worse than Jev in les-causeurs. Prices from OpenRouter's public lists, 2026-12-05: check again before use.
-- **The owner's budgets** (the monthly maximum unchanged):
-
-  | | Today | New |
-  |---|---|---|
-  | Global (`max_budget`) | $32 | $32 |
-  | `team-production` | $24 | $31 |
-  | `team-experiments` | $2 | $1 |
-  | `key-open-webui` | $8 | $8 |
-  | `key-node-red` | $4 | $3 |
-  | `key-opencode` | $10 | $10 |
-  | `key-les-causeurs` | – | $10 |
-  | `key-system-tests` | $1 | $1 |
-
-  Each team's keys add up to its budget, and the teams and all the keys to the global $32. The $6 that belonged to no team (headroom for the arena and promptfoo) is used; rebalance when phase 2 starts. Applied in the same `setup-keys.sh` run that creates the key. These are the home's own figures: they go to the owner's `production` repository and the procedure, not to `decisions.md`.
-- **OpenRouter's workspace limit:** the owner set a $35 monthly limit on the workspace, reset monthly, on 2026-12-05, besides the key's $35. Recorded in `decisions.md` as a further hard layer at the provider; not yet tested in practice.
+- **The owner's budgets:** rebalanced so each team's keys add up to its budget and all the keys to the global budget, with the monthly maximum unchanged and a key of $10 for les-causeurs. The figures are the home's own: they are in the owner's private `production` repository, not in this public one. Applied in the same `setup-keys.sh` run that creates the key.
+- **OpenRouter's workspace limit:** OpenRouter can also limit a workspace's spend, with a monthly reset, besides the key's limit (the owner set one on 2026-12-05; the value is in the `production` repository). Recorded in `decisions.md` as a further hard layer at the provider, in general terms; not yet tested in practice.
 
 ## My calls (the owner may correct)
 
@@ -97,7 +84,7 @@ For the Director:
 - **An app taken out of `APP_KEYS`:** `setup-keys.sh` does not delete its key (deleting is the owner's step, as in `switch-to-opencode.md`), but lists any key in `team-production` it does not know, so a forgotten key is seen.
 - **`vmodel-decision` is optional:** `RAPIDSELECTOR_VMODELS` stays the five. A decision entry is marked in `model_info` (for example LiteLLM's `mode: decisions`; how is the builder's call). The example config gets `vmodel-decision` and its experiment name `clef-flash@deepinfra`.
 - **`config/home.example.env`:** `APP_KEYS` empty, with les-causeurs written out below it as a commented example. The level 1 tests use a home file of their own with one app.
-- **Per-minute limits for les-causeurs:** 120 requests and 1,000,000 tokens. Each message triggers a listen call for every awake agent, so a salon of 10 makes many calls a minute; the money is capped by the budget, the limits stop a runaway loop from spending the month in minutes.
+- **Per-minute limits for les-causeurs (the commented example):** 120 requests and 1,000,000 tokens. Each message triggers a listen call for every awake agent, so a salon of 10 makes many calls a minute; the money is capped by the budget, the limits stop a runaway loop from spending the month in minutes.
 - **Conditions passed on to les-causeurs** (its repository and the owner's `production` repository, not here): its utility model (titles, summaries) set to `vmodel-simple-agent`, the cheapest its key may call (`decisions.md`, 2026-11-29); its token caps per salon and ceiling on calls in flight as the cap per run, and its upload and knowledge-size limits as the input bound (principle 1); no personal or work data in salons (principle 4).
 - **`docs/requirements.md`, programmatic access,** says each use is recorded in `decisions.md`. A home's app is the home's own fact: changed to "in the home's own notes", and `decisions.md` records only what is of use to any home.
 
@@ -128,7 +115,7 @@ These run before anything else is built. If any of 1 to 4 fails, stop and bring 
 - `config/gateway.example.yaml`, `config/home.example.env`, `.env.example` (a commented `KEY_LES_CAUSEURS` as the example of an app's secret).
 - `tests/fakes/upstream.py`: answers the decisions path with OpenRouter's Decisions response shape and `usage`. Tests for the app list, the rules, the keys, the decision route and the smoke test; the tests that list the vmodels or the keys follow.
 - Docs: `README.md` (keys and secrets), `config/README.md` (the app list), `scripts/README.md`, `docs/user-guide.md` (a new "Add a key for your own app" section; "Change a budget" with apps and the enforced rule), `docs/requirements.md` (programmatic access, as above), `docs/decisions.md` (app keys in `home.env`, decision models through `/v1/systemone`, the enforced key budgets, the workspace limit), `docs/provider-facts.md` (LiteLLM's decision routes, the decision models found, dated 2026-12-05), `docs/roadmap.md` ("Now").
-- `docs/test-procedures/home-app-keys.md`: the owner's steps on the host, one at a time, with les-causeurs and the owner's figures as the worked example: pull; the new `home.env` lines and budgets; the decision entries copied from the example into `gateway.yaml`; `KEY_LES_CAUSEURS` added to secrets-service (read `../production/secrets-service` first: a write replaces the whole secret); rules check; `restart gateway`; `setup-keys.sh`; smoke test; one real `/v1/systemone` call on `vmodel-decision` with `KEY_LES_CAUSEURS` (a fraction of a cent); next day `reconcile.sh`. The real call and the reconcile show what only the host can: that OpenRouter accepts Clef Flash on this route, that its activity lists decision calls, and what DeepInfra charges (its endpoint showed a `discount` of 0.5 on 2026-12-05, of unknown meaning, so the charge may be half the listed price, which `reconcile.sh` would flag). Check that the home's Grafana key-budget alerts cover the new key (the `production` repository). The switch to Jev written out as a branch. Handing the key to les-causeurs is done in its own setup.
+- `docs/test-procedures/home-app-keys.md`: the steps on the host, one at a time, general, with les-causeurs and the example's figures as the example app (this repository is public: nothing specific to the owner's home; the owner's figures and steps tied to the owner's own services stay in the `production` repository): pull; the new `home.env` lines and budgets; the decision entries copied from the example into `gateway.yaml`; `KEY_LES_CAUSEURS` added to `.env` or the secret store (with secrets-service, a write replaces the whole secret: read, merge, write back); rules check; `restart gateway`; `setup-keys.sh`; smoke test; one real `/v1/systemone` call on `vmodel-decision` with `KEY_LES_CAUSEURS` (a fraction of a cent); next day `reconcile.sh`. The real call and the reconcile show what only the host can: that OpenRouter accepts Clef Flash on this route, that its activity lists decision calls, and what DeepInfra charges (its endpoint showed a `discount` of 0.5 on 2026-12-05, of unknown meaning, so the charge may be half the listed price, which `reconcile.sh` would flag). With the metrics integration, check that the key-budget alerts cover the new key. The switch to Jev written out as a branch. Handing the key to les-causeurs is done in its own setup.
 
 ## Left to the builder
 
