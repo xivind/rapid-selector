@@ -5,7 +5,7 @@
 # or removed from config/gateway.yaml, and after a budget or limit in config/home.env changed.
 # Run:     ./rapidselector.sh run-script scripts/setup-keys.sh
 # Secrets: LITELLM_MASTER_KEY, KEY_OPEN_WEBUI, KEY_NODE_RED, KEY_OPENCODE, KEY_SYSTEM_TESTS,
-#          KEY_SYSTEM_SCRIPTS.
+#          KEY_SYSTEM_SCRIPTS, and KEY_<APP> for each app listed in config/home.env (APP_KEYS).
 # Cost:    nothing (no model call).
 # Exit:    0 done (prints the teams and keys), 1 a rule in config/ is broken (nothing changed),
 #          or the gateway refused or could not be read, 2 config/home.env not found, 3 a missing
@@ -14,6 +14,10 @@
 # The budgets (USD, reset on the 1st of the month, 00:00 UTC) and the limits of Node-RED and opencode come from
 # config/home.env. A BUDGET_* already in the environment wins, for tests only (level 1, and
 # step D8 of docs/test-procedures/initial-setup-walkthrough.md).
+# Each app in APP_KEYS gets key-<app> in team-production, with the budget, vmodels and limits its
+# APP_<APP>_* lines give (read from the file alone, as the rules check judged them) and the same
+# routes as the other keys. A key in team-production that is none of these is listed as unknown,
+# never deleted: an app taken out of APP_KEYS keeps its key until you delete it in the admin UI.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -46,6 +50,10 @@ load_home_env "$HOME_ENV"
 # (team budgets within the global budget, numbers that are numbers).
 "$ROOT/scripts/check-prices.sh" --rules-only "$GATEWAY_CONFIG" \
   || die 1 "teams and keys not changed: config/gateway.yaml or config/home.env breaks a rule"
+
+# Every listed app's secret, before the first change.
+mapfile -t APPS < <(home_app_names "$HOME_ENV")
+for app in "${APPS[@]}"; do require_env "$(app_secret_name "$app")"; done
 
 model_info="$(api GET /model/info)" || die 1 "cannot read /model/info from the gateway"
 ALL_NAMES="$(jq -c '[.data[].model_name] | unique' <<<"$model_info")"
@@ -112,12 +120,28 @@ ensure_key key-open-webui "$KEY_OPEN_WEBUI" team-production "$BUDGET_KEY_OPEN_WE
 ensure_key key-node-red "$KEY_NODE_RED" team-production "$BUDGET_KEY_NODE_RED" "$MODELS_NODE_RED" "$NODE_RED_RPM" "$NODE_RED_TPM"
 ensure_key key-opencode "$KEY_OPENCODE" team-production "$BUDGET_KEY_OPENCODE" "$MODELS_OPENCODE" "$OPENCODE_RPM" "$OPENCODE_TPM"
 ensure_key key-system-tests "$KEY_SYSTEM_TESTS" team-experiments "$BUDGET_KEY_SYSTEM_TESTS" "$ALL_NAMES" null null
+for app in "${APPS[@]}"; do
+  secret="$(app_secret_name "$app")"
+  models="$(home_env_value "$HOME_ENV" "$(app_setting_name "$app" MODELS)" | jq -Rc '[splits(" +") | select(. != "")]')"
+  ensure_key "key-$app" "${!secret}" team-production "$(home_env_value "$HOME_ENV" "$(app_setting_name "$app" BUDGET)")" \
+    "$models" "$(home_env_value "$HOME_ENV" "$(app_setting_name "$app" RPM)")" "$(home_env_value "$HOME_ENV" "$(app_setting_name "$app" TPM)")"
+done
 ensure_scripts_key
 
 printf '%-22s %-16s %-10s %-8s %-6s %-6s %s\n' ALIAS TEAM BUDGET_USD RESETS NAMES RPM TPM
 for team in team-production team-experiments; do
   api GET "/team/info?team_id=$team" | jq -r '.team_info | [.team_alias, "-", (.max_budget // "none"), (.budget_duration // "-"), (.models | length), "-", "-"] | @tsv'
 done | while IFS=$'\t' read -r a t b d n r m; do printf '%-22s %-16s %-10s %-8s %-6s %-6s %s\n' "team:$a" "$t" "$b" "$d" "$n" "$r" "$m"; done
-for key in "$KEY_OPEN_WEBUI" "$KEY_NODE_RED" "$KEY_OPENCODE" "$KEY_SYSTEM_TESTS" "$KEY_SYSTEM_SCRIPTS"; do
+app_keys=()
+for app in "${APPS[@]}"; do secret="$(app_secret_name "$app")"; app_keys+=("${!secret}"); done
+for key in "$KEY_OPEN_WEBUI" "$KEY_NODE_RED" "$KEY_OPENCODE" "${app_keys[@]}" "$KEY_SYSTEM_TESTS" "$KEY_SYSTEM_SCRIPTS"; do
   api GET "/key/info?key=$(key_hash "$key")" | jq -r '.info | [.key_alias, (.team_id // "-"), (.max_budget // (if .team_id then "team" else "none" end)), (.budget_duration // "-"), (.models | length), (.rpm_limit // "-"), (.tpm_limit // "-")] | @tsv'
 done | while IFS=$'\t' read -r a t b d n r m; do printf '%-22s %-16s %-10s %-8s %-6s %-6s %s\n' "$a" "$t" "$b" "$d" "$n" "$r" "$m"; done
+
+# Keys in team-production that are none of the built-in keys or listed apps: named, not deleted.
+known=(key-open-webui key-node-red key-opencode)
+for app in "${APPS[@]}"; do known+=("key-$app"); done
+api GET "/team/info?team_id=team-production" | jq -r '.keys[]? | .key_alias // "(a key without alias)"' | while IFS= read -r alias; do
+  [[ " ${known[*]} " == *" $alias "* ]] \
+    || echo "unknown key in team-production: $alias (not in config/home.env; delete it in LiteLLM's admin UI if it is no longer used)"
+done
