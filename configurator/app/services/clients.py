@@ -1,6 +1,5 @@
 """Clients and their keys. A new key's value is shown once and never kept: only LiteLLM's hash is stored."""
 
-import asyncio
 import secrets
 from dataclasses import dataclass
 
@@ -13,10 +12,10 @@ from app.services.rules import (
     check_budget_text, check_client_budget, check_client_name, check_delete_client, check_limit_text, check_snapshot,
 )
 from app.services.snapshot import ClientSpec, Snapshot, load_snapshot, save_snapshot
+from app.services.writelock import writes
 from app.storage.models import CheckRun, State
 
 TEAMS = ("production", "experiments")
-_locks: dict[str, asyncio.Lock] = {}
 
 
 @dataclass(frozen=True)
@@ -57,30 +56,30 @@ def _checked(s: Snapshot, *, team: str, budget_text: str, rpm_text: str, tpm_tex
     return spec, problems
 
 
+@writes  # two submits of one name: the second finds it taken
 async def new_client(ctx: CheckContext, *, name: str, team: str, budget_text: str, rpm_text: str, tpm_text: str,
                      models: list[str]) -> NewKey:
-    lock = _locks.setdefault(name, asyncio.Lock())
-    async with lock:  # two submits of one name: the second finds it taken
-        s = load_snapshot()
-        spec, problems = _checked(s, team=team, budget_text=budget_text, rpm_text=rpm_text, tpm_text=tpm_text,
-                                  models=models, required=True)
-        problems = check_client_name(name, s) + problems
-        if problems:
-            raise Refused(problems)
-        if not State.read("applied_once", False):
-            # The key's team must exist in LiteLLM first.
-            raise Refused([Problem("", "Apply the configuration first.")])
-        value = "sk-" + secrets.token_urlsafe(32)
-        spec = spec.replace(name=name, key_hash=key_hash(value))
-        every = [m.name for m in s.models]
-        await ctx.litellm.ensure_key(f"key-{name}", key_value=value, key_hash=spec.key_hash, team_id=f"team-{team}",
-                                     budget=spec.budget, models=sorted(spec.models) if team == "production" else every,
-                                     rpm=spec.rpm, tpm=spec.tpm)
-        # Saved only now that LiteLLM holds the key, so a key shown is always a key that works.
-        save_snapshot(s.replace(clients=s.clients + (spec,)))
-        return NewKey(name=name, key_value=value, summary=_summary(spec))
+    s = load_snapshot()
+    spec, problems = _checked(s, team=team, budget_text=budget_text, rpm_text=rpm_text, tpm_text=tpm_text,
+                              models=models, required=True)
+    problems = check_client_name(name, s) + problems
+    if problems:
+        raise Refused(problems)
+    if not State.read("applied_once", False):
+        # The key's team must exist in LiteLLM first.
+        raise Refused([Problem("", "Apply the configuration first.")])
+    value = "sk-" + secrets.token_urlsafe(32)
+    spec = spec.replace(name=name, key_hash=key_hash(value))
+    every = [m.name for m in s.models]
+    await ctx.litellm.ensure_key(f"key-{name}", key_value=value, key_hash=spec.key_hash, team_id=f"team-{team}",
+                                 budget=spec.budget, models=sorted(spec.models) if team == "production" else every,
+                                 rpm=spec.rpm, tpm=spec.tpm)
+    # Saved only now that LiteLLM holds the key, so a key shown is always a key that works.
+    save_snapshot(s.replace(clients=s.clients + (spec,)))
+    return NewKey(name=name, key_value=value, summary=_summary(spec))
 
 
+@writes
 async def edit_client(ctx: CheckContext, name: str, *, budget_text: str, rpm_text: str, tpm_text: str,
                       models: list[str]) -> ApplyResult | None:
     s = load_snapshot()
@@ -108,6 +107,7 @@ async def _delete_key(ctx: CheckContext, hash_: str) -> None:
             raise
 
 
+@writes
 async def delete_client(ctx: CheckContext, name: str) -> None:
     s = load_snapshot()
     problems = check_delete_client(name, s)

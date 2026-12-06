@@ -8,11 +8,10 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from app.auth import require_session
 from app.errors import Refused
 from app.scheduler import TRIGGERS, run_job_now
-from app.services import insights
+from app.services import config, insights
 from app.services.checks import LABELS
 from app.services.checks import latest
 from app.services.metrics import render_metrics
-from app.services.snapshot import load_snapshot, save_snapshot
 from app.storage.models import Setting
 from app.web import view
 from app.web.templating import shell, templates
@@ -47,10 +46,9 @@ def partial(request: Request, name: str) -> HTMLResponse:
 
 
 @router.post("/fragments/settings/metrics", dependencies=[Depends(require_session)])
-def toggle_metrics(request: Request) -> HTMLResponse:
+async def toggle_metrics(request: Request) -> HTMLResponse:
     """The switch: no gateway file or LiteLLM change, so it saves at once and shows the new state."""
-    s = load_snapshot()
-    save_snapshot(s.replace(metrics_enabled=not s.metrics_enabled))
+    await config.toggle_metrics()
     return templates.TemplateResponse(request, "partials/settings.html", page_context(request))
 
 

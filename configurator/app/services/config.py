@@ -10,6 +10,7 @@ from app.services.rules import (
     WHOLE, check_budget_text, check_remove_host, check_snapshot, rule_global_fits_key_limit,
 )
 from app.services.snapshot import Snapshot, load_snapshot, save_snapshot
+from app.services.writelock import writes
 
 _HOST = re.compile(r"[a-z0-9-]+")
 
@@ -30,6 +31,7 @@ async def _key_limit(ctx: CheckContext, name: str):
         return None
 
 
+@writes
 async def edit_budgets(ctx: CheckContext, global_text: str, production_text: str,
                        experiments_text: str) -> ApplyResult | None:
     s = load_snapshot()
@@ -54,6 +56,7 @@ def _whole(text: str, field: str) -> tuple[int | None, list[Problem]]:
     return None, [Problem(field, WHOLE)]
 
 
+@writes
 async def edit_settings(ctx: CheckContext, *, allowed_hosts_text: str, default_max_tokens_text: str,
                         retention_text: str, inference_key_name: str, management_key_expires_text: str,
                         metrics_enabled: bool) -> ApplyResult | None:
@@ -84,3 +87,10 @@ async def edit_settings(ctx: CheckContext, *, allowed_hosts_text: str, default_m
                     inference_key_name=inference_key_name.strip(), management_key_expires=expires,
                     metrics_enabled=metrics_enabled)
     return await _save(ctx, new, [])
+
+
+@writes
+async def toggle_metrics() -> None:
+    """The metrics switch: no gateway file or LiteLLM change, so it is saved at once."""
+    s = load_snapshot()
+    save_snapshot(s.replace(metrics_enabled=not s.metrics_enabled))

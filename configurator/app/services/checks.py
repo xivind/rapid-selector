@@ -11,8 +11,8 @@ from app.money import format_money
 from app.services.context import CheckContext
 from app.services.livelist import check_against_live, store_models
 from app.services.rules import rule_global_fits_key_limit
-from app.services.snapshot import Snapshot, load_snapshot, save_snapshot
-from app.storage.models import CheckRun, Setting, State
+from app.services.snapshot import Snapshot, load_snapshot
+from app.storage.models import CheckRun, ModelRow, Setting, State
 
 LOW_BALANCE = Decimal(10)
 BUDGET_WARN_SHARE = Decimal("0.8")
@@ -241,15 +241,17 @@ async def run_prices(ctx: CheckContext) -> CheckRun:
     except Unreachable as e:
         return _store("prices", now, {"unreachable": [e.source]}, ok=False, error=str(e))
     store_models(live_models, now)
-    rows, models = [], []
+    rows = []
     for m in s.models:
         ep = live.get((m.openrouter_id, m.endpoint))
         problems = check_against_live(m, ep)
         rows.append({"name": m.name, "endpoint": m.endpoint, "verdict": problems[0].message if problems else "ok"})
-        # Not prices, so no warning: the output limit and accepted levels follow the live list.
-        models.append(m.replace(max_output=ep.max_output, effort_levels=ep.effort_levels) if ep else m)
-    if tuple(models) != s.models:
-        save_snapshot(s.replace(models=tuple(models)))
+        # Not prices, so no warning: the output limit and accepted levels follow the live list. Only these two
+        # columns, so a change saved while the list was fetched is never undone.
+        if ep and (ep.max_output, ep.effort_levels) != (m.max_output, m.effort_levels):
+            ModelRow.update(max_output=ep.max_output, effort_levels=" ".join(ep.effort_levels)).where(
+                ModelRow.name == m.name, ModelRow.openrouter_id == m.openrouter_id,
+                ModelRow.endpoint == m.endpoint).execute()
     return _store("prices", now, {"rows": rows}, ok=all(r["verdict"] == "ok" for r in rows))
 
 

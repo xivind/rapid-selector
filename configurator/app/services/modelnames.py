@@ -15,6 +15,7 @@ from app.services.rules import (
     check_snapshot, check_vmodel_name, _MODEL_HOST,
 )
 from app.services.snapshot import ModelName, Snapshot, load_snapshot, save_snapshot
+from app.services.writelock import writes
 
 RULES_PASSED = ["Host allowed", "Zero data retention", "Prices match the live list", "Cache price recorded",
                 "Fallbacks off"]
@@ -64,12 +65,13 @@ async def _save(ctx: CheckContext, s: Snapshot) -> ApplyResult | None:
     return await apply_after_save(ctx, s)
 
 
+@writes
 async def add_model(ctx: CheckContext, *, model_id: str, tag: str, use_as: str, name: str, max_tokens: int,
                     effort: str | None) -> ApplyResult | None:
     """use_as: "experiment", "new-vmodel" (name is the part after vmodel-), or a virtual model to point here."""
     s = load_snapshot()
     if use_as not in ("experiment", "new-vmodel"):
-        return await change_model(ctx, use_as, model_id, tag, max_tokens, effort)
+        return await _change_model(ctx, use_as, model_id, tag, max_tokens, effort)
     if use_as == "new-vmodel":
         problems, full, kind = check_vmodel_name(name, s), "vmodel-" + name, "vmodel"
     else:
@@ -104,7 +106,7 @@ def _old_target_name(old: ModelName, s: Snapshot) -> str | None:
     return name
 
 
-async def change_model(ctx: CheckContext, vmodel: str, model_id: str, tag: str, max_tokens: int,
+async def _change_model(ctx: CheckContext, vmodel: str, model_id: str, tag: str, max_tokens: int,
                        effort: str | None) -> ApplyResult | None:
     s = load_snapshot()
     old = _vmodel(s, vmodel)
@@ -117,6 +119,9 @@ async def change_model(ctx: CheckContext, vmodel: str, model_id: str, tag: str, 
     if kept:
         models += (old.replace(name=kept, kind="experiment", default=False),)
     return await _save(ctx, s.replace(models=models))
+
+
+change_model = writes(_change_model)  # add_model calls the unlocked one, as it holds the lock already
 
 
 def _factor(now: Decimal | None, after: Decimal | None) -> Decimal | None:
@@ -224,6 +229,7 @@ async def filled(ctx: CheckContext, m: ModelName) -> ModelName:
     return m.replace(max_output=ep.max_output, effort_levels=ep.effort_levels or m.effort_levels)
 
 
+@writes
 async def edit_model(ctx: CheckContext, name: str, *, max_tokens_text: str, effort: str | None) -> ApplyResult | None:
     """Max tokens and reasoning effort, checked against what was stored at add time: no live call, unless the name
     came from the seed and has never been checked (filled)."""
@@ -237,6 +243,7 @@ async def edit_model(ctx: CheckContext, name: str, *, max_tokens_text: str, effo
     return await _save(ctx, s.replace(models=tuple(edited if x.name == name else x for x in s.models)))
 
 
+@writes
 async def remove_model(ctx: CheckContext, name: str) -> ApplyResult | None:
     s = load_snapshot()
     problems = check_remove_model(name, s)
@@ -245,6 +252,7 @@ async def remove_model(ctx: CheckContext, name: str) -> ApplyResult | None:
     return await _save(ctx, s.replace(models=tuple(m for m in s.models if m.name != name)))
 
 
+@writes
 async def update_price(ctx: CheckContext, name: str) -> ApplyResult | None:
     s = load_snapshot()
     m = s.model(name)
@@ -254,6 +262,7 @@ async def update_price(ctx: CheckContext, name: str) -> ApplyResult | None:
     return await _save(ctx, s.replace(models=tuple(updated if x.name == name else x for x in s.models)))
 
 
+@writes
 async def apply_now(ctx: CheckContext) -> ApplyResult:
     """The Apply button: every name against the live list first, then apply."""
     s = load_snapshot()
