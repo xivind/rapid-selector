@@ -78,5 +78,14 @@ class State(Base):
     key = peewee.TextField(unique=True)
     value = JSONText(null=True)
 
+    @classmethod
+    def put(cls, key: str, value) -> None:
+        cls.insert(key=key, value=value).on_conflict(conflict_target=[cls.key], update={cls.value: value}).execute()
+
+    @classmethod
+    def read(cls, key: str, default=None):
+        row = cls.get_or_none(cls.key == key)
+        return default if row is None else row.value
+
 
 TABLES = [Setting, Team, ModelRow, ClientRow, ClientModel, CheckRun, LiveListCache, State]

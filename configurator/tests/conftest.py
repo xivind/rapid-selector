@@ -18,7 +18,7 @@ def env(tmp_path):
     return {
         "CONFIGURATOR_PASSWORD": "test-password-not-real",
         "CONFIGURATOR_SECRET_KEY": "test-secret-key-not-real",
-        "LITELLM_MASTER_KEY": "sk-master-not-real",
+        "LITELLM_MASTER_KEY": "sk-master-not-real",  # as FakeLiteLLM.master_key
         "KEY_OPEN_WEBUI": "sk-open-webui-not-real",
         "KEY_SYSTEM_TESTS": "sk-system-tests-not-real",
         "CONFIGURATOR_CONFIG_DIR": str(tmp_path / "config"),
@@ -102,3 +102,10 @@ def seeded(db, example, settings):
 
     seed_if_empty(example, settings)
     return load_snapshot()
+
+
+@pytest.fixture
+def ctx(settings, openrouter, litellm, clock):
+    from app.services.context import CheckContext
+
+    return CheckContext(settings=settings, openrouter=openrouter, litellm=litellm, clock=clock)
