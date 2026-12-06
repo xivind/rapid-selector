@@ -126,6 +126,7 @@ class FakeLiteLLM(_Fake):
         self.activity_pages = [fixture("gateway-daily-activity.json")]
         self.chat_cost: str | None = "0.000047"
         self.chat_status = 200
+        self.refused_models = {"openai/gpt-4o"}
 
     def body(self, request):
         return json.loads(request.content) if request.content else {}
@@ -133,6 +134,10 @@ class FakeLiteLLM(_Fake):
     def route(self, request, path, query):
         if path == "/health/readiness":
             return httpx2.Response(200, json={"status": "healthy", "litellm_version": self.version})
+        if path == "/openrouter/v1/chat/completions":  # the pass-through route the keys may not use
+            return httpx2.Response(401, json={"error": {"message": "route not allowed"}})
+        if path in ("/v1/chat/completions", "/chat/completions") and self.body(request).get("model") in self.refused_models:
+            return httpx2.Response(400, json={"error": {"message": "Invalid model name"}})
         if path in ("/v1/chat/completions", "/chat/completions", "/v1/models"):
             headers = {"x-litellm-response-cost": self.chat_cost} if self.chat_cost is not None else {}
             return httpx2.Response(self.chat_status, json={"choices": []}, headers=headers)
