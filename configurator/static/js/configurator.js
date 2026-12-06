@@ -69,3 +69,12 @@ document.body.addEventListener("htmx:afterSwap", (event) => {
   const dialog = document.getElementById("dialog");
   if (event.detail.target === dialog && dialog.innerHTML.trim() && !dialog.open) dialog.showModal();
 });
+
+// After a save the server sends HX-Trigger: {"closeDialog": true} with the refreshed page.
+document.body.addEventListener("closeDialog", () => {
+  const dialog = document.getElementById("dialog");
+  if (dialog.open) dialog.close();
+  dialog.innerHTML = "";
+});
+// A closed dialog is emptied, so a key shown once does not stay in the page.
+document.getElementById("dialog")?.addEventListener("close", (event) => { event.target.innerHTML = ""; });

@@ -1,0 +1,57 @@
+{% from "dialogs/_parts.html" import close_x %}
+<form aria-labelledby="cm-title" onsubmit="return false" style="width: min(820px, calc(100vw - 32px))">
+{% for k in ("model_id", "tag", "use_as", "max_tokens", "effort", "vmodel", "q") %}<input type="hidden" name="{{ k }}" value="{{ f[k] }}">
+{% endfor %}
+<div style="padding: 22px 24px 16px; border-bottom: 1px solid var(--line)">
+<div class="lbl">Change model · step 2 of 2</div>
+<h2 id="cm-title" style="margin: 6px 0 0; font-size: 20px">Point <span class="mono" style="font-size: 19px">{{ f.use_as }}</span> at <span class="mono" style="font-size: 19px">{{ target }}</span>?</h2>
+<p class="help">Clients keep calling {{ f.use_as }}; only the model behind it changes.</p>
+</div>
+
+<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 18px">
+<div class="cmp" style="border: 1px solid var(--line); border-radius: 8px; overflow: hidden">
+<div class="row" style="border-top: 0; background: var(--raised)"><span></span><span class="lbl">Now</span><span class="lbl">After</span><span class="lbl" style="text-align: right">Change</span></div>
+{% for what, now, after, delta in p.rows %}
+{% set up = delta.startswith("×") and delta[1:] | float > 1 %}
+<div class="row"><span style="color: var(--muted)">{{ what }}</span><span class="mono">{{ now }}</span><span class="mono" style="font-weight: 500">{{ after }}</span><span class="mono" style="text-align: right; color: {{ 'var(--due)' if up else 'var(--muted)' }}; font-weight: 600">{{ delta }}</span></div>
+{% endfor %}
+</div>
+
+{% if p.dearer %}
+<div style="display: flex; gap: 12px; align-items: flex-start; background: var(--duetint); border-radius: 8px; padding: 14px 16px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color: var(--due); flex: none; margin-top: 1px"><path d="M10.3 4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></svg>
+<div><div style="font-weight: 600; color: var(--due)">{{ p.factor_range }}</div>{% if p.budget_note %}<p class="help" style="color: var(--ink)">{{ p.budget_note }}</p>{% endif %}</div>
+</div>
+{% else %}
+<div style="background: var(--raised); border-radius: 8px; padding: 14px 16px"><div style="font-weight: 600">{{ p.factor_range }}</div><p class="help">Budgets buy at least as many tokens as today.</p></div>
+{% endif %}
+{% if p.title_warning %}
+<div style="display: flex; gap: 12px; align-items: flex-start; background: var(--duetint); border-radius: 8px; padding: 14px 16px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color: var(--due); flex: none; margin-top: 1px"><path d="M10.3 4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></svg>
+<div><div style="font-weight: 600; color: var(--due)">Open WebUI's titles</div><p class="help" style="color: var(--ink)">{{ p.title_warning }}</p></div>
+</div>
+{% endif %}
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+<div>
+<div class="lbl">Who calls {{ f.use_as }}</div>
+<div style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px">
+{% for client, team, budget in p.callers %}<div style="display: flex; justify-content: space-between"><span style="font-weight: 600">{{ display_name(client) }}</span><span style="color: var(--muted)">{{ team }} · {{ budget }}</span></div>
+{% endfor %}
+</div>
+</div>
+<div>
+<div class="lbl">Rules</div>
+<div style="margin-top: 8px; display: flex; flex-direction: column; gap: 4px">
+{% for k in p.rules_passed %}<div style="display: flex; gap: 8px; align-items: center; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="color: var(--ok); flex: none"><path d="M20 6 9 17l-5-5"/></svg>{{ k }}</div>{% endfor %}
+</div>
+</div>
+</div>
+</div>
+
+<div style="padding: 16px 24px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px">
+<span class="help" style="margin: 0; flex: 1 1 0; min-width: 0">After saving, a banner asks for a gateway restart; until then the gateway keeps the old model.</span>
+<button class="btn" type="button" data-close-dialog>Cancel</button>
+<button class="btn pri" type="button" hx-post="/fragments/models/change" hx-include="closest form" hx-target="#dialog" hx-disabled-elt="this">Change model</button>
+</div>
+</form>

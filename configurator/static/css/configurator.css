@@ -52,3 +52,13 @@ dialog.dlg::backdrop { background: rgba(5, 8, 12, .72); }
 .toast-body { padding: 4px 14px 12px; font-size: 14px; line-height: 20px; }
 .toast-track { height: 4px; background: var(--raised); border-radius: 2px; margin-top: 8px; overflow: hidden; }
 .toast-bar { height: 100%; width: 100%; background: var(--muted); }
+
+/* Dialogs use the dialog mockups' sizes (AddModel, ChangeModel, EditModel). */
+.dlg .btn { min-height: 44px; padding: 0 16px; }
+.dlg .row { padding: 10px 12px; gap: 12px; }
+.dlg .cmp .row { grid-template-columns: 150px 1fr 1fr 90px; padding: 10px 14px; font-variant-numeric: tabular-nums; }
+
+/* Rejected input: red text under the field with the alert icon (notification rules). */
+.err { display: flex; gap: 6px; align-items: flex-start; color: var(--bad); font-size: 13px; line-height: 18px; margin: 6px 0 0; }
+.err svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.field.bad { border-color: var(--bad); }

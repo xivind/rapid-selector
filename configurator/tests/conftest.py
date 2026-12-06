@@ -113,3 +113,11 @@ def ctx(settings, openrouter, litellm, clock):
     from app.services.context import CheckContext
 
     return CheckContext(settings=settings, openrouter=openrouter, litellm=litellm, clock=clock)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_zdr_counts():
+    """The picker's zero retention counts are cached in memory: each test starts without them."""
+    from app.services import livelist
+
+    livelist._zdr_counts = None

@@ -1,0 +1,48 @@
+{% from "dialogs/_parts.html" import errs, close_x, banner %}
+<form aria-labelledby="em-title" onsubmit="return false" style="width: min(760px, calc(100vw - 32px))">
+<div style="padding: 22px 24px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px">
+<div>
+<h2 id="em-title" style="margin: 0; font-size: 20px; display: flex; align-items: center; gap: 10px">Edit <span class="mono" style="font-size: 19px">{{ m.name }}</span>{% if m.kind == "vmodel" %}<span class="badge" style="background: var(--atint); color: var(--accent)">Virtual</span>{% endif %}</h2>
+<p class="help" style="margin-top: 2px">The output limit and reasoning effort sent with calls that set none. The model, host and prices stay as they are.</p>
+</div>
+{{ close_x() }}
+</div>
+
+<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 22px">
+{% if error %}{{ banner(error) }}{% endif %}
+<div style="background: var(--raised); border-radius: 8px; padding: 12px 14px; display: grid; grid-template-columns: 1fr repeat(3, 84px); gap: 12px; align-items: end; font-variant-numeric: tabular-nums">
+<div><div class="lbl">Model · host endpoint</div><div class="mono" style="margin-top: 4px">{{ m.openrouter_id }}</div><div class="help" style="margin: 0">{{ m.endpoint }}</div></div>
+<div style="text-align: right"><div class="lbl">Input</div><div class="mono" style="margin-top: 4px">{{ rate(m.input_price) }}</div></div>
+<div style="text-align: right"><div class="lbl">Output</div><div class="mono" style="margin-top: 4px">{{ rate(m.output_price) }}</div></div>
+<div style="text-align: right"><div class="lbl">Cached</div><div class="mono" style="margin-top: 4px">{{ rate(m.cache_read_price) }}</div></div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px">
+<div>
+<label for="max" class="lbl">Max tokens</label>
+<input id="max" name="max_tokens" class="field mono{% if problems.get('max_tokens') %} bad{% endif %}" type="text" inputmode="numeric" value="{{ max_tokens }}" style="margin-top: 6px" autocomplete="off">
+<p class="help">Output limit for a call that sets none.{% if m.max_output %} At most {{ m.max_output }} for this endpoint, from OpenRouter's list.{% endif %}</p>
+{{ errs(problems.get("max_tokens")) }}
+</div>
+<div>
+<label for="effort" class="lbl">Reasoning effort</label>
+{% if efforts %}
+<select id="effort" name="effort" class="field" style="margin-top: 6px">{% for value, label in efforts %}<option value="{{ value }}"{% if value == effort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<p class="help">Sent with every call that sets none; a client can still send its own. More effort means more output tokens, so more cost and time.</p>
+{% else %}
+<div class="field" style="margin-top: 6px; display: flex; align-items: center; color: var(--muted); border-style: dashed">Not used</div>
+<p class="help">This model doesn't reason.</p>
+{% endif %}
+{{ errs(problems.get("effort")) }}
+</div>
+</div>
+{% for msg in problems.get("", []) %}{{ errs([msg]) }}{% endfor %}
+<p class="help" style="margin: 0">{% if m.kind == "vmodel" %}To point {{ m.name }} at another model or host, use Change model.{% else %}To try another model or host, add it as a new model@host name.{% endif %}</p>
+</div>
+
+<div style="padding: 16px 24px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px">
+<span class="help" style="margin: 0; flex: 1 1 0; min-width: 0">The gateway reads its configuration at start, so a restart banner will show after saving.</span>
+<button class="btn" type="button" data-close-dialog>Cancel</button>
+<button class="btn pri" type="button" hx-post="/fragments/models/{{ m.name }}/edit" hx-include="closest form" hx-target="#dialog" hx-disabled-elt="this">Save</button>
+</div>
+</form>

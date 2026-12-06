@@ -205,10 +205,22 @@ async def preview_change(ctx: CheckContext, vmodel: str, model_id: str, tag: str
                          rules_passed=list(RULES_PASSED), title_warning=title)
 
 
+async def filled(ctx: CheckContext, m: ModelName) -> ModelName:
+    """m with its endpoint's output limit and the model's levels. Stored when a name is added or changed; a name
+    from the seed has neither, so they are read from the live list once (Unreachable if it can't be read)."""
+    if m.max_output is not None and (m.effort_levels or not m.reasoning):
+        return m
+    ep = next((e for e in await fresh_endpoints(ctx.openrouter, m.openrouter_id) if e.tag == m.endpoint), None)
+    if ep is None:
+        return m
+    return m.replace(max_output=ep.max_output, effort_levels=ep.effort_levels or m.effort_levels)
+
+
 async def edit_model(ctx: CheckContext, name: str, *, max_tokens_text: str, effort: str | None) -> ApplyResult | None:
-    """Max tokens and reasoning effort, checked against what was stored at add time: no live call."""
+    """Max tokens and reasoning effort, checked against what was stored at add time: no live call, unless the name
+    came from the seed and has never been checked (filled)."""
     s = load_snapshot()
-    m = s.model(name)
+    m = await filled(ctx, s.model(name))
     max_tokens, problems = check_max_tokens_text(max_tokens_text, m.max_output)
     problems += check_effort(effort, m.effort_levels, m.reasoning)
     if problems:

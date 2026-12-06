@@ -264,3 +264,29 @@ async def test_save_refused_by_the_whole_configuration(ctx, seeded):
     with pytest.raises(Refused) as e:
         await modelnames.remove_model(ctx, "kimi-k3@deepinfra")
     assert messages(e) == ["Host coreweave is not an allowed host."]
+
+
+async def test_edit_a_seeded_name_reads_its_levels_once(ctx, seeded, fake_openrouter):
+    """Names from the seed have no stored levels or output limit: the first edit reads them from the live list."""
+    assert seeded.model("kimi-k3@deepinfra").effort_levels == ()
+    await modelnames.edit_model(ctx, "kimi-k3@deepinfra", max_tokens_text="4096", effort="low")
+    edited = load_snapshot().model("kimi-k3@deepinfra")
+    assert (edited.reasoning_effort, edited.effort_levels) == ("low", ("max", "high", "low", "none"))
+    assert edited.max_output is not None
+    calls = len(fake_openrouter.requests)
+    await modelnames.edit_model(ctx, "kimi-k3@deepinfra", max_tokens_text="4096", effort="high")
+    assert len(fake_openrouter.requests) == calls  # stored now: no live call
+
+
+async def test_filled_without_the_live_list(ctx, seeded, fake_openrouter):
+    fake_openrouter.down = True
+    with pytest.raises(Unreachable):
+        await modelnames.filled(ctx, seeded.model("kimi-k3@deepinfra"))
+    llama = seeded.model("vmodel-simple-agent")
+    assert await modelnames.filled(ctx, llama.replace(max_output=1)) == llama.replace(max_output=1)
+
+
+async def test_filled_endpoint_gone(ctx, seeded, fake_openrouter):
+    fake_openrouter.remove_endpoint("moonshotai/kimi-k3", "deepinfra/mxfp4")
+    kimi = seeded.model("kimi-k3@deepinfra")
+    assert await modelnames.filled(ctx, kimi) == kimi

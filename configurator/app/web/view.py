@@ -165,8 +165,9 @@ def _banners(s: Snapshot) -> list[str]:
     out = []
     if not State.read("applied_once", False):
         out.append("not-applied")
-    if d.get("restart_needed"):
-        out.append("restart")
+    written = State.read("file_written_at")
+    if d.get("restart_needed") or (written and (not status or status.ran_at < datetime.fromisoformat(written))):
+        out.append("restart")  # the file changed after the last status check: it can't have been restarted yet
     if "gateway" in d.get("unreachable", []):
         out.append("gateway-down")
     return out

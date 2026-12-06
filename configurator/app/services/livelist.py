@@ -3,6 +3,7 @@
 The verdict texts are check-prices.sh's (part 2), so the warnings read as they did."""
 
 import dataclasses
+from collections import Counter
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -97,3 +98,15 @@ async def fresh_endpoints(orc: OpenRouterClient, model_id: str) -> list[LiveEndp
     models = {m.id: m for m in await orc.live_models()}
     model = models.get(model_id) or LiveModel(model_id, model_id, False, (), None)
     return await orc.endpoints(model)
+
+
+_zdr_counts: tuple[datetime, Counter] | None = None
+
+
+async def cached_zdr_counts(orc: OpenRouterClient, clock: Clock) -> Counter:
+    """How many zero data retention endpoints each model has, for the picker's list: one call, kept an hour."""
+    global _zdr_counts
+    now = clock()
+    if _zdr_counts is None or now - _zdr_counts[0] >= CACHE_FOR:
+        _zdr_counts = (now, Counter(model_id for model_id, _ in await orc.zdr_index()))
+    return _zdr_counts[1]

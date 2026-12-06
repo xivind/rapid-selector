@@ -10,6 +10,7 @@ from app.web.filters import FILTERS
 ROOT = Path(__file__).resolve().parents[2]
 templates = Jinja2Templates(directory=ROOT / "templates")
 templates.env.filters.update(FILTERS)
+templates.env.globals["display_name"] = lambda name: {"open-webui": "Open WebUI"}.get(name, name)
 STATIC = ROOT / "static"
 
 
