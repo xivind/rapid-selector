@@ -31,6 +31,8 @@ def ep(**changes):
     ({"model_id": "moonshotai/kimi-k3:free"}, "Free variant"),
     ({"unreadable": "pricing.prompt", "prompt": None}, "OpenRouter's list lacks pricing.prompt"),
     ({"prompt": usd(0)}, "Price is zero"),
+    ({"cache_read": None}, "No cache price"),  # review: it caches, so rule 6 needs the price
+    ({"cache_read": None, "caches": False}, "Yes"),
 ])
 def test_pickable_reasons(changes, reason):
     assert pickable(ep(**changes), HOSTS) == (reason == "Yes", reason)

@@ -32,6 +32,8 @@ def pickable(ep: LiveEndpoint, allowed_hosts) -> tuple[bool, str]:
         reason = "Flex tier"
     elif ep.unrecordable:
         reason = "Prices the gateway can't record"  # rule 5
+    elif ep.caches and ep.cache_read is None:
+        reason = "No cache price"  # rule 6: cached input would be recorded at the full input price
     elif ep.prompt <= 0 or ep.completion <= 0 or (ep.cache_read is not None and ep.cache_read <= 0):
         reason = "Price is zero"  # rule 5
     else:
