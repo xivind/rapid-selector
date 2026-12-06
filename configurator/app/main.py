@@ -15,6 +15,7 @@ from app.services.openrouter import OpenRouterClient
 from app.services.seed import seed_if_empty
 from app.settings import Settings
 from app.storage.db import database, open_database
+from app.web import pages
 
 
 def create_app(settings: Settings, *, clock: Clock = utcnow, openrouter: OpenRouterClient | None = None,
@@ -45,6 +46,8 @@ def create_app(settings: Settings, *, clock: Clock = utcnow, openrouter: OpenRou
     app.state.settings = settings
     app.state.clock = clock
     app.state.ctx = ctx
+
+    app.include_router(pages.router)
 
     @app.get("/health")
     def health() -> dict:
