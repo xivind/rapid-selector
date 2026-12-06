@@ -24,6 +24,7 @@ Every decision taken on the owner's behalf while building the configurator, in t
   1. Level 1 in a cloud sandbox, green.
   2. The owner runs `docs/test-procedures/configurator-first-setup.md` on the host, then the switch checklist in the `production` repository, including the Grafana check.
   3. Task 26: remove what the configurator replaced.
+- **First thing next session (owner, 2026-12-07):** fix the five deferred minors at the bottom of this file, each with a failing test first, before level 1.
 - **Decisions waiting for the owner:**
   1. `config/model-findings.example.md` is the owner's own findings, unchanged and as public as before: keep it, or make it a general example?
   2. `gateway/request_guard.py` does not strip OpenRouter's `plugins` or `web_search_options`, so a client might trigger per-search charges LiteLLM does not record (principle 1). This is existing code, outside this branch: check it against the current docs, and at level 1.
