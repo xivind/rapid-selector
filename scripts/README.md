@@ -2,6 +2,8 @@
 
 The scripts that run rapid-selector day to day, for a person and an agent alike. Each one does one job, prints plain text, and says with its exit code whether all is well. Every script's header says the same as its row here, in more detail. For tasks rather than scripts (checking cost, changing a model, changing a budget), see [`docs/user-guide.md`](../docs/user-guide.md).
 
+**The configurator replaces them** (`docs/decisions.md`, 2026-12-06): a home that runs it does all of this in its page, and the scripts below are for a home that has not switched yet ([`docs/test-procedures/configurator-first-setup.md`](../docs/test-procedures/configurator-first-setup.md)). They are removed once the switch is verified. Two stay: `try-key.sh`, and `lib.sh`'s loading of settings and secrets for `rapidselector.sh`.
+
 **The rule: `scripts/` is what runs, the same for everyone; `config/` is what is yours.** Each home's models, vmodels, budgets, limits and allowed providers live in `config/gateway.yaml` and `config/home.env`, ignored by git ([`config/README.md`](../config/README.md)); the secrets stay in `.env`.
 
 Run every script from the repository on the host, except `copy-config.sh`, which runs on the machine where you edit `config/`, when that is not the host. Scripts that need secrets run through `./rapidselector.sh run-script`, which loads them from `.env` or secrets-service first; the others run on their own.
@@ -17,10 +19,11 @@ Run every script from the repository on the host, except `copy-config.sh`, which
 | `copy-config.sh to\|from [<user@host>]` | Copies `config/gateway.yaml` and `config/home.env` to the host over SSH (`to`, after the rules check), or from it (`from`, asking before it overwrites); never `.env` | After every change to `config/` made on another machine than the host; `from` to start on a second machine | none (`ssh` asks for the password) | nothing | 0, 1 a rule broken or answered no, 2 could not run |
 | `smoke-test.sh [--all \| --name <name>]` | One tiny call per vmodel (or every name, or one), with `key-system-tests`, each recorded with a cost above zero; refusals checked too | First setup, after a model change or an upgrade | `LITELLM_MASTER_KEY`, `KEY_SYSTEM_TESTS` | **real money**: well under $0.01 for the vmodels, more with `--all` | 0, 1 a check failed or wrong usage |
 | `write-metrics.sh [directory]` | Runs `status.sh` and `reconcile.sh` with `--prometheus` into node_exporter's textfile directory | Hourly from cron, extended mode only | as `status.sh` | nothing | 0, 2 a file not updated |
+| `try-key.sh <name> [name...]` | One tiny call per name with a client's key, which you paste and which never shows; prints each name's HTTP status and recorded cost | After making a client's key, to see it call only its own names | the key you paste (and `RAPIDSELECTOR_LAN_ADDRESS`, `GATEWAY_PORT`) | a fraction of a cent per name answered 200 | 0, 2 no name or no key |
 | `lib.sh` | Shared helpers, the only list of secret names and the only list of `config/home.env` names. Sourced, not run | | | | 2, 3, 4 (below) |
 | `jq/` | The jq programs that turn the raw answers into `status.sh`'s and `reconcile.sh`'s reports | | | | |
 
-`./rapidselector.sh` itself: `restart gateway`, and `restart` with no service, run `check-prices.sh --rules-only` first and exit `5` without restarting if a rule is broken. Every command but `run-script` exits `2` when `config/gateway.yaml` or `config/home.env` is missing, naming the example to copy.
+`./rapidselector.sh` itself: `restart gateway`, and `restart` with no service, run `check-prices.sh --rules-only` first and exit `5` without restarting if a rule is broken; a `config/gateway.yaml` the configurator wrote is not checked again, as the configurator checked its rules before writing. `update` pulls the images and rebuilds the configurator. Every command but `run-script` exits `2` when `config/gateway.yaml` or `config/home.env` is missing, naming the example to copy.
 
 ## Exit codes
 
@@ -80,4 +83,4 @@ To add the key later: create it in OpenRouter's dashboard (Management API Keys, 
 
 ## Tests
 
-Test-only scripts live in `tests/`, not here: the bats suites, the fakes, `check-arm64.sh`, and `drain-balance.sh` (phase 0's balance test, which spends real money). The jq programs are tested without Docker in `tests/ops-logic.bats`; the scripts themselves at level 1 in `tests/ops-scripts.bats`, `tests/checks.bats` and `tests/rapidselector.bats` (README, "For developers").
+Test-only scripts live in `tests/`, not here: the bats suites, the fakes, `check-arm64.sh`, and `drain-balance.sh` (phase 0's balance test, which spends real money). The jq programs are tested without Docker in `tests/ops-logic.bats`, and `try-key.sh` in `tests/try-key.bats`; the scripts themselves at level 1 in `tests/ops-scripts.bats`, `tests/checks.bats` and `tests/rapidselector.bats` (README, "For developers").

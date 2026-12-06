@@ -1,5 +1,8 @@
-# An example gateway config (LiteLLM) for rapid-selector. Copy it to config/gateway.yaml and
-# edit it there: config/gateway.yaml is this home's own and ignored by git (config/README.md).
+# An example gateway config (LiteLLM) for rapid-selector. The configurator reads it once, at its
+# first start, to fill its database with these models, budgets and allowed hosts; from its first
+# Apply it writes config/gateway.yaml itself. Copy it to config/gateway.yaml so the gateway has a
+# file to start on until then. A home not yet on the configurator edits that copy by hand:
+# config/gateway.yaml is this home's own and ignored by git (config/README.md).
 # The only list of models: every entry is pinned to one OpenRouter endpoint, with fallbacks
 # off and zero data retention required. scripts/check-prices.sh checks every rule.
 # Prices are the pinned endpoint's (USD per token), checked with scripts/check-prices.sh on
