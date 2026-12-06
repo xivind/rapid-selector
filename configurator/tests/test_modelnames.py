@@ -290,3 +290,18 @@ async def test_filled_endpoint_gone(ctx, seeded, fake_openrouter):
     fake_openrouter.remove_endpoint("moonshotai/kimi-k3", "deepinfra/mxfp4")
     kimi = seeded.model("kimi-k3@deepinfra")
     assert await modelnames.filled(ctx, kimi) == kimi
+
+
+async def test_preview_slightly_dearer_says_a_share_not_a_fraction(ctx, seeded):
+    # Review: a factor that rounds to 1 raised KeyError in _fraction, a 500 on the confirm step.
+    from app.storage.models import ModelRow
+    row = ModelRow.get(ModelRow.name == "vmodel-advanced-agent")
+    ModelRow.update(input_price=row.input_price / Decimal("1.2")).where(ModelRow.id == row.id).execute()
+    p = await modelnames.preview_change(ctx, "vmodel-advanced-agent", row.openrouter_id, row.endpoint)
+    assert p.dearer
+    assert "covers about 83% of the input it does today" in p.budget_note
+
+
+@pytest.mark.parametrize("factor, text", [("1.2", "83%"), ("1.49", "67%"), ("1.5", "a half"), ("20.4", "a twentieth")])
+def test_share_words(factor, text):
+    assert modelnames._share(Decimal(factor)) == text

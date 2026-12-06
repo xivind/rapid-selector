@@ -154,6 +154,14 @@ def _fraction(n: int) -> str:
     return f"a {_TENS[tens]}y-{_UNITS[units]}"
 
 
+def _share(factor: Decimal) -> str:
+    """How much of today's input a budget still covers: 'a twentieth', or '83%' below twice as dear."""
+    n = int(factor.quantize(Decimal(1), ROUND_HALF_UP))
+    if n < 2:
+        return f"{int((Decimal(100) / factor).quantize(Decimal(1), ROUND_HALF_UP))}%"
+    return _fraction(n)
+
+
 def _effort_text(effort: str | None) -> str:
     return effort or "default"
 
@@ -191,7 +199,7 @@ async def preview_change(ctx: CheckContext, vmodel: str, model_id: str, tag: str
     input_factor = factors[0]
     if dearer and callers and input_factor is not None and input_factor > 1:
         first = callers[0]
-        share = _fraction(int(input_factor.quantize(Decimal(1), ROUND_HALF_UP)))
+        share = _share(input_factor)
         budget_note = (f"Budgets stay as they are, so they now buy fewer tokens: {first.name}'s "
                        f"{format_budget(first.budget)} a month covers about {share} of the input it does today.")
 
