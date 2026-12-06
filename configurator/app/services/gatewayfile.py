@@ -73,11 +73,11 @@ def render(s: Snapshot) -> str:
 def write_atomic(path: Path, text: str) -> bool:
     """Writes text to path through a temporary file and a rename, so no reader sees half a file.
     Returns False, writing nothing, when the file already holds exactly text."""
-    if path.exists() and path.read_text() == text:
+    if path.exists() and path.read_text(encoding="utf-8") == text:
         return False
     tmp = path.with_name(f".{path.name}.tmp")
     try:
-        with open(tmp, "w") as f:
+        with open(tmp, "w", encoding="utf-8") as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())

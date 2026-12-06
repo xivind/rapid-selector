@@ -45,7 +45,8 @@ def create_app(settings: Settings, *, clock: Clock = utcnow, openrouter: OpenRou
                 scheduler.shutdown(wait=False)
             database.close()
 
-    app = FastAPI(title="rapidselector-configurator", lifespan=lifespan)
+    app = FastAPI(title="rapidselector-configurator", lifespan=lifespan, docs_url=None, redoc_url=None,
+                  openapi_url=None)  # /docs is the Docs tab
     app.state.settings = settings
     app.state.clock = clock
     app.state.ctx = ctx

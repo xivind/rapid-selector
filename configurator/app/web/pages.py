@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from app.auth import require_session
 from app.errors import Refused
 from app.scheduler import TRIGGERS, run_job_now
+from app.services import insights
 from app.services.checks import LABELS
 from app.services.checks import latest
 from app.services.metrics import render_metrics
@@ -70,3 +71,41 @@ async def run_check(request: Request, name: str) -> Response:
     except Refused as e:
         message, kind = e.problems[0].message, "error"
     return toast(templates.TemplateResponse(request, "configuration.html", page_context(request)), message, kind)
+
+
+def insights_context(request: Request, editing: bool = False) -> dict:
+    settings = request.app.state.settings
+    text = insights.read_findings(settings.config_dir)
+    facts = insights.read_facts(settings.provider_facts)
+    return shell(request, "Insights") | {
+        "editing_findings": editing, "findings_text": text, "findings_html": insights.render_markdown(text),
+        "has_findings": insights.has_findings(settings.config_dir),
+        "facts": insights.render_markdown(facts) if facts else ""}
+
+
+@router.get("/insights", dependencies=[Depends(require_session)])
+def insights_page(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request, "insights.html", insights_context(request))
+
+
+@router.get("/docs", dependencies=[Depends(require_session)])
+def docs_page(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request, "docs.html", shell(request, "Docs"))
+
+
+@router.get("/fragments/insights/findings", dependencies=[Depends(require_session)])
+def findings_card(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request, "partials/findings.html", insights_context(request))
+
+
+@router.get("/fragments/insights/findings/edit", dependencies=[Depends(require_session)])
+def findings_form(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request, "partials/findings.html", insights_context(request, editing=True))
+
+
+@router.post("/fragments/insights/findings", dependencies=[Depends(require_session)])
+async def save_findings(request: Request) -> HTMLResponse:
+    text = str((await request.form()).get("text") or "")
+    insights.write_findings(request.app.state.settings.config_dir, text)
+    return toast(templates.TemplateResponse(request, "partials/findings.html", insights_context(request)),
+                 "Findings saved.")

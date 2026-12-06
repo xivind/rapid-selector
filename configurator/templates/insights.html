@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "partials/findings.html" %}
+<section id="facts" class="card" aria-label="Provider facts">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div><div style="display: flex; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 18px">Provider facts</h2><span class="badge" style="background: var(--raised); color: var(--muted)">Read-only</span></div>
+<p class="help">The public record of how OpenRouter, LiteLLM and Open WebUI behave, with the evidence behind the code. It lives in git with the code: edit it in the repository, not here.</p></div>
+</div>
+<div class="md" style="margin-top: 16px">{% if facts %}{{ facts | safe }}{% else %}<p class="help">The facts file isn't mounted: <span class="mono">docs/provider-facts.md</span> is read from <span class="mono">/docs</span> in the container.</p>{% endif %}</div>
+</section>
+{% endblock %}

@@ -66,3 +66,20 @@ dialog.dlg::backdrop { background: rgba(5, 8, 12, .72); }
 /* A form control drawn as something else (the New client dialog's model pills): hidden, still focusable. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 label:focus-within > .pill, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Rendered markdown (Insights). Not on the mockups: the page's type and colours. */
+.md { font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md h1 { font-size: 22px; line-height: 30px; margin: 24px 0 8px; }
+.md h2 { font-size: 18px; line-height: 26px; margin: 28px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.md h3 { font-size: 16px; line-height: 24px; margin: 20px 0 6px; }
+.md p, .md ul, .md ol { margin: 8px 0; }
+.md ul, .md ol { padding-left: 22px; }
+.md code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; background: var(--raised); border-radius: 4px; padding: 1px 5px; }
+.md pre { background: var(--raised); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+.md pre code { background: none; padding: 0; }
+.md table { border-collapse: collapse; display: block; overflow-x: auto; margin: 12px 0; font-size: 14px; line-height: 20px; }
+.md th, .md td { border-top: 1px solid var(--line); padding: 8px 12px 8px 0; text-align: left; vertical-align: top; }
+.md th { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-top: 0; }
+.md blockquote { margin: 8px 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--muted); }
+textarea.field { height: auto; min-height: 480px; padding: 12px; font: 13px/20px "JetBrains Mono", ui-monospace, monospace; resize: vertical; }
