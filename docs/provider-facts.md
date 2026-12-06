@@ -108,6 +108,25 @@ Source: `https://openrouter.ai/api/v1/endpoints/zdr` (940 endpoints) and `https:
   - Reasoning: on by default with effort `max` (supported: `max`, `high`, `low`, `none`); the example sets `reasoning_effort: high`, one step down, as `qwen3.8` was set one step below its default.
   - `siliconflow` left the example's `ALLOWED_HOSTS`, as no entry uses it.
 
+### OpenRouter's live list for the configurator, 2026-12-06
+Source: `GET https://openrouter.ai/api/v1/models`, `/api/v1/models/moonshotai/kimi-k3/endpoints` and `/api/v1/endpoints/zdr`, fetched without a key (all three are public), and https://openrouter.ai/docs/api/api-reference/models/list-all-models-and-their-properties.md and .../endpoints/list-all-endpoints-for-a-model.md. Nothing spent.
+- **Three calls give everything.** `/api/v1/models` lists every model (`id`, `name`, `reasoning`, `pricing` at catalogue level). `/api/v1/models/{author}/{slug}/endpoints` gives `.data.endpoints[]` for one model, every host, zero data retention or not. `/api/v1/endpoints/zdr` (1,051 entries) gives only zero data retention endpoints, across all models, with `model_id`, `tag`, `pricing`, `max_completion_tokens`, `service_tier`, `supports_implicit_caching` and `safety_retention`. The per-model list has no zero data retention or `safety_retention` field, so an endpoint is zero data retention only when the ZDR list has the same `model_id` and `tag`, as `scripts/check-prices.sh` matches today.
+- **Tags have one to three parts:** `deepinfra/mxfp4`, `together`, `inference-net/us/fast`. The host is the first part.
+- **`service_tier`:** `null`, `priority`, `ultrafast` or `flex` in the ZDR list. `flex` stays refused, as today; the others are ordinary endpoints at their listed price.
+- **Output limit:** `max_completion_tokens` per endpoint (Kimi K3 at deepinfra/mxfp4: 943,718), sometimes `null`.
+- **Reasoning levels are listed per model.** `.reasoning` on `/api/v1/models`, omitted for models that don't reason: `supported_efforts` ("Allowed reasoning effort values for this model, in descending effort order (highest first). Null means no allowlist — all gateway effort values are accepted"), `default_effort`, `mandatory` ("When true, reasoning cannot be disabled and effort "none" is rejected") and `default_enabled`. The values the docs name: `max`, `xhigh`, `high`, `medium`, `low`, `minimal`, `none`. Seen: Kimi K3 `["max","high","low","none"]`, default `max`; DeepSeek V4.1 Flash the same with default `high`; gpt-oss-120b `["high","medium","low"]`, default `medium`, mandatory; Llama 3.1 8B no `reasoning`.
+- **`:free` variants are in the list:** 12 model ids end in `:free`.
+- **Price parts besides prompt, completion and cache read.** The endpoint `pricing` keys seen in the ZDR list: `prompt`, `completion`, `input_cache_read`, `input_cache_write` (150 endpoints), `input_cache_write_1h` (24), `internal_reasoning` (36), `request` (5, per call), `overrides` (116: prices by UTC day and hour, or a higher price above `min_prompt_tokens`, e.g. 272,000), `image`, `image_token`, `image_output`, `audio`, `input_audio_cache`, `web_search`, `discount`. LiteLLM records only the per-token prices it is given, so an endpoint with a per-call price, a cache-write price, a separate reasoning price, or overrides would be recorded wrong. None of the example's endpoints has any of them.
+- **`discount` is already in the listed prices.** The docs say only "the price is multiplied by (1 - discount)". DeepSeek V4.1 Flash at deepinfra/fp8 lists `discount: 0.3` with prompt `0.00000014`, the price configured since 2026-12-01. In a home running this setup, reconciliation's largest difference on any day and model line over the 14 days to 2026-12-06 was under a quarter of a cent, while LiteLLM recorded well over a dollar for this model in that time; a discount on top would show about 30%. So the prompt and completion prices are what OpenRouter charges.
+
+### Scoped management keys, read 2026-12-06
+Sources: https://openrouter.ai/blog/announcements/scoped-management-keys/ (2026-11-16), https://openrouter.ai/docs/guides/overview/auth/management-api-keys, and the API reference pages for `GET /api/v1/credits`, `/api/v1/keys`, `/api/v1/keys/{hash}`, `/api/v1/key` and `/api/v1/activity`. Not yet tried with a key.
+- **Two settings, fixed at creation:** scope ("Organization-scoped keys" or "Workspace-scoped keys") and access level ("Read only", "Read and write", or "Custom" with `extra_permissions`). "Read only keys can call every read (`GET`, and read-only queries such as `POST /api/v1/analytics/query`) that a read/write key of the same scope can call, and nothing else." A read-only key's write "returns `403 Forbidden`".
+- **The balance needs an organization-scoped key.** `GET /api/v1/credits` is among the routes that answer a workspace-scoped key with 403 "Management key is scoped to a workspace; this request requires an organization-scoped management key". `GET /api/v1/keys` and `/keys/{hash}` need API key read (a workspace key sees only its workspace's keys); `GET /api/v1/activity` needs activity read (`activity:view_all`), and filtering by `api_key_hash` also needs API key read. So **an organization-scoped, read-only management key reads all three**; a workspace-scoped one reads keys and activity but not the balance.
+- **A key's scopes cannot be read through the API.** `GET /api/v1/key` (the calling key) returns `expires_at`, `is_management_key`, `workspace_id` and `organization_id`, but no scope or access level. So the configurator cannot refuse a write-capable key by asking; the README says how to create a read-only one.
+- **Expiry:** `expires_at` (ISO 8601 UTC or `null`) on `GET /api/v1/key` and on every key in `GET /api/v1/keys` (expired keys only with `include_expired=true`). The docs do not say whether a management key may call `GET /api/v1/key`; the configurator tries it and falls back to the setting. An expired key gets 401 "API key expired".
+- **Errors:** 403 "Management key does not have permission for this request" (a read-only key made a write, or the scope lacks the resource).
+
 ## LiteLLM
 
 ### 2026-11-02 (owner) and 2026-11-03 (checked)
@@ -287,6 +306,15 @@ Source: `tests/decisions.bats` on the branch `decisions-gate` (fake upstream, no
 - **A decision model called on `/v1/chat/completions`** is sent as an ordinary chat call: an entry's `model_info.mode: decisions` does not stop it. Whether OpenRouter refuses it is not known.
 - **OpenRouter's Decisions API** documents a `provider` object with `order`, `only`, `ignore` and `allow_fallbacks`, and no `zdr` or `data_collection` (read 2026-12-05). So even with the object forwarded, zero data retention would rest on the account's setting alone on this route.
 - **The fake's answer shape** that LiteLLM parses for a yes/no question: `{"type":"noul","noul":0.9}`.
+
+### LiteLLM for the configurator, v1.110.4, read in the wheel 2026-12-06
+Source: `litellm-1.110.4-cp310-abi3-manylinux_2_28_x86_64.whl` from PyPI. Not yet tried at level 1.
+- **Version:** `/health/readiness` returns `litellm_version` (`health_endpoints/_health_endpoints.py`).
+- **The running global budget:** `GET /global/spend` returns `{"spend", "max_budget": litellm.max_budget}`, the value loaded at start (`spend_management_endpoints.py`), so a changed `max_budget` in the file shows as a difference until the gateway restarts. `GET /config/field/info?field_name=maximum_spend_logs_retention_period` returns the config's value as the proxy holds it (`proxy_server.py`; whether it rereads the file is to confirm at level 1).
+- **The admin UI's session keys are filtered out of `/key/list`** by team: `_get_condition_to_filter_out_ui_session_tokens()` keeps rows whose `team_id` is null or not `litellm-dashboard` (`UI_SESSION_TOKEN_TEAM_ID`), as found on v1.106.6.
+- **`/key/update` and `/key/info` accept the hash:** `hash_token_if_needed` hashes only a value starting `sk-` and uses anything else as the stored hash; `/key/update` also finds a key by `key_alias`.
+- **`/key/list` pages:** `size` from 1 to 100.
+- **Cache-write prices:** LiteLLM's cost code knows `cache_creation_input_token_cost`; whether it counts OpenRouter's cache-write tokens for an `openrouter/` model is not known.
 
 ## Open WebUI
 
