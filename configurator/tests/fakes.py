@@ -4,7 +4,9 @@ Shapes come from tests/fixtures (saved answers; see the repo's tests/fixtures/RE
 fetched on 2026-12-06, docs/provider-facts.md)."""
 
 import copy
+import hashlib
 import json
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import parse_qs
 
@@ -104,3 +106,83 @@ class FakeOpenRouter(_Fake):
         if p == "/activity":
             return httpx2.Response(200, json={"data": self.activity})
         return httpx2.Response(404, json={"error": {"code": 404, "message": "Not found"}})
+
+
+class FakeLiteLLM(_Fake):
+    """LiteLLM v1.110.4's admin routes as the configurator uses them (docs/provider-facts.md)."""
+
+    base_url = "http://gateway.test:4000"
+    master_key = "sk-master-not-real"
+
+    def __init__(self):
+        super().__init__()
+        self.version = "1.110.4"
+        self.max_budget = Decimal("10")
+        self.retention = "90d"
+        self.teams: dict[str, dict] = {}
+        self.keys: dict[str, dict] = {}  # by hash
+        self.models: list[dict] = []
+        self.global_row = {"spend": 1.23, "max_budget": 10.0, "budget_reset_at": "2026-12-31T00:00:00Z"}
+        self.activity_pages = [fixture("gateway-daily-activity.json")]
+        self.chat_cost: str | None = "0.000047"
+        self.chat_status = 200
+
+    def body(self, request):
+        return json.loads(request.content) if request.content else {}
+
+    def route(self, request, path, query):
+        if path == "/health/readiness":
+            return httpx2.Response(200, json={"status": "healthy", "litellm_version": self.version})
+        if path in ("/v1/chat/completions", "/chat/completions", "/v1/models"):
+            headers = {"x-litellm-response-cost": self.chat_cost} if self.chat_cost is not None else {}
+            return httpx2.Response(self.chat_status, json={"choices": []}, headers=headers)
+        if request.headers.get("authorization") != f"Bearer {self.master_key}":
+            return httpx2.Response(401, json={"error": {"message": "Authentication Error"}})
+        if path == "/model/info":
+            return httpx2.Response(200, json={"data": self.models})
+        if path == "/global/spend":
+            return httpx2.Response(200, json={"spend": 1.23, "max_budget": float(self.max_budget)})
+        if path == "/config/field/info":
+            return httpx2.Response(200, json={"field_name": query["field_name"], "field_value": self.retention})
+        if path == "/team/info":
+            team = self.teams.get(query["team_id"])
+            if team is None:
+                return httpx2.Response(404, json={"detail": {"error": "Team not found"}})
+            return httpx2.Response(200, json={"team_id": team["team_id"], "team_info": team})
+        if path in ("/team/new", "/team/update"):
+            b = self.body(request)
+            self.teams[b["team_id"]] = self.teams.get(b["team_id"], {}) | b
+            return httpx2.Response(200, json=self.teams[b["team_id"]])
+        if path == "/key/info":
+            k = self.keys.get(_hash(query["key"]))
+            if k is None:
+                return httpx2.Response(404, json={"detail": {"error": "Key not found"}})
+            return httpx2.Response(200, json={"key": k["token"], "info": k})
+        if path in ("/key/generate", "/key/update"):
+            b = self.body(request)
+            h = _hash(b["key"])
+            if path == "/key/update" and h not in self.keys:
+                return httpx2.Response(404, json={"detail": {"error": "Key not found"}})
+            self.keys[h] = self.keys.get(h, {}) | {k: v for k, v in b.items() if k != "key"} | {"token": h}
+            return httpx2.Response(200, json={"key_alias": b.get("key_alias")})
+        if path == "/key/list":
+            page, size = int(query.get("page", 1)), int(query.get("size", 10))
+            rows = list(self.keys.values())
+            pages = max(1, -(-len(rows) // size))
+            return httpx2.Response(200, json={"keys": rows[(page - 1) * size: page * size], "total_count": len(rows),
+                                              "current_page": page, "total_pages": pages})
+        if path == "/key/delete":
+            for h in self.body(request)["keys"]:
+                self.keys.pop(h, None)
+            return httpx2.Response(200, json={"deleted_keys": self.body(request)["keys"]})
+        if path == "/user/info":
+            return httpx2.Response(200, json={"user_id": query["user_id"], "user_info": self.global_row})
+        if path == "/user/daily/activity":
+            page = int(query.get("page", 1))
+            return httpx2.Response(200, json=self.activity_pages[page - 1])
+        return httpx2.Response(404, json={"detail": "Not Found"})
+
+
+def _hash(value: str) -> str:
+    """As LiteLLM's hash_token_if_needed: an sk- value is hashed, anything else is already the hash."""
+    return hashlib.sha256(value.encode()).hexdigest() if value.startswith("sk-") else value

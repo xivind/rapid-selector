@@ -78,3 +78,17 @@ def openrouter(fake_openrouter):
     from app.services.openrouter import OpenRouterClient
 
     return OpenRouterClient(fake_openrouter.base_url, fake_openrouter.management_key, transport=fake_openrouter.transport)
+
+
+@pytest.fixture
+def fake_litellm():
+    from tests.fakes import FakeLiteLLM
+
+    return FakeLiteLLM()
+
+
+@pytest.fixture
+def litellm(fake_litellm):
+    from app.services.litellm import LiteLLMClient
+
+    return LiteLLMClient(fake_litellm.base_url, fake_litellm.master_key, transport=fake_litellm.transport)
