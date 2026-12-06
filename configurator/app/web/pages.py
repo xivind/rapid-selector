@@ -1,6 +1,6 @@
 """Routes for the page. /metrics needs no password: Prometheus scrapes it on the LAN."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 
 from app.auth import require_session
@@ -8,6 +8,7 @@ from app.auth import require_session
 from app.services.checks import latest
 from app.services.metrics import render_metrics
 from app.storage.models import Setting
+from app.web.templating import shell, templates
 
 router = APIRouter()
 
@@ -21,6 +22,5 @@ def metrics() -> Response:
 
 
 @router.get("/", dependencies=[Depends(require_session)])
-def page() -> HTMLResponse:
-    # Replaced by the Configuration page (Task 18).
-    return HTMLResponse("<!doctype html><title>rapid-selector</title>")
+def configuration(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request, "configuration.html", shell(request, "Configuration"))
