@@ -1,0 +1,43 @@
+"""Shared fixtures: fake secrets, settings pointing at temporary folders, a fixed clock."""
+
+from datetime import datetime, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+from app.settings import Settings
+
+FIXED_NOW = datetime(2026, 12, 6, 19, 4, 5, tzinfo=timezone.utc)
+
+
+@pytest.fixture
+def env(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "data").mkdir()
+    return {
+        "CONFIGURATOR_PASSWORD": "test-password-not-real",
+        "CONFIGURATOR_SECRET_KEY": "test-secret-key-not-real",
+        "LITELLM_MASTER_KEY": "sk-master-not-real",
+        "KEY_OPEN_WEBUI": "sk-open-webui-not-real",
+        "KEY_SYSTEM_TESTS": "sk-system-tests-not-real",
+        "CONFIGURATOR_CONFIG_DIR": str(tmp_path / "config"),
+        "CONFIGURATOR_DATA_DIR": str(tmp_path / "data"),
+        "CONFIGURATOR_PROVIDER_FACTS": str(tmp_path / "provider-facts.md"),
+    }
+
+
+@pytest.fixture
+def settings(env):
+    return Settings.from_env(env)
+
+
+@pytest.fixture
+def clock():
+    return lambda: FIXED_NOW
+
+
+@pytest.fixture
+def client(settings, clock):
+    with TestClient(create_app(settings, clock=clock, start_scheduler=False)) as c:
+        yield c
