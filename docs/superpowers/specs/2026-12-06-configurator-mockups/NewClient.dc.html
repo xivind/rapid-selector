@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New client</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.rs{--bg:#0e1116;--card:#151a21;--raised:#1c222b;--line:#29303a;--ink:#e7eaef;--muted:#9ba5b2;--accent:#86abff;--btn:#2f5fe0;--atint:#1a2640;--bad:#ff8a80;--track:#3a424e}
+.help{font-size:13px;line-height:18px;color:var(--muted);margin:4px 0 0}
+.lbl{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;border:1px solid var(--line);background:var(--raised);color:var(--ink)}
+.btn.pri{background:var(--btn);border-color:var(--btn);color:#fff}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+.field{width:100%;box-sizing:border-box;height:44px;border-radius:4px;border:1px solid var(--track);background:var(--bg);color:var(--ink);padding:0 12px;font:15px Inter,sans-serif}
+</style>
+</helmet>
+<div class="rs" style="width: 1440px; height: 1040px; box-sizing: border-box; background: rgba(5,7,10,0.72); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; color: var(--ink); display: flex; align-items: flex-start; justify-content: center; padding-top: 48px">
+<div role="dialog" aria-labelledby="nc-title" style="width: 760px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,0.45)">
+
+<div style="padding: 22px 24px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px">
+<div><h2 id="nc-title" style="margin: 0; font-size: 20px">New client</h2><p class="help" style="margin-top: 2px">A client is anything that calls the gateway with its own key: an app, an agent, a script.</p></div>
+<button class="btn" type="button" aria-label="Close" style="min-height: 36px; width: 36px; padding: 0; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div>
+
+<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 22px">
+<div>
+<label for="cname" class="lbl">Name</label>
+<input id="cname" class="field mono" type="text" value="home-assistant" style="margin-top: 6px">
+<p class="help">Lowercase letters, digits and -. The key is named after it: <span class="mono">key-home-assistant</span>.</p>
+</div>
+
+<fieldset style="border: 0; margin: 0; padding: 0">
+<legend class="lbl">Team</legend>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px">
+<sc-for list="{{teams}}" as="t" hint-placeholder-count="2">
+<button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="text-align: left; cursor: pointer; border-radius: 8px; padding: 12px 14px; background: {{t.bg}}; border: 1px solid {{t.border}}; color: var(--ink); font: inherit; min-height: 44px">
+<span style="display: block; font-weight: 600">{{t.name}}</span>
+<span style="display: block; font-size: 13px; color: var(--muted)">{{t.text}}</span>
+</button>
+</sc-for>
+</div>
+</fieldset>
+
+<sc-if value="{{prod}}" hint-placeholder-val="{{ true }}">
+<fieldset style="border: 0; margin: 0; padding: 0">
+<legend class="lbl">Models it may call</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px">
+<sc-for list="{{vms}}" as="v" hint-placeholder-count="5">
+<button type="button" onClick="{{v.toggle}}" aria-pressed="{{v.pressed}}" class="mono" style="cursor: pointer; border-radius: 999px; padding: 0 14px; min-height: 36px; background: {{v.bg}}; color: {{v.color}}; border: 1px solid {{v.border}}">{{v.name}}</button>
+</sc-for>
+</div>
+<p class="help">Production clients call virtual models only. At least one stays picked.</p>
+</fieldset>
+</sc-if>
+<sc-if value="{{exp}}" hint-placeholder-val="{{ false }}">
+<div style="background: var(--raised); border-radius: 8px; padding: 12px 14px"><div style="font-weight: 600">All models</div><p class="help" style="margin-top: 2px">Experiments clients may call all virtual models and all model@host names, now and later.</p></div>
+</sc-if>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px">
+<div>
+<label for="budget" class="lbl">Budget, USD a month</label>
+<input id="budget" class="field mono" type="text" value="2" aria-invalid="true" aria-describedby="budget-err" style="margin-top: 6px; border-color: var(--bad)">
+<p id="budget-err" style="margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--bad); display: flex; gap: 6px; align-items: flex-start"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>{{budgetErr}}</span></p>
+</div>
+<div>
+<label for="rpm" class="lbl">Requests a minute</label>
+<input id="rpm" class="field mono" type="text" value="30" style="margin-top: 6px">
+<p class="help">Empty means no limit.</p>
+</div>
+<div>
+<label for="tpm" class="lbl">Tokens a minute</label>
+<input id="tpm" class="field mono" type="text" value="100000" style="margin-top: 6px">
+<p class="help">Input plus output. Empty means no limit.</p>
+</div>
+</div>
+</div>
+
+<div style="padding: 16px 24px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px">
+<span class="help" style="margin: 0; flex: 1 1 0; min-width: 0">The key is made in LiteLLM right away and shown once. No restart needed.</span>
+<button class="btn" type="button">Cancel</button>
+<button class="btn pri" type="button">Create client</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { team: 'production', picked: { 'vmodel-simple-agent': true } }; }
+  renderVals() {
+    const team = this.state.team;
+    const picked = this.state.picked;
+    const mk = (id, name, text) => ({
+      name, text, pressed: team === id ? 'true' : 'false',
+      bg: team === id ? 'var(--atint)' : 'transparent',
+      border: team === id ? 'var(--accent)' : 'var(--line)',
+      pick: () => this.setState({ team: id }),
+    });
+    const names = ['vmodel-simple-chat', 'vmodel-advanced-chat', 'vmodel-simple-agent', 'vmodel-advanced-agent', 'vmodel-coding'];
+    return {
+      prod: team === 'production', exp: team === 'experiments',
+      teams: [mk('production', 'Production', 'Virtual models only. For clients in daily use.'), mk('experiments', 'Experiments', 'All models. For tests and comparisons.')],
+      vms: names.map((n) => ({
+        name: n, pressed: picked[n] ? 'true' : 'false',
+        bg: picked[n] ? 'var(--atint)' : 'transparent',
+        color: picked[n] ? 'var(--accent)' : 'var(--muted)',
+        border: picked[n] ? 'var(--accent)' : 'var(--line)',
+        toggle: () => { if (picked[n] && names.filter((m) => picked[m]).length === 1) return; this.setState({ picked: { ...picked, [n]: !picked[n] } }); },
+      })),
+      budgetErr: team === 'production' ? 'Team production has $1 left of $6.' : 'Team experiments has $1 left of $2.',
+    };
+  }
+}
+</script>
+</body>
+</html>
