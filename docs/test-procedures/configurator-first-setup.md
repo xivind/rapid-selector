@@ -16,6 +16,8 @@ git pull
 
 **You should see:** the new files listed, among them `configurator/` and this procedure.
 
+From now until step 2 is done, every `./rapidselector.sh` command stops with exit 3, naming `CONFIGURATOR_PASSWORD`: the running containers are not touched, so chat and your clients keep working. Do steps 2 to 4 in one go, and run no `up` or `update` before step 4: from step 2 on, that would start the configurator with whatever management key is set, and step 3 makes sure it is a read-only one.
+
 ## 2. The two new secrets
 
 The configurator needs two new secrets: `CONFIGURATOR_PASSWORD`, the password you log in with, and `CONFIGURATOR_SECRET_KEY`, which signs the login cookie (changing it later logs everyone out). `./rapidselector.sh` refuses to start without them.
@@ -162,7 +164,7 @@ In the page, **New client**: name `procedure-test`, team **Production**, only `v
 
 In the page, **Test all virtual models** on the Models card.
 
-**You should see:** a dialog with the five virtual models and "Costs about" a figure under $0.01. Confirm: each virtual model with status `200`, a recorded cost above zero and **Passed**, and the probes **Refused**.
+**You should see:** a dialog with the five virtual models and "Costs about $0.01" (rounded up to the cent; the calls cost less). Confirm: each virtual model with status `200`, a recorded cost above zero and **Passed**, and the probes **Refused**.
 
 ## 11. The metrics endpoint
 
@@ -192,7 +194,7 @@ The database holds the models, clients, budgets and settings. A backup is a cons
 ls -l configurator-*.sqlite
 ```
 
-**You should see:** a file above zero bytes, well under a megabyte. It holds no secret. `config/` is backed up as before (README, "Backups").
+**You should see:** a file above zero bytes. It holds no secret. `config/` is backed up as before (README, "Backups").
 
 ## Afterwards
 
