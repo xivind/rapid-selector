@@ -25,7 +25,7 @@ This file holds only what is always true: purpose, principles, architecture, ope
 | `docs/roadmap.md` | Now (where we are and what is next), phases and parked options |
 | `docs/decisions.md` | Open questions and decisions, with date and reason, and what was tested in practice |
 | `docs/provider-facts.md` | Dated observations about providers, models, prices and tool behaviour |
-| `docs/model-findings.md` | What testing models showed: quality, hallucinations, tool calling, speed and cost, per model and host |
+| `config/model-findings.md` | This home's own findings from testing models: quality, hallucinations, tool calling, speed and cost, per model and host, edited in the configurator's Insights tab; an example is in git |
 | `docs/test-procedures/` | Procedures the owner runs on the host, starting with the initial setup walkthrough |
 | `docs/user-guide.md` | The tasks done most often |
 | `docs/onboarding.md` | A tour of LiteLLM's admin UI and OpenRouter's dashboard |
@@ -55,9 +55,9 @@ Facts about providers and tools go in `docs/provider-facts.md` with a date and a
 - Anything that runs automatically (Node-RED flows, other apps, benchmark runs) gets its own keys with low caps, an upper limit on the number of calls per run, and an upper limit on input size. `max_tokens` only limits the output, so a large input can still be expensive.
 
 ### 2. Only the gateway holds provider keys
-All clients (chat, Node-RED, other apps, the operator scripts) talk to LiteLLM using their own virtual keys. No client gets a provider inference key, and no client calls a provider directly for inference.
+All clients (chat, Node-RED, other apps) talk to LiteLLM using their own virtual keys. No client gets a provider inference key, and no client calls a provider directly for inference.
 
-One deliberate exception: the operator scripts `scripts/status.sh` and `scripts/reconcile.sh` borrow OpenRouter's **management key** per run, from the secret store or `.env`, where one is set up (it is optional), to read the balance, the inference key's limit and usage, and activity. No service holds it. The management key cannot be used for inference, but it can create, change and delete keys, so it is treated as the most sensitive secret in the system.
+One deliberate exception: the configurator holds OpenRouter's **management key**, where one is set up (it is optional), to read the balance, the inference key's limit and usage, and activity. It must be a **read-only** key: one that can write could create, change and delete keys, and is never given to a running service. The management key cannot be used for inference.
 
 ### 3. LAN only
 Nothing is exposed to the internet. No port forwarding. Services bind to the LAN interface. No remote login.
@@ -68,7 +68,7 @@ The system must never be used for work-related content or personal data. Provide
 Prompt logging at the provider stays off, including any opt-in that gives a discount. **Zero data retention is required by default** (`provider.zdr: true` or the account setting), which makes a request fail if no such host is available. A host without zero data retention needs an explicit decision by the owner.
 
 ### 5. Reuse before build
-We assemble existing components where they exist and build only what is unique to this project. Upstream images are not forked. They are configured.
+We assemble existing components where they exist, and build only when the functional requirements are not covered by existing products. Upstream images are not forked. They are configured.
 
 ## Architecture
 
@@ -76,7 +76,7 @@ We assemble existing components where they exist and build only what is unique t
  Open WebUI       ──┐
  Node-RED         ──┤
  other apps       ──┼──► LiteLLM (gateway) ──► OpenRouter ──► upstream hosts
- operator scripts ──┘        │
+ configurator     ──┘        │
                           Postgres
 ```
 
@@ -85,13 +85,14 @@ We assemble existing components where they exist and build only what is unique t
 | `gateway` | LiteLLM proxy, OpenAI-compatible API, virtual keys, budgets, spend log | No, configured |
 | `db` | Postgres for LiteLLM (required for virtual keys and budgets) | No |
 | `chat` | Open WebUI, connected to the gateway with its own key | No, configured |
+| `configurator` | Models, clients, budgets and settings, checked against fixed rules; writes the gateway's file, keeps its keys and budgets matching; checks, metrics, page and API | Yes |
 
-- The chosen stack (LiteLLM, Postgres, Open WebUI with its arena, and promptfoo for benchmarks) covers our needs, so we build no service of our own (principle 5, reuse before build). What we build are operator scripts in `scripts/`.
-- The core (`gateway`, `db`, `chat`) works with only Docker and secrets. Integrations with existing infrastructure (metrics and alerting, secret stores, backup, log shipping) are optional, off by default and switched on in configuration. Changes that only make sense in one home go in that home's own repository.
+- The chosen stack (LiteLLM, Postgres, Open WebUI with its arena, and promptfoo for benchmarks) covers inference, chat and benchmarks. It does not keep a home's configuration in one place, checked against our rules, so we build the configurator (`configurator/`) for that, plus a few scripts in `scripts/`.
+- The core (`gateway`, `db`, `chat`, `configurator`) works with only Docker and secrets. Integrations with existing infrastructure (metrics and alerting, secret stores, backup, log shipping) are optional, off by default and switched on in configuration. Changes that only make sense in one home go in that home's own repository.
 - Clients call vmodels, stable names defined in the gateway, never specific models.
 - The gateway is the only place providers are configured. Adding a provider, such as local inference, changes the gateway and nothing else.
 - The gateway's OpenAI-compatible HTTP API is the default for all programmatic use.
-- The operator scripts read LiteLLM data through LiteLLM's API, never directly from Postgres. The Prisma schema is LiteLLM's internal business.
+- The configurator and the scripts read LiteLLM data through LiteLLM's API, never directly from Postgres. The Prisma schema is LiteLLM's internal business.
 - Open WebUI and LiteLLM's admin UI are used with whatever settings they offer, and are never forked.
 
 ## Platform and operations
@@ -109,7 +110,7 @@ We assemble existing components where they exist and build only what is unique t
 - The Compose project, containers, volumes and the images we build are prefixed `rapidselector`.
 - LiteLLM's master key and salt key are generated at setup. The salt key must never be changed after provider keys have been stored, or they become unreadable. The README must state this clearly.
 - Use healthchecks so that services wait for the services they depend on.
-- Backup: Postgres data (keys, budgets, spend history) and Open WebUI's data are backed up, through a backup integration or the fallback described in the README. A backup is useless without the salt key, so the secrets must be kept safe as well.
+- Backup: Postgres data (keys, budgets, spend history), Open WebUI's data, the configurator's database and `config/` are backed up, through a backup integration or the fallback described in the README. A backup is useless without the salt key, so the secrets must be kept safe as well.
 
 ## Repo structure
 
@@ -120,6 +121,7 @@ rapid-selector/
 ├── docker-compose.yml
 ├── .env.example
 ├── rapidselector.sh  # loads secrets, then runs docker compose
+├── configurator/   # the configurator: configuration, checks, page and API (Python)
 ├── scripts/        # operator scripts (status, reconcile, setup, smoke test, checks)
 ├── config/         # each home's own settings and notes: gateway.yaml, home.env, notes.md (examples in git)
 ├── gateway/        # request guard
