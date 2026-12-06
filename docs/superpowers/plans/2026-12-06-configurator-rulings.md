@@ -2,6 +2,42 @@
 
 Every decision taken on the owner's behalf while building the configurator, in the order made, copied from the executor's ledger (git-ignored). Each says what it costs if wrong. Deleted with the plan once the work is merged and verified.
 
+## Where it stands (2026-12-06, end of day)
+
+- **Built:** Tasks 0 to 25 of the plan, on branch `configurator`. The configurator's tests: 502 passed, 99.73% coverage, on a machine without Docker.
+- **Reviewed:** one fresh reviewer on the most capable model read the whole branch. Fixed, each with a test that failed first:
+  - Change model gave a 500 when a model got 1 to 1.5 times dearer.
+  - A write that finished later saved an older snapshot over a newer change (a lowered budget came back). Every write now runs under one lock.
+  - Unknown keys were matched by name, so an old key named like a client (the scripts' `key-opencode`) could not be seen or deleted at the switch. Now by hash.
+  - An endpoint that caches but lists no cache price could be picked, and then blocked every Apply.
+  - Client and budget edits were saved while the gateway was down; now refused, as the spec says.
+  - A gateway refusal could carry a key into the database; now redacted.
+- **Found while writing the procedure, fixed:** `./rapidselector.sh restart gateway` refused the generated file, and `update` never rebuilt the configurator.
+- **Not verified:**
+  - Level 1 (`tests/run.sh`, Docker, cloud sandbox) has not run: `tests/configurator.bats` and the changed `stack.bats`, `fakes.bats`, `checks.bats`. It also settles:
+    - whether LiteLLM refuses two keys with one alias;
+    - which fields `/model/info` returns for the restart check;
+    - whether a restart picks up the renamed single-file mount;
+    - whether a client's own `reasoning_effort` wins over the configured one (record it in `docs/provider-facts.md`).
+  - Nothing has run on the host. `pull --ignore-buildable` is checked against Docker's docs only.
+- **Next:**
+  1. Level 1 in a cloud sandbox, green.
+  2. The owner runs `docs/test-procedures/configurator-first-setup.md` on the host, then the switch checklist in the `production` repository, including the Grafana check.
+  3. Task 26: remove what the configurator replaced.
+- **Decisions waiting for the owner:**
+  1. `config/model-findings.example.md` is the owner's own findings, unchanged and as public as before: keep it, or make it a general example?
+  2. `gateway/request_guard.py` does not strip OpenRouter's `plugins` or `web_search_options`, so a client might trigger per-search charges LiteLLM does not record (principle 1). This is existing code, outside this branch: check it against the current docs, and at level 1.
+  3. Still open from before: whether to make the owner's own figures in `docs/decisions.md` general.
+- **Departures from the spec or plan, told to the owner:**
+  - Dots are allowed in model@host names.
+  - No Bootstrap.
+  - The picker says "N with zero retention".
+  - The limit fields' help says "Required".
+  - The API's reference is `/api/openapi.json`.
+  - The status check counts more warnings.
+  - httpx2 is used instead of httpx.
+  - Unknown keys are matched by hash.
+
 ## Rulings (123)
 
 - **Pre-flight.** OpenRouterClient.endpoints() fills effort_levels and `mandatory` from the model list — the plan's dataclass is unchanged — cost if wrong: one extra field later.
