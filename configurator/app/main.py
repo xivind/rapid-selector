@@ -17,6 +17,7 @@ from app.services.openrouter import OpenRouterClient
 from app.services.seed import seed_if_empty
 from app.settings import Settings
 from app.storage.db import database, open_database
+from app.api import routes as api
 from app.web import fragments, pages
 from app.web.templating import STATIC
 
@@ -55,6 +56,7 @@ def create_app(settings: Settings, *, clock: Clock = utcnow, openrouter: OpenRou
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     app.include_router(pages.router)
     app.include_router(fragments.router)
+    api.install(app)
 
     @app.get("/health")
     def health() -> dict:
