@@ -245,3 +245,18 @@ def test_new_client_lists_the_virtual_models_in_the_mockups_order(ui):
     names = list(dict.fromkeys(re.findall(r'value="(vmodel-[a-z-]+)"', html)))
     assert names == ["vmodel-simple-chat", "vmodel-advanced-chat", "vmodel-simple-agent", "vmodel-advanced-agent",
                      "vmodel-coding"]
+
+
+def test_edit_client_with_the_gateway_down_shows_the_banner(applied, fake_litellm):
+    fake_litellm.down = True
+    r = applied.post("/fragments/clients/open-webui/edit", data={"budget": "1"})
+    assert r.status_code == 200 and "Nothing was saved: gateway unreachable" in r.text
+    assert load_snapshot().client("open-webui").budget == 2
+
+
+def test_edit_budgets_with_the_gateway_down_shows_the_banner(applied, fake_litellm):
+    fake_litellm.down = True
+    r = applied.post("/fragments/budgets", data={"global_budget": "9", "production_budget": "5",
+                                                 "experiments_budget": "2"})
+    assert r.status_code == 200 and "Nothing was saved: gateway unreachable" in r.text
+    assert load_snapshot().global_budget == 10

@@ -64,6 +64,14 @@ async def apply(ctx: CheckContext, s: Snapshot) -> ApplyResult:
     return ApplyResult(file_changed=file_changed, missing=missing)
 
 
+async def refuse_if_gateway_down(ctx: CheckContext) -> None:
+    """Before saving a change that needs LiteLLM (clients, budgets): with the gateway unreachable it is refused
+    (Unreachable), so a lowered limit is never held only in the database. Before the first Apply nothing goes
+    to LiteLLM, so nothing is asked."""
+    if State.read("applied_once", False):
+        await ctx.litellm.check_reachable()
+
+
 async def apply_after_save(ctx: CheckContext, s: Snapshot) -> ApplyResult | None:
     """A saved change goes out at once, but only once the owner has pressed Apply the first time."""
     if not State.read("applied_once", False):

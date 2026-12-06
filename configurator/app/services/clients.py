@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from app.errors import GatewayRefused, Problem, Refused
 from app.money import format_budget
-from app.services.apply import ApplyResult, apply_after_save
+from app.services.apply import ApplyResult, apply_after_save, refuse_if_gateway_down
 from app.services.context import CheckContext
 from app.services.litellm import key_hash
 from app.services.rules import (
@@ -95,6 +95,7 @@ async def edit_client(ctx: CheckContext, name: str, *, budget_text: str, rpm_tex
     problems = check_snapshot(new)
     if problems:
         raise Refused(problems)
+    await refuse_if_gateway_down(ctx)
     save_snapshot(new)
     return await apply_after_save(ctx, new)
 

@@ -4,7 +4,7 @@ import re
 from datetime import date
 
 from app.errors import InferenceKeyProblem, ManagementMissing, NotPermitted, Problem, Refused, Unreachable
-from app.services.apply import ApplyResult, apply_after_save
+from app.services.apply import ApplyResult, apply_after_save, refuse_if_gateway_down
 from app.services.context import CheckContext
 from app.services.rules import (
     WHOLE, check_budget_text, check_remove_host, check_snapshot, rule_global_fits_key_limit,
@@ -15,10 +15,13 @@ from app.services.writelock import writes
 _HOST = re.compile(r"[a-z0-9-]+")
 
 
-async def _save(ctx: CheckContext, s: Snapshot, problems: list[Problem]) -> ApplyResult | None:
+async def _save(ctx: CheckContext, s: Snapshot, problems: list[Problem], *,
+                needs_gateway: bool = False) -> ApplyResult | None:
     problems = problems + check_snapshot(s)
     if problems:
         raise Refused(problems)
+    if needs_gateway:
+        await refuse_if_gateway_down(ctx)
     save_snapshot(s)
     return await apply_after_save(ctx, s)
 
@@ -46,7 +49,7 @@ async def edit_budgets(ctx: CheckContext, global_text: str, production_text: str
                     team_budgets={"production": values["production_budget"],
                                   "experiments": values["experiments_budget"]})
     problems = rule_global_fits_key_limit(new.global_budget, await _key_limit(ctx, s.inference_key_name))
-    return await _save(ctx, new, problems)
+    return await _save(ctx, new, problems, needs_gateway=True)  # the team budgets live in LiteLLM
 
 
 def _whole(text: str, field: str) -> tuple[int | None, list[Problem]]:

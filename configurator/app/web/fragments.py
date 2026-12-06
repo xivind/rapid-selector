@@ -450,14 +450,16 @@ async def edit_client(request: Request, name: str) -> Response:
         return Response(status_code=404)
     c = ClientForm.read(await request.form())
     c.name, c.team = old.name, old.team
+    if old.builtin:  # fixed models: the dialog shows them, edit_client keeps them
+        c.models = sorted(old.models)
     try:
         result = await clients.edit_client(request.app.state.ctx, name, budget_text=c.budget, rpm_text=c.rpm,
                                            tpm_text=c.tpm, models=c.models)
     except Refused as e:
         c.problems = by_field(e.problems)
-        if old.builtin:
-            c.models = sorted(old.models)
         return render(request, "dialogs/new_client.html", _client_values(c, old))
+    except Unreachable as e:
+        return render(request, "dialogs/new_client.html", _client_values(c, old, error=f"Nothing was saved: {e}."))
     return saved(request, f"{view.display_name(name)} saved.", result)
 
 
@@ -554,6 +556,9 @@ async def budgets(request: Request) -> HTMLResponse:
                                            values["experiments_budget"])
     except Refused as e:
         return render(request, "dialogs/edit_budgets.html", _budget_values(load_snapshot(), values, e.problems))
+    except Unreachable as e:
+        return render(request, "dialogs/edit_budgets.html",
+                      _budget_values(load_snapshot(), values, [Problem("", f"Nothing was saved: {e}.")]))
     return saved(request, "Budgets saved.", result)
 
 

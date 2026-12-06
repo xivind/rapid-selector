@@ -84,6 +84,10 @@ class LiteLLMClient:
             budget = None
         return RunningSettings(global_budget=budget, retention_days=retention, version=version)
 
+    async def check_reachable(self) -> None:
+        """Unreachable when the gateway does not answer."""
+        await self._get("/health/readiness")
+
     async def global_spend(self) -> dict:
         """The spend log's rolling 30-day sum, and the global budget the gateway runs with."""
         return await self._get("/global/spend")

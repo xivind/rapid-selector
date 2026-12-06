@@ -179,3 +179,23 @@ async def test_delete_refused_by_the_gateway_keeps_the_client(ctx, applied, fake
     with pytest.raises(GatewayRefused):
         await clients.delete_client(ctx, "home-assistant")
     assert "home-assistant" in [c.name for c in load_snapshot().clients]
+
+
+async def test_gateway_down_refuses_a_client_edit_and_saves_nothing(ctx, applied, fake_litellm):
+    # The spec: with the gateway unreachable, changes that need LiteLLM (clients, budgets) are refused, so a
+    # lowered limit is never held only in the database.
+    before = load_snapshot()
+    fake_litellm.down = True
+    with pytest.raises(Unreachable):
+        await clients.edit_client(ctx, "open-webui", budget_text="1", rpm_text="", tpm_text="", models=[])
+    assert load_snapshot() == before
+
+
+async def test_gateway_down_refuses_a_budget_edit_and_saves_nothing(ctx, applied, fake_litellm):
+    from app.services import config
+
+    before = load_snapshot()
+    fake_litellm.down = True
+    with pytest.raises(Unreachable):
+        await config.edit_budgets(ctx, "9", "5", "2")
+    assert load_snapshot() == before
