@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · rapid-selector</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/configurator.css">
+</head>
+<body>
+<div class="rs" style="min-height: 100vh; box-sizing: border-box; background: radial-gradient(1200px 600px at 50% 0%, #141b27 0%, #0e1116 60%); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg role="img" aria-label="rapid-selector" width="44" height="44" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1a2640"/><g fill="none" stroke="#86abff" stroke-width="2.6" stroke-linecap="round"><circle cx="14.5" cy="14.5" r="7.5"/><path d="M14.5 10.5v8M10.5 14.5h8M25 25l-4.8-4.8"/></g></svg>
+<div><div style="font-weight: 700; font-size: 20px">rapid-selector</div><div style="color: var(--muted)">configurator</div></div>
+</div>
+<form method="post" action="/login" style="width: 380px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.35)">
+<h1 style="margin: 0; font-size: 20px">Log in</h1>
+<input type="text" name="username" value="rapid-selector" autocomplete="username" hidden>
+<div>
+<label for="pw" style="display: block; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted)">Password</label>
+<input id="pw" class="field" type="password" name="password" autocomplete="current-password" style="margin-top: 6px" autofocus>
+{% if failed %}<p style="margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--bad); display: flex; gap: 6px; align-items: flex-start"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>Wrong password.</span></p>{% endif %}
+</div>
+<button type="submit" style="min-height: 44px; border-radius: 8px; border: 0; background: var(--btn); color: #fff; font: 600 15px Inter, sans-serif; cursor: pointer">Log in</button>
+</form>
+</div>
+</body>
+</html>

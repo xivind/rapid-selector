@@ -1,0 +1,11 @@
+/* rapidselector-configurator: the mockups' tokens (docs/superpowers/specs/2026-12-06-configurator-mockups/). */
+.rs {
+  --bg: #0e1116; --card: #151a21; --raised: #1c222b; --line: #29303a; --ink: #e7eaef; --muted: #9ba5b2;
+  --accent: #86abff; --btn: #2f5fe0; --atint: #1a2640; --ok: #5bd17a; --oktint: #12261a; --due: #e8b84a;
+  --duetint: #2a2313; --bad: #ff8a80; --badtint: #2d1617; --track: #3a424e;
+}
+body { margin: 0; }
+.field {
+  width: 100%; box-sizing: border-box; height: 44px; border-radius: 4px; border: 1px solid var(--track);
+  background: var(--bg); color: var(--ink); padding: 0 12px; font: 15px Inter, sans-serif;
+}

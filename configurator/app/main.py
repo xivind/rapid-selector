@@ -5,7 +5,9 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
+from app import auth
 from app.clock import Clock, utcnow
 from app.logging_setup import configure_logging
 from app.scheduler import _job, build_scheduler
@@ -16,6 +18,7 @@ from app.services.seed import seed_if_empty
 from app.settings import Settings
 from app.storage.db import database, open_database
 from app.web import pages
+from app.web.templating import STATIC
 
 
 def create_app(settings: Settings, *, clock: Clock = utcnow, openrouter: OpenRouterClient | None = None,
@@ -47,6 +50,8 @@ def create_app(settings: Settings, *, clock: Clock = utcnow, openrouter: OpenRou
     app.state.clock = clock
     app.state.ctx = ctx
 
+    auth.install(app, settings)
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
     app.include_router(pages.router)
 
     @app.get("/health")
