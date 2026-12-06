@@ -22,7 +22,7 @@ body{margin:0}
 .row{display:grid;align-items:center;border-top:1px solid var(--line);padding:10px 12px;gap:12px}
 </style>
 </helmet>
-<div class="rs {{themeClass}}" style="width: 1440px; height: 1040px; box-sizing: border-box; background: rgba(5,7,10,0.72); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; color: var(--ink); display: flex; align-items: flex-start; justify-content: center; padding-top: 48px">
+<div class="rs {{themeClass}}" style="width: 1440px; height: 1130px; box-sizing: border-box; background: rgba(5,7,10,0.72); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; color: var(--ink); display: flex; align-items: flex-start; justify-content: center; padding-top: 48px">
 <div role="dialog" aria-labelledby="dlg-title" style="width: 1080px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,0.45)">
 
 <div style="padding: 22px 24px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px">
@@ -75,7 +75,18 @@ body{margin:0}
 <input id="max" class="field mono" type="text" value="8192" style="margin-top: 6px">
 <p class="help">Output limit for a call that sets none. Defaults to the setting.</p>
 </div>
-<div style="background: var(--raised); border-radius: 8px; padding: 12px 14px; align-self: start">
+<div>
+<label for="effort" class="lbl">Reasoning effort</label>
+<sc-if value="{{sel.reasons}}" hint-placeholder-val="{{ true }}">
+<select id="effort" class="field" style="margin-top: 6px"><sc-for list="{{sel.efforts}}" as="o" hint-placeholder-count="4"><option>{{o}}</option></sc-for></select>
+<p class="help">Sent with every call that sets none. More effort means more output tokens, so more cost and time.</p>
+</sc-if>
+<sc-if value="{{sel.noReason}}" hint-placeholder-val="{{ false }}">
+<div class="field" style="margin-top: 6px; display: flex; align-items: center; color: var(--muted); border-style: dashed">Not used</div>
+<p class="help">This model doesn't reason.</p>
+</sc-if>
+</div>
+<div style="grid-column: 1 / -1; background: var(--raised); border-radius: 8px; padding: 12px 14px; align-self: start">
 <div style="font-weight: 600; font-size: 14px">Checked before saving</div>
 <p class="help">Host allowed · zero data retention · prices non-zero and live · cache price recorded · name not taken.</p>
 </div>
@@ -91,7 +102,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1130}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { picked: 'kimi' }; }
   renderVals() {
@@ -99,19 +110,19 @@ class Component extends DCLogic {
     const ok = { why: 'Yes', tint: 'var(--oktint)', color: 'var(--ok)', fade: '1', disabled: false };
     const no = (why) => ({ why, tint: 'var(--raised)', color: 'var(--muted)', fade: '0.55', disabled: true, checked: false });
     const data = {
-      kimi: { name: 'Kimi K3', id: 'moonshotai/kimi-k3', short: 'kimi-k3', eps: [
+      kimi: { name: 'Kimi K3', id: 'moonshotai/kimi-k3', short: 'kimi-k3', efforts: ["The model's default (max)", 'high', 'low', 'none'], eps: [
         { ep: 'deepinfra/mxfp4', inp: '2.85', out: '14.25', cache: '0.285', ...ok, checked: true },
         { ep: 'example-host/fp8', inp: '[price]', out: '[price]', cache: '–', ...no('Host not allowed') },
         { ep: 'example-host2/bf16', inp: '[price]', out: '[price]', cache: '–', ...no('No zero retention') },
       ] },
-      dsf: { name: 'DeepSeek V4.1 Flash', id: 'deepseek/deepseek-v4.1-flash', short: 'deepseek-v4.1-flash', eps: [
+      dsf: { name: 'DeepSeek V4.1 Flash', id: 'deepseek/deepseek-v4.1-flash', short: 'deepseek-v4.1-flash', efforts: ["The model's default", 'high', 'low'], eps: [
         { ep: 'deepinfra/fp8', inp: '0.14', out: '0.42', cache: '0.0042', ...ok, checked: true },
       ] },
-      oss: { name: 'gpt-oss-120b', id: 'openai/gpt-oss-120b', short: 'gpt-oss-120b', eps: [
+      oss: { name: 'gpt-oss-120b', id: 'openai/gpt-oss-120b', short: 'gpt-oss-120b', efforts: ["The model's default (medium)", 'high', 'medium', 'low'], eps: [
         { ep: 'deepinfra/bf16', inp: '0.037', out: '0.17', cache: '0.0185', ...ok, checked: true },
         { ep: 'coreweave/fp4', inp: '0.03', out: '0.17', cache: '0.03', ...ok, checked: false },
       ] },
-      llama: { name: 'Llama 3.1 8B Instruct', id: 'meta-llama/llama-3.1-8b-instruct', short: 'llama-3.1-8b-instruct', eps: [
+      llama: { name: 'Llama 3.1 8B Instruct', id: 'meta-llama/llama-3.1-8b-instruct', short: 'llama-3.1-8b-instruct', efforts: [], eps: [
         { ep: 'deepinfra/fp8', inp: '0.02', out: '0.04', cache: '–', ...ok, checked: true },
       ] },
     };
@@ -126,7 +137,7 @@ class Component extends DCLogic {
         bg: k === picked ? 'var(--atint)' : 'transparent',
         pick: () => this.setState({ picked: k }),
       })),
-      sel: { ...sel, name: sel.short + '@' + host },
+      sel: { ...sel, name: sel.short + '@' + host, reasons: sel.efforts.length > 0, noReason: sel.efforts.length === 0 },
     };
   }
 }

@@ -143,17 +143,17 @@ body{margin:0}
 </div>
 <div style="overflow-x: auto; margin-top: 12px">
 <div style="min-width: 980px">
-<div class="row" style="grid-template-columns: 260px 1fr 100px repeat(3, 76px) 84px 120px; gap: 12px; border-top: 0">
+<div class="row" style="grid-template-columns: 250px 1fr 110px repeat(3, 76px) 84px 170px; gap: 12px; border-top: 0">
 <span class="lbl">Name</span><span class="lbl">Model · host endpoint</span><span class="lbl">Max tokens</span><span class="lbl" style="text-align: right">Input</span><span class="lbl" style="text-align: right">Output</span><span class="lbl" style="text-align: right">Cached</span><span class="lbl">Retention</span><span></span>
 </div>
 <sc-for list="{{models}}" as="m" hint-placeholder-count="7">
-<div class="row" style="grid-template-columns: 260px 1fr 100px repeat(3, 76px) 84px 120px; gap: 12px; font-variant-numeric: tabular-nums">
+<div class="row" style="grid-template-columns: 250px 1fr 110px repeat(3, 76px) 84px 170px; gap: 12px; font-variant-numeric: tabular-nums">
 <span style="display: flex; align-items: center; gap: 8px; font-weight: 600"><span>{{m.name}}</span><sc-if value="{{m.virtual}}" hint-placeholder-val="{{ true }}"><span class="badge" style="background: var(--atint); color: var(--accent)">Virtual</span></sc-if></span>
 <span><span class="mono">{{m.model}}</span><span class="help" style="display: block; margin: 0">{{m.host}}</span></span>
-<span class="mono">{{m.max}}</span>
+<span><span class="mono">{{m.max}}</span><span class="help" style="display: block; margin: 0">{{m.effort}}</span></span>
 <span class="mono" style="text-align: right">{{m.inp}}</span><span class="mono" style="text-align: right">{{m.out}}</span><span class="mono" style="text-align: right">{{m.cache}}</span>
 <span><span class="badge" style="background: var(--oktint); color: var(--ok)">ZDR</span></span>
-<span style="text-align: right"><a href="#">{{m.action}}</a></span>
+<span style="display: flex; justify-content: flex-end; gap: 16px"><a href="#">Edit</a><a href="#">{{m.action}}</a></span>
 </div>
 </sc-for>
 </div>
@@ -256,13 +256,13 @@ class Component extends DCLogic {
         { name: 'system-tests', team: 'experiments', key: 'key-system-tests', budget: '$1', limits: 'none', del: false, builtin: true },
       ],
       models: [
-        { name: 'vmodel-simple-chat', virtual: true, model: 'openai/gpt-oss-120b', host: 'deepinfra/bf16', max: '8192', inp: '0.037', out: '0.17', cache: '0.0185', action: 'Change model' },
-        { name: 'vmodel-advanced-chat', virtual: true, model: 'deepseek/deepseek-v4.1-flash', host: 'deepinfra/fp8', max: '8192', inp: '0.14', out: '0.42', cache: '0.0042', action: 'Change model' },
-        { name: 'vmodel-simple-agent', virtual: true, model: 'meta-llama/llama-3.1-8b-instruct', host: 'deepinfra/fp8', max: '2048', inp: '0.02', out: '0.04', cache: '–', action: 'Change model' },
-        { name: 'vmodel-advanced-agent', virtual: true, model: 'deepseek/deepseek-v4.1-flash', host: 'deepinfra/fp8', max: '8192', inp: '0.14', out: '0.42', cache: '0.0042', action: 'Change model' },
-        { name: 'vmodel-coding', virtual: true, model: 'deepseek/deepseek-v4.1-flash', host: 'deepinfra/fp8', max: '8192', inp: '0.14', out: '0.42', cache: '0.0042', action: 'Change model' },
-        { name: 'gpt-oss-120b@coreweave', virtual: false, model: 'openai/gpt-oss-120b', host: 'coreweave/fp4', max: '8192', inp: '0.03', out: '0.17', cache: '0.03', action: 'Remove' },
-        { name: 'kimi-k3@deepinfra', virtual: false, model: 'moonshotai/kimi-k3', host: 'deepinfra/mxfp4', max: '8192', inp: '2.85', out: '14.25', cache: '0.285', action: 'Remove' },
+        { name: 'vmodel-simple-chat', effort: 'effort: default', virtual: true, model: 'openai/gpt-oss-120b', host: 'deepinfra/bf16', max: '8192', inp: '0.037', out: '0.17', cache: '0.0185', action: 'Change model' },
+        { name: 'vmodel-advanced-chat', effort: 'effort: default', virtual: true, model: 'deepseek/deepseek-v4.1-flash', host: 'deepinfra/fp8', max: '8192', inp: '0.14', out: '0.42', cache: '0.0042', action: 'Change model' },
+        { name: 'vmodel-simple-agent', effort: '', virtual: true, model: 'meta-llama/llama-3.1-8b-instruct', host: 'deepinfra/fp8', max: '2048', inp: '0.02', out: '0.04', cache: '–', action: 'Change model' },
+        { name: 'vmodel-advanced-agent', effort: 'effort: default', virtual: true, model: 'deepseek/deepseek-v4.1-flash', host: 'deepinfra/fp8', max: '8192', inp: '0.14', out: '0.42', cache: '0.0042', action: 'Change model' },
+        { name: 'vmodel-coding', effort: 'effort: default', virtual: true, model: 'deepseek/deepseek-v4.1-flash', host: 'deepinfra/fp8', max: '8192', inp: '0.14', out: '0.42', cache: '0.0042', action: 'Change model' },
+        { name: 'gpt-oss-120b@coreweave', effort: 'effort: default', virtual: false, model: 'openai/gpt-oss-120b', host: 'coreweave/fp4', max: '8192', inp: '0.03', out: '0.17', cache: '0.03', action: 'Remove' },
+        { name: 'kimi-k3@deepinfra', effort: 'effort: high', virtual: false, model: 'moonshotai/kimi-k3', host: 'deepinfra/mxfp4', max: '8192', inp: '2.85', out: '14.25', cache: '0.285', action: 'Remove' },
       ],
       budgets: [
         { name: 'Global', used: '$8', total: '$10', pct: '80%', note: 'Given out to the two teams. Changing it needs a gateway restart.' },

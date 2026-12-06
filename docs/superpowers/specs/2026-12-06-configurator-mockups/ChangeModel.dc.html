@@ -20,7 +20,7 @@ body{margin:0}
 .row{display:grid;grid-template-columns:150px 1fr 1fr 90px;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 14px;font-variant-numeric:tabular-nums}
 </style>
 </helmet>
-<div class="rs {{themeClass}}" style="width: 1440px; height: 900px; box-sizing: border-box; background: rgba(5,7,10,0.72); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; color: var(--ink); display: flex; align-items: flex-start; justify-content: center; padding-top: 48px">
+<div class="rs {{themeClass}}" style="width: 1440px; height: 960px; box-sizing: border-box; background: rgba(5,7,10,0.72); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; color: var(--ink); display: flex; align-items: flex-start; justify-content: center; padding-top: 48px">
 <div role="dialog" aria-labelledby="cm-title" style="width: 820px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,0.45)">
 
 <div style="padding: 22px 24px 16px; border-bottom: 1px solid var(--line)">
@@ -32,7 +32,7 @@ body{margin:0}
 <div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 18px">
 <div style="border: 1px solid var(--line); border-radius: 8px; overflow: hidden">
 <div class="row" style="border-top: 0; background: var(--raised)"><span></span><span class="lbl">Now</span><span class="lbl">After</span><span class="lbl" style="text-align: right">Change</span></div>
-<sc-for list="{{cmp}}" as="c" hint-placeholder-count="6">
+<sc-for list="{{cmp}}" as="c" hint-placeholder-count="7">
 <div class="row"><span style="color: var(--muted)">{{c.what}}</span><span class="mono">{{c.now}}</span><span class="mono" style="font-weight: 500">{{c.after}}</span><span class="mono" style="text-align: right; color: {{c.color}}; font-weight: 600">{{c.delta}}</span></div>
 </sc-for>
 </div>
@@ -67,7 +67,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:960}}">
 class Component extends DCLogic {
   renderVals() {
     const theme = this.props.theme ?? 'dark';
@@ -81,6 +81,7 @@ class Component extends DCLogic {
         { what: 'Output', now: '$0.42', after: '$14.25', delta: '×33.9', color: up },
         { what: 'Cached input', now: '$0.0042', after: '$0.285', delta: '×67.9', color: up },
         { what: 'Max tokens', now: '8192', after: '8192', delta: 'same', color: same },
+        { what: 'Reasoning effort', now: 'default', after: 'high', delta: '', color: same },
       ],
       checks: ['Host allowed', 'Zero data retention', 'Prices match the live list', 'Cache price recorded', 'Fallbacks off'],
     };
