@@ -1,0 +1,22 @@
+{% if not warnings %}
+<section id="warnings" class="card" style="display: flex; align-items: center; gap: 14px" aria-label="Warnings">
+<svg class="ico" style="width: 28px; height: 28px; color: var(--ok)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+<div><div style="font-weight: 600; font-size: 16px">No warnings</div><p class="help">Every rule passes, prices match the live list and the gateway runs this configuration.</p></div>
+</section>
+{% else %}
+<section id="warnings" class="card" style="padding: 8px 20px" aria-label="Warnings">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 0"><span style="font-weight: 600; font-size: 16px">{{ warnings | length }} warning{{ "s" if warnings | length != 1 }}</span><span class="help" style="margin: 0">Newest first. Each goes away once fixed.</span></div>
+{% for w in warnings %}
+<div class="row" style="grid-template-columns: 28px 1fr auto; gap: 12px">
+<span class="badge" style="background: var(--{{ 'badtint' if w.kind == 'error' else 'duetint' }}); color: var(--{{ 'bad' if w.kind == 'error' else 'due' }}); padding: 5px; justify-content: center"><svg class="ico" style="width: 16px; height: 16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10.3 4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></svg></span>
+<div><div style="font-weight: 600">{{ w.title }}</div><p class="help">{{ w.text }}</p></div>
+{% set a = w.action or "" %}
+{% if a == "copy-restart" %}<button class="btn" type="button" data-copy="{{ restart_command }}" data-copied="Command copied.">Copy command</button>
+{% elif a.startswith("update-price:") %}<button class="btn" type="button" hx-post="/fragments/models/{{ a[13:] }}/update-price" hx-target="main" hx-select="main" hx-swap="outerHTML" hx-disabled-elt="this">Update price</button>
+{% elif a.startswith("delete-key:") %}<button class="btn" type="button" hx-get="/fragments/keys/{{ a[11:] }}/delete" hx-target="#dialog">Delete key</button>
+{% elif a == "apply-again" %}<button class="btn" type="button" hx-post="/fragments/apply" hx-target="main" hx-select="main" hx-swap="outerHTML" hx-disabled-elt="this">Apply again</button>
+{% else %}<span></span>{% endif %}
+</div>
+{% endfor %}
+</section>
+{% endif %}

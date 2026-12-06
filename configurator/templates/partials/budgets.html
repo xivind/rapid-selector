@@ -1,0 +1,11 @@
+<section id="budgets" class="card" aria-label="Budgets">
+<div style="display: flex; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font-size: 18px">Budgets</h2><button class="btn" type="button" style="min-height: 34px" hx-get="/fragments/budgets" hx-target="#dialog">Edit budgets</button></div>
+<p class="help">Limits only, not spending: how much each budget may spend, in USD a month, reset on the 1st at 00:00 UTC. Teams fit in the global budget, keys fit in their team. Spending is shown in LiteLLM's admin UI and through the metrics endpoint.</p>
+{% for b in budgets %}
+<div style="margin-top: 16px">
+<div style="display: flex; justify-content: space-between; font-variant-numeric: tabular-nums"><span style="font-weight: 600">{{ b.name }}</span><span><span style="font-weight: 600">{{ b.used }}</span><span style="color: var(--muted)"> of {{ b.total }} given out</span></span></div>
+<div style="height: 8px; border-radius: 999px; background: var(--raised); margin-top: 6px; overflow: hidden"><div style="height: 8px; width: {{ b.pct }}; background: var(--muted); border-radius: 999px"></div></div>
+<p class="help">{{ b.note }}</p>
+</div>
+{% endfor %}
+</section>

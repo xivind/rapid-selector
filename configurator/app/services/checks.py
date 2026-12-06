@@ -100,7 +100,7 @@ async def _management_part(ctx: CheckContext, s: Snapshot, d: dict) -> str | Non
         k = await orc.inference_key(s.inference_key_name)
         d["key"] = {"name": s.inference_key_name, "disabled": k.disabled, "limit_usd": k.limit,
                     "remaining_usd": k.remaining, "usage_day_usd": k.usage_daily, "usage_week_usd": k.usage_weekly,
-                    "usage_month_usd": k.usage_monthly, "limit_reset": k.limit_reset}
+                    "usage_month_usd": k.usage_monthly, "limit_reset": k.limit_reset, "expires_at": k.expires_at}
     except NotPermitted as e:
         d["unreadable"].append({"figure": e.figure, "detail": e.detail})
         rule_8 = e.detail
@@ -356,10 +356,9 @@ def warnings(now: datetime) -> list[Warning]:
     missing = State.read("apply_missing") or []
     if missing:
         out.append(Warning("error", "Not fully applied: " + "; ".join(missing), "apply-again"))
-    for check in ("status", "prices", "reconcile"):
-        run = latest(check)
-        if run:
-            out += _run_warnings(check, run)
+    runs = [(check, run) for check in ("status", "prices", "reconcile") if (run := latest(check))]
+    for check, run in sorted(runs, key=lambda cr: cr[1].ran_at, reverse=True):  # newest first
+        out += _run_warnings(check, run)
     if Setting.select().exists():
         names = {m.name: m for m in load_snapshot().models}
         simple, advanced = names.get("vmodel-simple-chat"), names.get("vmodel-advanced-chat")

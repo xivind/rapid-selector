@@ -1,0 +1,17 @@
+<section id="settings" class="card" aria-label="Settings">
+<div style="display: flex; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font-size: 18px">Settings</h2><button class="btn" type="button" style="min-height: 34px" hx-get="/fragments/settings" hx-target="#dialog">Edit settings</button></div>
+<div class="row" style="grid-template-columns: 1fr; margin-top: 8px">
+<div><div style="font-weight: 600">Allowed hosts</div><p class="help">Hosts a name may be pinned to. Must match the allowed providers in your OpenRouter account.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px">{% for h in s.allowed_hosts %}<span class="badge" style="background: var(--oktint); color: var(--ok); font-weight: 500">{{ h }}</span>{% endfor %}</div></div>
+</div>
+{% for name, help, value in [("Default max tokens", "Output limit for a call that sets none.", s.default_max_tokens), ("Spend log retention", "How long LiteLLM keeps each call in its spend log.", s.retention_days ~ " days"), ("Inference key name", "The OpenRouter key the gateway uses, as OpenRouter names it.", s.inference_key_name)] %}
+<div class="row" style="grid-template-columns: 1fr auto; gap: 16px">
+<div><div style="font-weight: 600">{{ name }}</div><p class="help">{{ help }}</p></div>
+<span class="mono" style="text-align: right">{{ value }}</span>
+</div>
+{% endfor %}
+<div class="row" style="grid-template-columns: 1fr auto; gap: 16px">
+<div><div style="font-weight: 600" id="metrics-label">Metrics endpoint</div><p class="help">Publishes /metrics for Prometheus: balance, key usage and check results. Off by default.</p></div>
+<button type="button" role="switch" aria-checked="{{ 'true' if s.metrics_enabled else 'false' }}" aria-labelledby="metrics-label" hx-post="/fragments/settings/metrics" hx-target="#settings" hx-swap="outerHTML" style="width: 36px; height: 20px; border-radius: 999px; border: 0; padding: 2px; margin: 12px 0; cursor: pointer; background: {{ 'var(--btn)' if s.metrics_enabled else 'var(--track)' }}; display: flex; justify-content: {{ 'flex-end' if s.metrics_enabled else 'flex-start' }}"><span style="width: 16px; height: 16px; border-radius: 999px; background: #ffffff; display: block"></span></button>
+</div>
+</section>
