@@ -59,7 +59,8 @@ class LiteLLMClient:
         return response
 
     async def _get(self, path, **params):
-        return (await self._request("GET", path, params=params or None)).json()
+        # Amounts as Decimal from their text, never through a float.
+        return json.loads((await self._request("GET", path, params=params or None)).text, parse_float=Decimal)
 
     async def _post(self, path, body):
         return (await self._request("POST", path, body=body)).json()
@@ -82,6 +83,10 @@ class LiteLLMClient:
         except InvalidOperation:
             budget = None
         return RunningSettings(global_budget=budget, retention_days=retention, version=version)
+
+    async def global_spend(self) -> dict:
+        """The spend log's rolling 30-day sum, and the global budget the gateway runs with."""
+        return await self._get("/global/spend")
 
     async def ensure_team(self, team_id: str, budget: Decimal, models: list[str]) -> None:
         payload = {"team_id": team_id, "team_alias": team_id, "models": models, "max_budget": _json_amount(budget),

@@ -187,3 +187,7 @@ async def test_daily_activity_stops_at_100_pages(litellm, fake_litellm):
     fake_litellm.activity_pages = [more] * 101
     await litellm.daily_activity(date(2026, 11, 5), date(2026, 11, 6))
     assert len(fake_litellm.requests) == 100
+
+
+async def test_global_spend_and_decimal_amounts(litellm, fake_litellm):
+    assert await litellm.global_spend() == {"spend": Decimal("1.23"), "max_budget": Decimal("10.0")}

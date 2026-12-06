@@ -83,9 +83,13 @@ async def cached_models(orc: OpenRouterClient, clock: Clock) -> tuple[list[LiveM
     if row and now - row.fetched_at < CACHE_FOR:
         return [LiveModel(**(d | {"effort_levels": tuple(d["effort_levels"])})) for d in row.data], row.fetched_at
     models = await orc.live_models()
+    store_models(models, now)
+    return models, now
+
+
+def store_models(models: list[LiveModel], now: datetime) -> None:
     LiveListCache.delete().execute()
     LiveListCache.create(fetched_at=now, data=[dataclasses.asdict(m) for m in models])
-    return models, now
 
 
 async def fresh_endpoints(orc: OpenRouterClient, model_id: str) -> list[LiveEndpoint]:
