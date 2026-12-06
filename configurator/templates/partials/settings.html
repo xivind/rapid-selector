@@ -1,5 +1,6 @@
+{% if editing_settings %}{% include "partials/settings_form.html" %}{% else %}
 <section id="settings" class="card" aria-label="Settings">
-<div style="display: flex; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font-size: 18px">Settings</h2><button class="btn" type="button" style="min-height: 34px" hx-get="/fragments/settings" hx-target="#dialog">Edit settings</button></div>
+<div style="display: flex; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font-size: 18px">Settings</h2><button class="btn" type="button" style="min-height: 34px" hx-get="/fragments/settings" hx-target="#settings" hx-swap="outerHTML">Edit settings</button></div>
 <div class="row" style="grid-template-columns: 1fr; margin-top: 8px">
 <div><div style="font-weight: 600">Allowed hosts</div><p class="help">Hosts a name may be pinned to. Must match the allowed providers in your OpenRouter account.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px">{% for h in s.allowed_hosts %}<span class="badge" style="background: var(--oktint); color: var(--ok); font-weight: 500">{{ h }}</span>{% endfor %}</div></div>
@@ -15,3 +16,4 @@
 <button type="button" role="switch" aria-checked="{{ 'true' if s.metrics_enabled else 'false' }}" aria-labelledby="metrics-label" hx-post="/fragments/settings/metrics" hx-target="#settings" hx-swap="outerHTML" style="width: 36px; height: 20px; border-radius: 999px; border: 0; padding: 2px; margin: 12px 0; cursor: pointer; background: {{ 'var(--btn)' if s.metrics_enabled else 'var(--track)' }}; display: flex; justify-content: {{ 'flex-end' if s.metrics_enabled else 'flex-start' }}"><span style="width: 16px; height: 16px; border-radius: 999px; background: #ffffff; display: block"></span></button>
 </div>
 </section>
+{% endif %}

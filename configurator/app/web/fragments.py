@@ -6,18 +6,20 @@ Unreachable: the dialog with a banner saying what can't be reached."""
 
 import json
 from dataclasses import dataclass, field
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
 
 from app.auth import require_session
-from app.errors import Problem, Refused, Unreachable
-from app.money import format_money
-from app.services import modelnames
+from app.errors import GatewayRefused, Problem, Refused, Unreachable
+from app.money import format_budget, format_money
+from app.services import clients, config, modelnames
 from app.services.apply import ApplyResult
 from app.services.livelist import cached_models, cached_zdr_counts, fresh_endpoints, pickable
 from app.services.openrouter import LiveModel
-from app.services.rules import check_max_tokens_text, check_model_host_name, check_vmodel_name
+from app.services.rules import (check_budget_text, check_client_budget, check_client_name, check_limit_text,
+                                check_max_tokens_text, check_model_host_name, check_remove_host, check_vmodel_name)
 from app.services.smoke import estimate, run_smoke
 from app.services.snapshot import Snapshot, load_snapshot
 from app.web import view
@@ -213,7 +215,6 @@ async def change(request: Request) -> HTMLResponse:
     return saved(request, f"{f.use_as} now points to {f.model_id.split('/')[-1]} on {f.tag}.", result)
 
 
-@router.post("/check/model/{name}")
 async def check_model_field(request: Request, name: str) -> HTMLResponse:
     """The same check as saving, as the field is typed."""
     form, s = await request.form(), load_snapshot()
@@ -351,3 +352,301 @@ async def smoke(request: Request) -> HTMLResponse:
                if result.ok else "Smoke test failed: see the dialog.")
     r.headers["HX-Trigger"] = json.dumps({"toast": {"message": message, "kind": "success" if result.ok else "error"}})
     return r
+
+
+# Clients.
+
+@dataclass
+class ClientForm:
+    name: str = ""
+    team: str = "production"
+    models: list = field(default_factory=list)
+    budget: str = ""
+    rpm: str = ""
+    tpm: str = ""
+    problems: dict = field(default_factory=dict)
+
+    @classmethod
+    def read(cls, data) -> "ClientForm":
+        team = str(data.get("team") or "production")
+        return cls(name=str(data.get("name") or ""), team=team, models=[str(m) for m in data.getlist("models")],
+                   budget=str(data.get("budget") or ""), rpm=str(data.get("rpm") or ""), tpm=str(data.get("tpm") or ""))
+
+    @classmethod
+    def of(cls, c) -> "ClientForm":
+        return cls(name=c.name, team=c.team, models=sorted(c.models), budget=format(c.budget, "f"),
+                   rpm="" if c.rpm is None else str(c.rpm), tpm="" if c.tpm is None else str(c.tpm))
+
+
+def _left(s: Snapshot, team: str, editing: str | None) -> str:
+    total = s.team_budgets.get(team)
+    if total is None:
+        return ""
+    left = total - sum((c.budget for c in s.clients if c.team == team and c.name != editing), Decimal(0))
+    return f"Team {team} has {format_budget(left)} left of {format_budget(total)}."
+
+
+def _name_help(name: str) -> str:
+    return f"Lowercase letters, digits and -. The key is named after it: key-{name or '<name>'}."
+
+
+def _client_values(c: ClientForm, editing=None, error: str | None = None) -> dict:
+    s = load_snapshot()
+    return {"c": c, "editing": editing, "error": error, "vmodels": [m.name for m in s.models if m.kind == "vmodel"],
+            "budget_help": _left(s, c.team, editing.name if editing else None), "name_help": _name_help(c.name),
+            "limits": view.limits_text(editing) if editing else ""}
+
+
+def _client(name: str):
+    return next((c for c in load_snapshot().clients if c.name == name), None)
+
+
+@router.get("/clients/new")
+def new_client_dialog(request: Request) -> HTMLResponse:
+    return render(request, "dialogs/new_client.html", _client_values(ClientForm.read(request.query_params)))
+
+
+@router.post("/clients/new")
+async def new_client(request: Request) -> HTMLResponse:
+    c = ClientForm.read(await request.form())
+    ctx = request.app.state.ctx
+    try:
+        key = await clients.new_client(ctx, name=c.name, team=c.team, budget_text=c.budget, rpm_text=c.rpm,
+                                       tpm_text=c.tpm, models=c.models)
+    except Refused as e:
+        c.problems = by_field(e.problems)
+        return render(request, "dialogs/new_client.html", _client_values(c))
+    except (Unreachable, GatewayRefused) as e:
+        return render(request, "dialogs/new_client.html", _client_values(c, error=f"No key was made: {e}."))
+    settings = ctx.settings
+    base_url = (f"http://{settings.lan_address}:{settings.gateway_port}/v1"
+                if settings.lan_address and settings.gateway_port else "http://[gateway address]:[port]/v1")
+    model = c.models[0] if c.team == "production" and len(c.models) == 1 else (
+        "one of " + ", ".join(sorted(c.models)) if c.team == "production" else "any name in the Models list")
+    r = render(request, "dialogs/client_key.html", page_context(request) | {"key": key, "base_url": base_url,
+                                                                            "model": model})
+    r.headers["Cache-Control"] = "no-store"
+    return r
+
+
+@router.get("/clients/{name}/edit")
+def edit_client_dialog(request: Request, name: str) -> Response:
+    old = _client(name)
+    if old is None:
+        return Response(status_code=404)
+    c = ClientForm.of(old)
+    if "team" in request.query_params:  # a pill was toggled: the form as it is now
+        c = ClientForm.read(request.query_params)
+        c.name, c.team = old.name, old.team
+    return render(request, "dialogs/new_client.html", _client_values(c, old))
+
+
+@router.post("/clients/{name}/edit")
+async def edit_client(request: Request, name: str) -> Response:
+    old = _client(name)
+    if old is None:
+        return Response(status_code=404)
+    c = ClientForm.read(await request.form())
+    c.name, c.team = old.name, old.team
+    try:
+        result = await clients.edit_client(request.app.state.ctx, name, budget_text=c.budget, rpm_text=c.rpm,
+                                           tpm_text=c.tpm, models=c.models)
+    except Refused as e:
+        c.problems = by_field(e.problems)
+        if old.builtin:
+            c.models = sorted(old.models)
+        return render(request, "dialogs/new_client.html", _client_values(c, old))
+    return saved(request, f"{view.display_name(name)} saved.", result)
+
+
+@router.get("/clients/{name}/delete")
+def delete_client_dialog(request: Request, name: str) -> Response:
+    c = _client(name)
+    if c is None or c.builtin:
+        return Response(status_code=404)
+    return render(request, "dialogs/confirm.html", {
+        "title": f"Delete {name}?", "action": f"/fragments/clients/{name}/delete", "button": "Delete",
+        "text": f"Its key key-{name} is deleted in LiteLLM at once: every call with it fails from then on.",
+        "help": "For a new key, create the client again: the new key is shown once."})
+
+
+@router.post("/clients/{name}/delete")
+async def delete_client(request: Request, name: str) -> HTMLResponse:
+    try:
+        await clients.delete_client(request.app.state.ctx, name)
+    except (Refused, Unreachable, GatewayRefused) as e:
+        return _error(request, f"{name} not deleted", e)
+    return page(request, f"{name} deleted, with its key.")
+
+
+def _unknown_alias(hash_: str) -> str | None:
+    from app.services.checks import latest
+
+    run = latest("status")
+    for k in ((run.data or {}).get("unknown_keys") or []) if run else []:
+        if k["hash"] == hash_:
+            return k["alias"] or hash_[:8]
+    return None
+
+
+@router.get("/keys/{hash_}/delete")
+def delete_key_dialog(request: Request, hash_: str) -> Response:
+    alias = _unknown_alias(hash_)
+    if alias is None:
+        return Response(status_code=404)
+    return render(request, "dialogs/confirm.html", {
+        "title": f"Delete {alias}?", "action": f"/fragments/keys/{hash_}/delete", "button": "Delete key",
+        "text": f"{alias} is in LiteLLM but not in this configuration, and can spend from its team. Deleting it "
+                "makes every call with it fail.",
+        "help": "Only keys the last status check found unknown can be deleted here."})
+
+
+@router.post("/keys/{hash_}/delete")
+async def delete_key(request: Request, hash_: str) -> HTMLResponse:
+    alias = _unknown_alias(hash_) or hash_[:8]
+    try:
+        await clients.delete_unknown_key(request.app.state.ctx, hash_)
+    except (Refused, Unreachable, GatewayRefused) as e:
+        return _error(request, f"{alias} not deleted", e)
+    return page(request, f"{alias} deleted.")
+
+
+# Budgets and settings.
+
+BUDGET_FIELDS = ["global_budget", "production_budget", "experiments_budget"]
+
+
+def _budget_values(s: Snapshot, values: dict | None = None, problems: list[Problem] = ()) -> dict:
+    given = {t: sum((c.budget for c in s.clients if c.team == t), Decimal(0)) for t in ("production", "experiments")}
+    fields = [("global_budget", "Global",
+               f"Given out to the teams: {format_budget(sum(s.team_budgets.values(), Decimal(0)))}."),
+              ("production_budget", "Team production", f"Given out to its clients: {format_budget(given['production'])}."),
+              ("experiments_budget", "Team experiments",
+               f"Given out to its clients: {format_budget(given['experiments'])}.")]
+    def placed(p: Problem) -> Problem:  # rules 9 and 10 come from the whole check: put them under their field
+        for prefix, f in (("The teams' budgets", "global_budget"), ("Team production's", "production_budget"),
+                          ("Team experiments'", "experiments_budget")):
+            if not p.field and p.message.startswith(prefix):
+                return Problem(f, p.message)
+        return p
+
+    found = by_field([placed(p) for p in problems])
+    return {"fields": fields, "problems": found,
+            "other": [m for f, ms in found.items() if f not in BUDGET_FIELDS for m in ms],
+            "values": values or {"global_budget": format(s.global_budget, "f"),
+                                 "production_budget": format(s.team_budgets["production"], "f"),
+                                 "experiments_budget": format(s.team_budgets["experiments"], "f")}}
+
+
+@router.get("/budgets")
+def budgets_dialog(request: Request) -> HTMLResponse:
+    return render(request, "dialogs/edit_budgets.html", _budget_values(load_snapshot()))
+
+
+@router.post("/budgets")
+async def budgets(request: Request) -> HTMLResponse:
+    form = await request.form()
+    values = {k: str(form.get(k) or "") for k in BUDGET_FIELDS}
+    try:
+        result = await config.edit_budgets(request.app.state.ctx, values["global_budget"], values["production_budget"],
+                                           values["experiments_budget"])
+    except Refused as e:
+        return render(request, "dialogs/edit_budgets.html", _budget_values(load_snapshot(), values, e.problems))
+    return saved(request, "Budgets saved.", result)
+
+
+SETTING_FIELDS = [
+    ("allowed_hosts", "Allowed hosts", "Hosts a name may be pinned to, separated by spaces. Must match the allowed "
+                                       "providers in your OpenRouter account."),
+    ("default_max_tokens", "Default max tokens", "Output limit for a call that sets none."),
+    ("retention_days", "Spend log retention, days", "How long LiteLLM keeps each call in its spend log."),
+    ("inference_key_name", "Inference key name", "The OpenRouter key the gateway uses, as OpenRouter names it."),
+    ("management_key_expires", "Management key expires",
+     "YYYY-MM-DD, or empty. Only needed when OpenRouter doesn't report the key's expiry."),
+]
+
+
+def _settings_values(request: Request, values: dict | None = None, problems: list[Problem] = ()) -> dict:
+    s = load_snapshot()
+    found = by_field(list(problems))
+    ids = [f for f, _, _ in SETTING_FIELDS]
+    return page_context(request) | {
+        "editing_settings": True, "settings_fields": SETTING_FIELDS, "settings_problems": found,
+        "settings_other": [m for f, ms in found.items() if f not in ids for m in ms],
+        "settings_values": values or {
+            "allowed_hosts": " ".join(s.allowed_hosts), "default_max_tokens": str(s.default_max_tokens),
+            "retention_days": str(s.retention_days), "inference_key_name": s.inference_key_name,
+            "management_key_expires": s.management_key_expires.isoformat() if s.management_key_expires else ""}}
+
+
+@router.get("/settings")
+def settings_form(request: Request) -> HTMLResponse:
+    return render(request, "partials/settings.html", _settings_values(request))
+
+
+@router.post("/settings")
+async def settings(request: Request) -> HTMLResponse:
+    form = await request.form()
+    values = {f: str(form.get(f) or "") for f, _, _ in SETTING_FIELDS}
+    try:
+        result = await config.edit_settings(
+            request.app.state.ctx, allowed_hosts_text=values["allowed_hosts"],
+            default_max_tokens_text=values["default_max_tokens"], retention_text=values["retention_days"],
+            inference_key_name=values["inference_key_name"],
+            management_key_expires_text=values["management_key_expires"],
+            metrics_enabled=load_snapshot().metrics_enabled)
+    except Refused as e:
+        return render(request, "partials/settings.html", _settings_values(request, values, e.problems))
+    return saved(request, "Settings saved.", result)
+
+
+# The field checks: the same rules as saving, as the field is typed.
+
+def _client_check(name: str, form, s: Snapshot) -> tuple[list[Problem], str] | None:
+    editing = form.get("editing") or None
+    if name == "name":
+        value = str(form.get("name") or "")
+        return check_client_name(value, s), _name_help(value)
+    team = str(form.get("team") or "production")
+    if name == "budget":
+        budget, problems = check_budget_text(str(form.get("budget") or ""))
+        if budget is not None and team in s.team_budgets:
+            problems = check_client_budget(team, budget, s, editing=editing)
+        return problems, _left(s, team, editing)
+    if name in ("rpm", "tpm"):
+        return check_limit_text(str(form.get(name) or ""), True, field=name)[1], ""
+    return None
+
+
+def _settings_check(name: str, form, s: Snapshot) -> list[Problem] | None:
+    value = str(form.get(name) or "")
+    if name == "allowed_hosts":
+        hosts = value.split()
+        if not hosts or not all(config._HOST.fullmatch(h) for h in hosts):
+            return [Problem(name, "Host names: lowercase letters, digits and - only.")]
+        return [p for host in s.allowed_hosts if host not in hosts for p in check_remove_host(host, s)]
+    if name in ("default_max_tokens", "retention_days"):
+        return config._whole(value, name)[1]
+    if name in ("inference_key_name", "management_key_expires"):
+        return []  # checked on save: empty name, or a date that doesn't parse
+    return None
+
+
+@router.post("/check/{group}/{name}")
+async def check_field(request: Request, group: str, name: str) -> Response:
+    if group == "model":
+        return await check_model_field(request, name)
+    form, s = await request.form(), load_snapshot()
+    found, help_text = None, ""
+    if group == "client":
+        checked = _client_check(name, form, s)
+        if checked is not None:
+            found, help_text = checked
+    elif group == "budgets" and name in BUDGET_FIELDS:
+        found = check_budget_text(str(form.get(name) or ""), field=name)[1]
+    elif group == "settings":
+        found = _settings_check(name, form, s)
+        help_text = next((h for f, _, h in SETTING_FIELDS if f == name), "")
+    if found is None:
+        return HTMLResponse(status_code=404)
+    return render(request, "dialogs/errors.html", {"messages": [p.message for p in found], "help": help_text})

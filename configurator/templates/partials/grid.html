@@ -1,5 +1,5 @@
 {% set n = grid.cols | length %}
-<section id="grid" class="card" aria-label="Clients and models">
+<section id="grid"{% if oob %} hx-swap-oob="true"{% endif %} class="card" aria-label="Clients and models">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px">
 <div><h2 style="margin: 0; font-size: 18px">Who can call what</h2><p class="help">Teams set the outer limit: production calls virtual models only, experiments call all models. Each client's key is in one team.</p></div>
 <button class="btn pri" type="button" hx-get="/fragments/clients/new" hx-target="#dialog"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>New client</button>
