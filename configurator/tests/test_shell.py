@@ -92,3 +92,21 @@ def test_tokens_exactly():
                   "--oktint: #12261a", "--due: #e8b84a", "--duetint: #2a2313", "--bad: #ff8a80",
                   "--badtint: #2d1617", "--track: #3a424e"):
         assert token in css
+
+
+def test_a_dialog_takes_the_focus_itself_not_its_close_button(logged_in):
+    # The mockups show no focus ring on the close button; Tab still reaches the first control.
+    html = logged_in.get("/").text
+    assert '<dialog id="dialog" class="dlg" tabindex="-1">' in html
+    js = logged_in.get("/static/js/configurator.js").text
+    assert "dialog.showModal();\n    dialog.focus();" in js
+    css = logged_in.get("/static/css/configurator.css").text
+    assert "dialog.dlg:focus { outline: none; }" in css
+
+
+def test_own_css_and_js_carry_the_commit_so_an_update_is_not_hidden_by_the_cache(client, logged_in):
+    # The vendored files carry their version in their names; ours carry the commit the image was built from.
+    commit = client.app.state.settings.commit
+    for html in (logged_in.get("/").text, client.get("/login").text):
+        assert f'href="/static/css/configurator.css?v={commit}"' in html
+    assert f'src="/static/js/configurator.js?v={commit}"' in logged_in.get("/").text

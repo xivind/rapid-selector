@@ -95,7 +95,7 @@ def _effort_options(levels, default: str | None) -> list[tuple[str, str]]:
 async def _add_values(request: Request, f: AddForm, regenerate: bool) -> dict:
     """Everything the Add model dialog shows. regenerate: fill Name, Max tokens and effort in from the pick."""
     ctx, s = request.app.state.ctx, load_snapshot()
-    vmodels = [m for m in s.models if m.kind == "vmodel"]
+    vmodels = [m for m in view.shown_order(s.models) if m.kind == "vmodel"]
     if f.vmodel and not f.use_as.startswith("vmodel-"):
         f.use_as = f.vmodel
     current = next((m for m in vmodels if m.name == f.use_as), None)
@@ -111,7 +111,8 @@ async def _add_values(request: Request, f: AddForm, regenerate: bool) -> dict:
         model = next((m for m in models if m.id == f.model_id), None)
         if model:
             eps = await fresh_endpoints(ctx.openrouter, model.id)
-            rows = [(ep, *pickable(ep, s.allowed_hosts)) for ep in eps]
+            # The ones that can be picked first (the mockup), each kind in OpenRouter's order.
+            rows = sorted(((ep, *pickable(ep, s.allowed_hosts)) for ep in eps), key=lambda r: not r[1])
             ok_tags = [ep.tag for ep, ok, _ in rows if ok]
             if f.tag not in ok_tags:
                 f.tag = (current.endpoint if current and current.endpoint in ok_tags else (ok_tags or [""])[0])
@@ -323,7 +324,8 @@ async def apply(request: Request) -> HTMLResponse:
 # The smoke test: costs money, so it always asks first, with the estimate.
 
 def _smoke_names(s: Snapshot, names: list[str]):
-    picked = [m for m in s.models if m.name in names] if names else [m for m in s.models if m.kind == "vmodel"]
+    shown = view.shown_order(s.models)
+    picked = [m for m in shown if m.name in names] if names else [m for m in shown if m.kind == "vmodel"]
     return picked
 
 
@@ -392,7 +394,7 @@ def _name_help(name: str) -> str:
 
 def _client_values(c: ClientForm, editing=None, error: str | None = None) -> dict:
     s = load_snapshot()
-    return {"c": c, "editing": editing, "error": error, "vmodels": [m.name for m in s.models if m.kind == "vmodel"],
+    return {"c": c, "editing": editing, "error": error, "vmodels": [m.name for m in view.shown_order(s.models) if m.kind == "vmodel"],
             "budget_help": _left(s, c.team, editing.name if editing else None), "name_help": _name_help(c.name),
             "limits": view.limits_text(editing) if editing else ""}
 

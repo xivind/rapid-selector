@@ -237,3 +237,11 @@ def test_budget_check_while_editing_leaves_out_the_client_itself(ui):
     assert '<input type="hidden" name="editing" value="open-webui">' in r.text
     r = ui.post("/fragments/check/client/budget", data={"team": "production", "budget": "6", "editing": "open-webui"})
     assert 'class="err"' not in r.text and "Team production has $6 left of $6." in r.text
+
+
+def test_new_client_lists_the_virtual_models_in_the_mockups_order(ui):
+    import re
+    html = ui.get("/fragments/clients/new").text
+    names = list(dict.fromkeys(re.findall(r'value="(vmodel-[a-z-]+)"', html)))
+    assert names == ["vmodel-simple-chat", "vmodel-advanced-chat", "vmodel-simple-agent", "vmodel-advanced-agent",
+                     "vmodel-coding"]

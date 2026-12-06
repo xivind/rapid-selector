@@ -76,7 +76,7 @@ async def test_status_key_disabled(bats, fake_openrouter):
 
 async def test_status_team_above_80(bats, fake_litellm):
     fake_litellm.teams["team-production"]["spend"] = 19.3
-    assert await one_warning(bats) == "team team-production's budget is 241% spent ($19.30 of $8.00)"
+    assert await one_warning(bats) == "team-production's budget is 241% spent ($19.30 of $8.00)"
 
 
 async def test_status_global_above_80(bats, fake_litellm):

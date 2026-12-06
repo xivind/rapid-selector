@@ -195,8 +195,20 @@ def _grid(s: Snapshot) -> dict:
         return {"name": m.name, "cells": [{"col": col["id"], "on": on(m, col), "team": col["team"],
                                            "edge": col["edge"]} for col in cols]}
 
-    return {"cols": cols, "vrows": [row(m) for m in s.models if m.kind == "vmodel"],
-            "mrows": [row(m) for m in s.models if m.kind == "experiment"]}
+    models = shown_order(s.models)
+    return {"cols": cols, "vrows": [row(m) for m in models if m.kind == "vmodel"],
+            "mrows": [row(m) for m in models if m.kind == "experiment"]}
+
+
+# The page's order (the mockups): the chat virtual models, the agent ones and coding, then added virtual models
+# and the model@host names in the order they were added.
+SHOWN_FIRST = ("vmodel-simple-chat", "vmodel-advanced-chat", "vmodel-simple-agent", "vmodel-advanced-agent",
+               "vmodel-coding")
+
+
+def shown_order(models) -> list:
+    rank = {name: i for i, name in enumerate(SHOWN_FIRST)}
+    return sorted(models, key=lambda m: (m.kind != "vmodel", rank.get(m.name, len(rank))))
 
 
 def _budgets(s: Snapshot) -> list[dict]:
@@ -228,6 +240,6 @@ def configuration(now: datetime) -> dict:
                     "endpoint": m.endpoint, "max": m.max_tokens,
                     "effort": f"effort: {m.reasoning_effort or 'default'}" if m.reasoning else "",
                     "inp": rate(m.input_price), "out": rate(m.output_price), "cache": rate(m.cache_read_price)}
-                   for m in s.models],
+                   for m in shown_order(s.models)],
         "budgets": _budgets(s), "rules": RULES, "gateway_url": None,
     }

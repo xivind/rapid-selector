@@ -67,7 +67,10 @@ document.addEventListener("click", (event) => {
 // A dialog's content arrives by htmx into <dialog id="dialog">; open it once it is there.
 document.body.addEventListener("htmx:afterSwap", (event) => {
   const dialog = document.getElementById("dialog");
-  if (event.detail.target === dialog && dialog.innerHTML.trim() && !dialog.open) dialog.showModal();
+  if (event.detail.target === dialog && dialog.innerHTML.trim() && !dialog.open) {
+    dialog.showModal();
+    dialog.focus(); // the dialog itself, not its close button (no focus ring on open, as the mockups)
+  }
 });
 
 // After a save the server sends HX-Trigger: {"closeDialog": true} with the refreshed page.

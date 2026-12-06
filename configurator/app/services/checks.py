@@ -183,7 +183,7 @@ async def run_status(ctx: CheckContext) -> CheckRun:
         g = d["gateway"]
         budgets = [{"name": "the global budget", "spend": g["spend_usd"], "budget": g["budget_usd"],
                     "reset_at": g["reset_at"]}]
-        budgets += [{"name": f"team {t['id']}'s budget", "spend": t["spend_usd"], "budget": t["budget_usd"],
+        budgets += [{"name": f"{t['id']}'s budget", "spend": t["spend_usd"], "budget": t["budget_usd"],
                      "reset_at": t["reset_at"]} for t in d["teams"]]
 
     if d["balance_usd"] is not None and d["balance_usd"] < LOW_BALANCE:

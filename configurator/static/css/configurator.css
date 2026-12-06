@@ -39,6 +39,7 @@ body { margin: 0; background: var(--bg); color-scheme: dark; }
 .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Dialogs: a native <dialog>, filled by htmx. */
+dialog.dlg:focus { outline: none; }
 dialog.dlg { padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); box-shadow: 0 24px 64px rgba(0,0,0,.45); max-width: calc(100vw - 32px); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; }
 dialog.dlg::backdrop { background: rgba(5, 8, 12, .72); }
 

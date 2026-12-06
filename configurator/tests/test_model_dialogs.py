@@ -274,3 +274,11 @@ def test_smoke_gateway_down(ui, fake_litellm):
     fake_litellm.down = True
     r = ui.post("/fragments/smoke", data={"names": "vmodel-coding"})
     assert "The gateway can&#39;t be reached" in r.text
+
+
+def test_endpoints_that_can_be_picked_come_first(ui):
+    # As the mockup: the picked kind first, then the others, each in OpenRouter's order.
+    r = ui.get("/fragments/models/endpoints", params={"model_id": KIMI})
+    rows = r.text.split('<label class="row"')[1:]
+    picked = [" disabled" not in x for x in rows]
+    assert picked == sorted(picked, reverse=True) and picked[0] and not picked[-1]

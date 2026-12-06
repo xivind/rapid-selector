@@ -280,3 +280,21 @@ def test_warnings_newest_first(page):
     assert "Newest first. Each goes away once fixed." in html
     order = [html.index(t) for t in ("balance $1.20", "kimi-k3@deepinfra (deepinfra/mxfp4)", "Reconciliation: 1 line")]
     assert order == sorted(order)
+
+
+MOCKUP_ORDER = ["vmodel-simple-chat", "vmodel-advanced-chat", "vmodel-simple-agent", "vmodel-advanced-agent",
+                "vmodel-coding"]
+
+
+def test_virtual_models_show_in_the_mockups_order_with_added_ones_after(page):
+    s = load_snapshot()
+    extra = next(m for m in s.models if m.name == "vmodel-coding")
+    import dataclasses
+    save_snapshot(dataclasses.replace(s, models=(dataclasses.replace(extra, name="vmodel-added", default=False),)
+                                      + s.models))
+    _, p = page()
+    grid_rows = list(dict.fromkeys(row for row, _ in p.cells))
+    assert grid_rows == MOCKUP_ORDER + ["vmodel-added", "gpt-oss-120b@coreweave", "kimi-k3@deepinfra"]
+    models = [t for t in p.texts if t in grid_rows]
+    # The Models section repeats the names after the grid, in the same order.
+    assert models[len(grid_rows):] == grid_rows
