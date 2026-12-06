@@ -4,14 +4,8 @@ from decimal import Decimal
 import pytest
 
 from app.money import usd
-from app.services.seed import seed_if_empty
 from app.services.snapshot import ClientSpec, load_snapshot, save_snapshot
 
-
-@pytest.fixture
-def seeded(db, example, settings):
-    seed_if_empty(example, settings)
-    return load_snapshot()
 
 
 def test_save_load_round_trip(seeded):

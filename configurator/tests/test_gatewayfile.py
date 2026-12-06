@@ -5,14 +5,8 @@ import yaml
 
 from app.money import usd
 from app.services.gatewayfile import render, write_atomic
-from app.services.seed import seed_if_empty
 from app.services.snapshot import load_snapshot
 
-
-@pytest.fixture
-def seeded(db, example, settings):
-    seed_if_empty(example, settings)
-    return load_snapshot()
 
 
 def test_round_trip_equals_example(seeded, example):

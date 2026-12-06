@@ -92,3 +92,13 @@ def litellm(fake_litellm):
     from app.services.litellm import LiteLLMClient
 
     return LiteLLMClient(fake_litellm.base_url, fake_litellm.master_key, transport=fake_litellm.transport)
+
+
+@pytest.fixture
+def seeded(db, example, settings):
+    """The configuration a first start gives, as a Snapshot."""
+    from app.services.seed import seed_if_empty
+    from app.services.snapshot import load_snapshot
+
+    seed_if_empty(example, settings)
+    return load_snapshot()
