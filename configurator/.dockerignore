@@ -1,0 +1,10 @@
+# Only requirements.txt, app/, templates/ and static/ go into the image.
+.venv/
+tests/
+.coverage
+**/__pycache__/
+requirements*.in
+requirements-dev.txt
+pyproject.toml
+Dockerfile
+.dockerignore

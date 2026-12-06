@@ -20,6 +20,13 @@ export RAPIDSELECTOR_ROOT
 
 if [ "${1:-}" = "run-script" ]; then load_settings_and_secrets with-optional; else load_settings_and_secrets; fi
 
+# For the configurator: it runs as this user, so config/gateway.yaml stays the owner's, and shows
+# the commit it was built from.
+RAPIDSELECTOR_UID="$(id -u)"
+RAPIDSELECTOR_GID="$(id -g)"
+RAPIDSELECTOR_COMMIT="$(git -C "$RAPIDSELECTOR_ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+export RAPIDSELECTOR_UID RAPIDSELECTOR_GID RAPIDSELECTOR_COMMIT
+
 if [ "${1:-}" = "run-script" ]; then
   shift
   [ "$#" -ge 1 ] || die 2 "usage: rapidselector.sh run-script <script> [args...]"

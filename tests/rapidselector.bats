@@ -20,7 +20,8 @@ setup() {
   echo "ARGS=$*"
   for n in POSTGRES_PASSWORD LITELLM_MASTER_KEY LITELLM_SALT_KEY LITELLM_UI_PASSWORD \
            RAPIDSELECTOR_OPENROUTER_KEY WEBUI_SECRET_KEY KEY_OPEN_WEBUI KEY_NODE_RED KEY_OPENCODE KEY_SYSTEM_TESTS \
-           OPENROUTER_MANAGEMENT_KEY KEY_SYSTEM_SCRIPTS; do
+           OPENROUTER_MANAGEMENT_KEY KEY_SYSTEM_SCRIPTS CONFIGURATOR_PASSWORD CONFIGURATOR_SECRET_KEY \
+           RAPIDSELECTOR_UID RAPIDSELECTOR_GID RAPIDSELECTOR_COMMIT; do
     printf '%s=%s\n' "$n" "${!n}"
   done
 } >> "$DOCKER_CALL_LOG"
@@ -47,7 +48,7 @@ all_secrets_lines() {
   local n
   for n in POSTGRES_PASSWORD LITELLM_MASTER_KEY LITELLM_SALT_KEY LITELLM_UI_PASSWORD \
            RAPIDSELECTOR_OPENROUTER_KEY WEBUI_SECRET_KEY KEY_OPEN_WEBUI KEY_NODE_RED KEY_OPENCODE KEY_SYSTEM_TESTS \
-           OPENROUTER_MANAGEMENT_KEY KEY_SYSTEM_SCRIPTS; do
+           OPENROUTER_MANAGEMENT_KEY KEY_SYSTEM_SCRIPTS CONFIGURATOR_PASSWORD CONFIGURATOR_SECRET_KEY; do
     echo "$n=v-$n"
   done
 }
@@ -112,8 +113,8 @@ blob_json() {
   run "$REPO/rapidselector.sh" up -d
   [ "$status" -eq 0 ]
   grep -qx "ARGS=compose up -d" "$DOCKER_CALL_LOG"
-  # Every required secret; the optional management key is fetched for run-script only.
-  while read -r line; do grep -qxF "$line" "$DOCKER_CALL_LOG"; done < <(all_secrets_lines | grep -v '^OPENROUTER_MANAGEMENT_KEY=')
+  # Every secret, the optional management key too: the configurator reads it.
+  while read -r line; do grep -qxF "$line" "$DOCKER_CALL_LOG"; done < <(all_secrets_lines)
 }
 
 @test "missing blob field exits 3 and names the field without calling docker" {
@@ -245,15 +246,26 @@ rules_env() {
   grep -qx "OPENROUTER_MANAGEMENT_KEY=" "$DOCKER_CALL_LOG"
 }
 
-@test "secrets-service source: the management key is fetched for run-script only" {
+@test "secrets-service source: the management key reaches compose and run-script" {
   blob_json > "$ARTIFACTS/secrets.json"
   secrets_service_env
   run "$REPO/rapidselector.sh" up
   [ "$status" -eq 0 ]
-  grep -qx "OPENROUTER_MANAGEMENT_KEY=" "$DOCKER_CALL_LOG"
+  # The configurator holds it (read-only), so every command passes it on, not only run-script.
+  grep -qx "OPENROUTER_MANAGEMENT_KEY=v-OPENROUTER_MANAGEMENT_KEY" "$DOCKER_CALL_LOG"
   run "$REPO/rapidselector.sh" run-script bash -c 'echo "key=${OPENROUTER_MANAGEMENT_KEY:-unset}"'
   [ "$status" -eq 0 ]
   [ "$output" = "key=v-OPENROUTER_MANAGEMENT_KEY" ]
+}
+
+@test "every command passes the host user and the commit, for the configurator" {
+  mapfile -t lines < <(all_secrets_lines)
+  write_env env "${lines[@]}"
+  run "$REPO/rapidselector.sh" ps
+  [ "$status" -eq 0 ]
+  grep -qx "RAPIDSELECTOR_UID=$(id -u)" "$DOCKER_CALL_LOG"
+  grep -qx "RAPIDSELECTOR_GID=$(id -g)" "$DOCKER_CALL_LOG"
+  grep -qx "RAPIDSELECTOR_COMMIT=$(git -C "$REPO" rev-parse --short HEAD)" "$DOCKER_CALL_LOG"
 }
 
 @test "secrets-service source: an app's key is fetched for run-script" {

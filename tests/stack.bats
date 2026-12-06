@@ -66,5 +66,9 @@ compose_config() {
   while read -r image; do
     [[ "$image" == *:* ]]
     [[ "$image" != *:latest ]]
-  done < <(jq -r '.services[] | .image' <<<"$config")
+  done < <(jq -r '.services[] | select(.build == null) | .image' <<<"$config")
+  # The one we build is pinned through its base image.
+  [ "$(jq -r '[.services[] | select(.build != null) | .image] | join(",")' <<<"$config")" = "rapidselector-configurator" ]
+  base="$(sed -nE 's/^FROM[[:space:]]+([^[:space:]]+).*/\1/p' "$REPO/configurator/Dockerfile")"
+  [[ "$base" == *:* ]] && [[ "$base" != *:latest ]]
 }
