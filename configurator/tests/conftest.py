@@ -41,3 +41,21 @@ def clock():
 def client(settings, clock):
     with TestClient(create_app(settings, clock=clock, start_scheduler=False)) as c:
         yield c
+
+
+REPO = __import__("pathlib").Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def example():
+    """The real config/gateway.example.yaml, so the seed follows the example as it changes."""
+    return REPO / "config" / "gateway.example.yaml"
+
+
+@pytest.fixture
+def db(tmp_path):
+    from app.storage.db import database, open_database
+
+    open_database(tmp_path / "configurator.sqlite")
+    yield database
+    database.close()
