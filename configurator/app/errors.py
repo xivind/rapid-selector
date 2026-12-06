@@ -20,3 +20,29 @@ class Unreachable(Exception):
         super().__init__(f"{source} unreachable: {detail}" if detail else f"{source} unreachable")
         self.source = source  # "gateway", "openrouter" or "management"
         self.detail = detail
+
+
+class ManagementMissing(Exception):
+    """No OpenRouter management key is set: the checks that need it are skipped, which is not a warning."""
+
+
+class NotPermitted(Exception):
+    """The management key may not read a figure (401 or 403)."""
+
+    def __init__(self, figure: str, detail: str):
+        super().__init__(f"the management key cannot read the {figure}: {detail}")
+        self.figure = figure
+        self.detail = detail
+
+
+class InferenceKeyProblem(Exception):
+    """The gateway's OpenRouter key cannot be found by its name, or the name is not unique."""
+
+
+class GatewayRefused(Exception):
+    """LiteLLM answered, and refused."""
+
+    def __init__(self, status: int, message: str):
+        super().__init__(f"the gateway refused ({status}): {message}")
+        self.status = status
+        self.message = message

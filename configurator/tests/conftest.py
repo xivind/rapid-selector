@@ -59,3 +59,22 @@ def db(tmp_path):
     open_database(tmp_path / "configurator.sqlite")
     yield database
     database.close()
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+@pytest.fixture
+def fake_openrouter():
+    from tests.fakes import FakeOpenRouter
+
+    return FakeOpenRouter()
+
+
+@pytest.fixture
+def openrouter(fake_openrouter):
+    from app.services.openrouter import OpenRouterClient
+
+    return OpenRouterClient(fake_openrouter.base_url, fake_openrouter.management_key, transport=fake_openrouter.transport)
