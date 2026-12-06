@@ -12,7 +12,7 @@ from app.services.snapshot import Snapshot
 BUILTIN_CLIENTS = ("open-webui", "system-tests")
 _WORD = re.compile(r"[a-z0-9-]+")
 _VMODEL = re.compile(r"vmodel-[a-z0-9-]+")
-_MODEL_HOST = re.compile(r"[a-z0-9-]+@[a-z0-9-]+")
+_MODEL_HOST = re.compile(r"[a-z0-9.-]+@[a-z0-9-]+")  # model ids carry dots: v4.1, llama-3.1
 _AMOUNT = re.compile(r"\d+(\.\d+)?")
 _WHOLE = re.compile(r"\d+")
 
@@ -106,7 +106,7 @@ def check_model_host_name(name: str, s: Snapshot) -> list[Problem]:
     if name.startswith("vmodel-"):
         return [Problem("name", "Only virtual models start with vmodel-.")]
     if not _MODEL_HOST.fullmatch(name):
-        return [Problem("name", "Lowercase letters, digits, - and one @, as model@host.")]
+        return [Problem("name", "Lowercase letters, digits, . and -, and one @, as model@host.")]
     if _taken(name, s):
         return [Problem("name", TAKEN)]
     return []
@@ -192,10 +192,10 @@ def check_remove_host(host: str, s: Snapshot) -> list[Problem]:
 def check_remove_model(name: str, s: Snapshot) -> list[Problem]:
     m = s.model(name)
     if m.default:
-        return [Problem("", "A default virtual model can't be removed.")]
+        return [Problem("", "A default virtual model cannot be removed.")]
     callers = [c.name for c in s.clients if name in c.models]
     return [Problem("", f"Still called by {', '.join(callers)}.")] if callers else []
 
 
 def check_delete_client(name: str, s: Snapshot) -> list[Problem]:
-    return [Problem("", "A built-in client can't be deleted.")] if s.client(name).builtin else []
+    return [Problem("", "A built-in client cannot be deleted.")] if s.client(name).builtin else []

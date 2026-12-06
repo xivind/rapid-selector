@@ -150,10 +150,10 @@ def test_vmodel_name_prefix_enforced(base):
 
 def test_field_model_host_name(base):
     assert check_model_host_name("qwen3-8b@deepinfra", base) == []
-    assert messages(check_model_host_name("qwen3.8b@deepinfra", base)) == [
-        "Lowercase letters, digits, - and one @, as model@host."]
-    assert messages(check_model_host_name("qwen@deep@infra", base)) == [
-        "Lowercase letters, digits, - and one @, as model@host."]
+    assert check_model_host_name("deepseek-v4.1-flash@deepinfra", base) == []
+    for bad in ("Qwen3@deepinfra", "qwen_3@deepinfra", "qwen@deep@infra", "qwen@deep.infra", "qwen"):
+        assert messages(check_model_host_name(bad, base)) == [
+            "Lowercase letters, digits, . and -, and one @, as model@host."]
     assert messages(check_model_host_name("kimi-k3@deepinfra", base)) == ["That name is taken."]
 
 
@@ -242,7 +242,7 @@ def test_remove_host_in_use(base):
 
 def test_remove_model(base):
     assert check_remove_model("kimi-k3@deepinfra", base) == []
-    assert messages(check_remove_model("vmodel-coding", base)) == ["A default virtual model can't be removed."]
+    assert messages(check_remove_model("vmodel-coding", base)) == ["A default virtual model cannot be removed."]
     added = base.model("vmodel-coding").replace(name="vmodel-coding-2", default=False)
     s = base.replace(models=base.models + (added,))
     assert check_remove_model("vmodel-coding-2", s) == []
@@ -254,4 +254,4 @@ def test_remove_model(base):
 def test_delete_client(base):
     s = base.replace(clients=base.clients + (client("opencode", "1"),))
     assert check_delete_client("opencode", s) == []
-    assert messages(check_delete_client("open-webui", s)) == ["A built-in client can't be deleted."]
+    assert messages(check_delete_client("open-webui", s)) == ["A built-in client cannot be deleted."]

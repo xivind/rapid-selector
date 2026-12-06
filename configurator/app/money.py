@@ -37,3 +37,10 @@ def format_budget(d: Decimal) -> str:
 def per_million(price: Decimal) -> Decimal:
     """A per-token price as USD per million tokens."""
     return (price * 1_000_000).normalize()
+
+
+def format_price(price: Decimal) -> str:
+    """A per-token price as the page shows it: USD per million tokens, every digit kept, at least 2 decimals."""
+    text = format(per_million(price), "f")
+    whole, _, cents = text.partition(".")
+    return f"${whole}.{cents.ljust(2, '0')}"

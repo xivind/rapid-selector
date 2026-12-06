@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.money import format_budget, format_money, per_million, usd
+from app.money import format_budget, format_money, format_price, per_million, usd
 
 
 @pytest.mark.parametrize("value, text", [
@@ -41,3 +41,11 @@ def test_usd_refuses_bad_text():
 def test_per_million():
     assert per_million(usd("0.00000014")) == Decimal("0.14")
     assert per_million(usd("0.0000000042")) == Decimal("0.0042")
+
+
+@pytest.mark.parametrize("per_token, text", [
+    ("0.00000014", "$0.14"), ("0.00001425", "$14.25"), ("0.0000000042", "$0.0042"), ("0.000000285", "$0.285"),
+    ("0.000002", "$2.00"), ("0.0000000185", "$0.0185"),
+])
+def test_price_per_million_as_the_mockups(per_token, text):
+    assert format_price(usd(per_token)) == text
