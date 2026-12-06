@@ -34,7 +34,7 @@ What success looks like:
 - A write-capable OpenRouter management key in the container.
 - Any part of the running stack (gateway, Open WebUI, clients) depending on the configurator at run time.
 - Rules checked in the browser and on the server separately, so they can drift.
-- Coupling to the owner's home: secrets-service, backup-orchestrator, Prometheus and Grafana stay optional.
+- Coupling to the owner's home: secrets-service, a backup integration, Prometheus and Grafana stay optional.
 
 ## Approaches considered
 
@@ -275,7 +275,7 @@ Two things are backed up, both needed:
 - **The configurator's database** (new): models, clients, budgets and settings. It is backed up like Postgres: a consistent copy through the container (SQLite's backup command, run inside it and streamed out), never a copy of a file in use. The README's fallback gives the one command.
 - **`config/`** (as today, unchanged): this home's own files. After the switch it holds `gateway.yaml` (generated, but kept so a restore works before the configurator is up), `model-findings.md` (the editable Insights file) and `notes.md`. `docs/provider-facts.md`, the other Insights file, is in git.
 
-Secrets are in neither, so `.env` must be kept safe as before. In the owner's home, backup-orchestrator gains a job for the database, and the `config/` job stays; that is done in the `production` repository at the very end (owner, 2026-12-05), with Grafana's job count going from 12 to 13.
+Secrets are in neither, so `.env` must be kept safe as before. A home with a backup integration adds a job for the database and keeps the one for `config/`; the owner's own changes are made in their own repository at the very end (owner, 2026-12-05).
 
 ## Testing
 
