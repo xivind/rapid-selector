@@ -11,6 +11,7 @@ from app.money import format_money
 from app.services.context import CheckContext
 from app.services.livelist import check_against_live, store_models
 from app.services.rules import rule_global_fits_key_limit
+from app.services.litellm import key_hash
 from app.services.snapshot import Snapshot, load_snapshot
 from app.storage.models import CheckRun, ModelRow, Setting, State
 
@@ -129,9 +130,11 @@ async def _gateway_part(ctx: CheckContext, s: Snapshot, d: dict) -> None:
             raise
         d["teams"].append({"id": t["team_id"], "spend_usd": _dec(t.get("spend")), "budget_usd": _dec(t.get("max_budget")),
                            "reset_at": t.get("budget_reset_at")})
-    aliases = {f"key-{c.name}" for c in s.clients}
+    # Known by hash, not by name: an old key named like a client must still show, to be deleted.
+    known = {c.key_hash for c in s.clients if c.key_hash} | {
+        key_hash(ctx.settings.key_open_webui), key_hash(ctx.settings.key_system_tests)}
     d["unknown_keys"] = [{"hash": k["token"], "alias": k.get("key_alias"), "team_id": k.get("team_id")}
-                         for k in await gw.list_keys() if k.get("key_alias") not in aliases]
+                         for k in await gw.list_keys() if k.get("token") not in known]
     running = await gw.running_settings()
     d["running"] = {"global_budget": running.global_budget, "retention_days": running.retention_days,
                     "version": running.version}

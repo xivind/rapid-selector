@@ -170,6 +170,26 @@ async def test_status_unknown_keys(bats, fake_litellm, settings):
     assert run.data["warnings"] == ["Unknown key key-node-red in LiteLLM.", "Unknown key bbbbbbbb in LiteLLM."]
 
 
+async def test_status_knows_keys_by_hash_not_by_name(bats, fake_litellm, settings):
+    # Review: an old key named like a client (key-open-webui, a script's key-opencode) is still unknown, so it
+    # can be deleted at the switch; an added client's key is known by the hash stored when it was made.
+    from app.services.litellm import key_hash
+    from app.services.snapshot import ClientSpec, load_snapshot, save_snapshot
+
+    s = load_snapshot()
+    save_snapshot(s.replace(clients=s.clients + (ClientSpec(name="opencode", team="production", budget=1, rpm=30,
+                                                            tpm=1000, models=("vmodel-coding",), builtin=False,
+                                                            key_hash="cc" * 32),)))
+    fake_litellm.keys = {
+        key_hash(settings.key_system_tests): {"token": key_hash(settings.key_system_tests), "key_alias": "key-system-tests"},
+        "dd" * 32: {"token": "dd" * 32, "key_alias": "key-open-webui", "team_id": "team-production"},
+        "cc" * 32: {"token": "cc" * 32, "key_alias": "key-opencode", "team_id": "team-production"},
+        "ee" * 32: {"token": "ee" * 32, "key_alias": "key-opencode", "team_id": "team-production"},
+    }
+    run = await checks.run_status(bats)
+    assert [k["hash"] for k in run.data["unknown_keys"]] == ["dd" * 32, "ee" * 32]
+
+
 async def test_restart_needed(bats, fake_litellm, seeded):
     await apply(bats, seeded)
     fake_litellm.models = model_info(seeded)
