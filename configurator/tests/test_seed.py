@@ -39,5 +39,5 @@ def test_seed_only_when_empty(db, example, settings):
 
 def test_seed_writes_no_file_and_applies_nothing(db, example, settings):
     seed_if_empty(example, settings)
-    assert list(settings.config_dir.iterdir()) == []
+    assert [f.name for f in settings.config_dir.iterdir()] == ["gateway.example.yaml"]
     assert not State.get_or_none(State.key == "applied_once")

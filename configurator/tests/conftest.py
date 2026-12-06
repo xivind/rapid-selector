@@ -1,6 +1,8 @@
 """Shared fixtures: fake secrets, settings pointing at temporary folders, a fixed clock."""
 
+import shutil
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,12 +11,15 @@ from app.main import create_app
 from app.settings import Settings
 
 FIXED_NOW = datetime(2026, 12, 6, 19, 4, 5, tzinfo=timezone.utc)
+REPO = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
 def env(tmp_path):
     (tmp_path / "config").mkdir()
     (tmp_path / "data").mkdir()
+    # The example is in the config folder, as ./config is mounted at /config.
+    shutil.copy(REPO / "config" / "gateway.example.yaml", tmp_path / "config")
     return {
         "CONFIGURATOR_PASSWORD": "test-password-not-real",
         "CONFIGURATOR_SECRET_KEY": "test-secret-key-not-real",
@@ -38,12 +43,11 @@ def clock():
 
 
 @pytest.fixture
-def client(settings, clock):
-    with TestClient(create_app(settings, clock=clock, start_scheduler=False)) as c:
+def client(settings, clock, openrouter, litellm):
+    with TestClient(create_app(settings, clock=clock, openrouter=openrouter, litellm=litellm,
+                               start_scheduler=False)) as c:
         yield c
 
-
-REPO = __import__("pathlib").Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture

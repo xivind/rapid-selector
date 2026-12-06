@@ -122,7 +122,7 @@ class FakeLiteLLM(_Fake):
         self.teams: dict[str, dict] = {}
         self.keys: dict[str, dict] = {}  # by hash
         self.models: list[dict] = []
-        self.global_row = {"spend": 1.23, "max_budget": 10.0, "budget_reset_at": "2026-12-31T00:00:00Z"}
+        self.global_row = {"spend": 1.23, "max_budget": 10.0, "budget_reset_at": "2027-01-01T00:00:00Z"}
         self.activity_pages = [fixture("gateway-daily-activity.json")]
         self.chat_cost: str | None = "0.000047"
         self.chat_status = 200

@@ -379,3 +379,17 @@ async def test_reconcile_inference_key_not_found(nov_8, seeded, fake_openrouter)
     run = await checks.run_reconcile(nov_8)
     assert not run.ok and [w.text for w in checks.warnings(nov_8.clock())] == [
         "no key named rapidselector-gateway in OpenRouter's key list"]
+
+
+async def test_status_before_the_first_apply(ctx, seeded):
+    """LiteLLM has no teams yet: they are left out, not an error."""
+    run = await checks.run_status(ctx)
+    assert run.data["unreachable"] == [] and run.data["teams"] == []
+    assert run.data["warnings"] == []
+
+
+async def test_status_gateway_refuses(ctx, seeded, fake_litellm):
+    fake_litellm.status_for["/team/info"] = 401
+    run = await checks.run_status(ctx)
+    assert not run.ok and run.data["unreachable"] == ["gateway"]
+    assert run.error == "gateway unreachable: the gateway refused (401): fake refusal 401"

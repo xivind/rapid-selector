@@ -97,7 +97,7 @@ async def test_model_info_and_reads(litellm, fake_litellm):
     fake_litellm.teams["team-x"] = {"team_id": "team-x", "spend": 1}
     assert await litellm.model_info() == [{"model_name": "vmodel-coding"}]
     assert (await litellm.team_info("team-x"))["team_info"]["spend"] == 1
-    assert (await litellm.global_budget_row())["budget_reset_at"] == "2026-12-31T00:00:00Z"
+    assert (await litellm.global_budget_row())["budget_reset_at"] == "2027-01-01T00:00:00Z"
 
 
 async def test_daily_activity_follows_pages(litellm, fake_litellm):

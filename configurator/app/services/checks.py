@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.errors import InferenceKeyProblem, NotPermitted, Unreachable
+from app.errors import GatewayRefused, InferenceKeyProblem, NotPermitted, Unreachable
 from app.money import format_money
 from app.services.context import CheckContext
 from app.services.livelist import check_against_live, store_models
@@ -121,7 +121,12 @@ async def _gateway_part(ctx: CheckContext, s: Snapshot, d: dict) -> None:
     d["gateway"] = {"spend_usd": _dec(row.get("spend")), "budget_usd": _dec(row.get("max_budget")),
                     "reset_at": row.get("budget_reset_at"), "spend_30d_usd": _dec(spend.get("spend")) or Decimal(0)}
     for team in ("team-production", "team-experiments"):
-        t = (await gw.team_info(team))["team_info"]
+        try:
+            t = (await gw.team_info(team))["team_info"]
+        except GatewayRefused as e:
+            if e.status == 404:  # not applied yet: the "Not applied yet" banner says so
+                continue
+            raise
         d["teams"].append({"id": t["team_id"], "spend_usd": _dec(t.get("spend")), "budget_usd": _dec(t.get("max_budget")),
                            "reset_at": t.get("budget_reset_at")})
     aliases = {f"key-{c.name}" for c in s.clients}
@@ -157,6 +162,9 @@ async def run_status(ctx: CheckContext) -> CheckRun:
         await _gateway_part(ctx, s, d)
     except Unreachable as e:
         unreachable["gateway"] = e.detail
+        d["teams"], d["unknown_keys"] = [], []
+    except GatewayRefused as e:  # a wrong master key, say: the figures are as unknown as when it is down
+        unreachable["gateway"] = str(e)
         d["teams"], d["unknown_keys"] = [], []
 
     # status.jq's figures and warnings, in its order.
