@@ -191,3 +191,14 @@ async def test_daily_activity_stops_at_100_pages(litellm, fake_litellm):
 
 async def test_global_spend_and_decimal_amounts(litellm, fake_litellm):
     assert await litellm.global_spend() == {"spend": Decimal("1.23"), "max_budget": Decimal("10.0")}
+
+
+def test_a_refusal_that_echoes_a_key_never_carries_it():
+    # Review: LiteLLM's validation errors can echo the request; the message is stored (apply_missing) and shown.
+    import httpx2
+
+    from app.services.litellm import _message
+
+    r = httpx2.Response(422, json={"detail": {"error": "bad body {'key': 'sk-AbC_12-xyz', 'key_alias': 'key-a'}"}})
+    assert "sk-AbC_12-xyz" not in _message(r) and "sk-REDACTED" in _message(r)
+    assert "sk-REDACTED" in _message(httpx2.Response(500, text="oops sk-abc123"))

@@ -4,6 +4,7 @@ Routes and payloads as scripts/setup-keys.sh; facts in docs/provider-facts.md, "
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -150,12 +151,16 @@ class LiteLLMClient:
         return (await self._request("POST", path, key=key, body=body, allow=tuple(range(400, 600)))).status_code
 
 
+_KEY = re.compile(r"sk-[A-Za-z0-9_-]+")
+
+
 def _message(response: httpx2.Response) -> str:
+    """LiteLLM's reason, short, with anything shaped like a key replaced: it is stored and shown."""
     try:
         data = response.json()
     except json.JSONDecodeError:
-        return response.text[:200]
+        return _KEY.sub("sk-REDACTED", response.text)[:200]
     error = data.get("error") or data.get("detail") or data
     if isinstance(error, dict):
         error = error.get("message") or error.get("error") or json.dumps(error)
-    return str(error)[:300]
+    return _KEY.sub("sk-REDACTED", str(error))[:300]
