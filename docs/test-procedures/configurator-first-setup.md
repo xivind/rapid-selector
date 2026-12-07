@@ -104,11 +104,19 @@ At its first start the configurator filled its database from `config/gateway.exa
 - **In a home that already runs:** set the same models, prices, budgets and allowed hosts as `config/gateway.yaml` and `config/home.env` hold today, so Apply changes nothing your clients notice.
 - **Warnings:** a price that changed on a host since the example was written shows as "Price changed on a host": **Update price**.
 
-**Your model findings** are shown under **Insights**. In a home that kept them in `docs/model-findings.md`, that file is now `config/model-findings.example.md`, unchanged; copy it to make it yours (`-n` never overwrites):
+**Your model findings** are shown under **Insights**, from `config/model-findings.md`. In a home that kept them in `docs/model-findings.md`, that file is gone from the repository, which now holds only a general example; copy your findings back from git history. First check that the file is not there yet:
 
 ```bash
-cp -n config/model-findings.example.md config/model-findings.md
+ls config/model-findings.md
 ```
+
+**You should see:** `No such file or directory`. Then copy them:
+
+```bash
+git show 0ee1781:docs/model-findings.md > config/model-findings.md
+```
+
+A home without findings of its own skips both: **Edit** under **Insights** starts from the example.
 
 Apply replaces `config/gateway.yaml`, so keep a copy of the one there now. It stays in `config/`, ignored by git and backed up with it:
 
