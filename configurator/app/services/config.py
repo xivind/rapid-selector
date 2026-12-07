@@ -96,7 +96,8 @@ async def edit_settings(ctx: CheckContext, *, allowed_hosts_text: str, default_m
 
 
 @writes
-async def toggle_metrics() -> None:
-    """The metrics switch: no gateway file or LiteLLM change, so it is saved at once."""
+async def toggle_metrics() -> bool:
+    """The metrics switch: no gateway file or LiteLLM change, so it is saved at once. Returns the new state."""
     s = load_snapshot()
     save_snapshot(s.replace(metrics_enabled=not s.metrics_enabled))
+    return not s.metrics_enabled

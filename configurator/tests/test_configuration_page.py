@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
@@ -195,6 +196,16 @@ def test_metrics_switch(client, page):
     assert r.status_code == 200 and 'aria-checked="true"' in r.text and load_snapshot().metrics_enabled
     client.post("/fragments/settings/metrics")
     assert not load_snapshot().metrics_enabled
+
+
+def test_metrics_switch_says_what_it_did(client, page):
+    page()
+    on = client.post("/fragments/settings/metrics", headers={"HX-Request": "true"})
+    assert json.loads(on.headers["HX-Trigger"]) == {
+        "toast": {"message": "Metrics endpoint on: /metrics answers.", "kind": "success"}}
+    off = client.post("/fragments/settings/metrics", headers={"HX-Request": "true"})
+    assert json.loads(off.headers["HX-Trigger"]) == {
+        "toast": {"message": "Metrics endpoint off: /metrics answers 404.", "kind": "success"}}
 
 
 def test_section_fragments(client, page):
