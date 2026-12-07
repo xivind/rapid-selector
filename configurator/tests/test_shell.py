@@ -110,3 +110,21 @@ def test_own_css_and_js_carry_the_commit_so_an_update_is_not_hidden_by_the_cache
     for html in (logged_in.get("/").text, client.get("/login").text):
         assert f'href="/static/css/configurator.css?v={commit}"' in html
     assert f'src="/static/js/configurator.js?v={commit}"' in logged_in.get("/").text
+
+
+def test_the_toast_shows_above_an_open_dialog(logged_in):
+    # A modal dialog is in the browser's top layer, above any z-index: the toast showed under its backdrop.
+    # As a popover it goes in the top layer too, shown after (so above) the dialog.
+    html = logged_in.get("/").text
+    assert '<div id="messageToast" class="toast-box" popover="manual"' in html
+    js = logged_in.get("/static/js/configurator.js").text
+    assert "toast.showPopover();" in js and 'classList.add("show")' not in js
+    css = logged_in.get("/static/css/configurator.css").text
+    assert ".toast-box.show" not in css and "z-index: 50" not in css
+
+
+def test_copy_works_inside_an_open_dialog(logged_in):
+    # Over http on the LAN the copy falls back to a selected text field. An open modal dialog makes the page
+    # outside it inert, so a field added to <body> could not be selected and the copy failed.
+    js = logged_in.get("/static/js/configurator.js").text
+    assert "document.body.appendChild(area)" not in js and "near.after(area);" in js

@@ -15,7 +15,9 @@ function showToast(message, kind = "success") {
   document.getElementById("toastTitle").textContent =
     kind === "warning" ? "Warning" : kind === "error" ? "Error" : "Success";
   document.getElementById("toastMessage").textContent = message;
-  toast.classList.add("show");
+  // Shown again, so it is the newest in the top layer: above a dialog opened since.
+  if (toast.matches(":popover-open")) toast.hidePopover();
+  toast.showPopover();
 
   clearTimeout(toastTimer);
   clearInterval(toastCountdown);
@@ -32,21 +34,23 @@ function showToast(message, kind = "success") {
 
 function hideToast() {
   clearInterval(toastCountdown);
-  document.getElementById("messageToast").classList.remove("show");
+  const toast = document.getElementById("messageToast");
+  if (toast.matches(":popover-open")) toast.hidePopover();
 }
 
 // The server sends HX-Trigger: {"toast": {"message": ..., "kind": "success" | "warning" | "error"}}.
 document.body.addEventListener("toast", (event) => showToast(event.detail.message, event.detail.kind));
 
-// Copy buttons. navigator.clipboard needs HTTPS or localhost; on the LAN over http the old way still works.
-function copyText(text) {
+// Copy buttons. navigator.clipboard needs HTTPS or localhost; on the LAN over http the old way still works,
+// with a field next to the button: an open modal dialog makes the rest of the page inert.
+function copyText(text, near) {
   if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
   const area = document.createElement("textarea");
   area.value = text;
   area.setAttribute("readonly", "");
   area.style.position = "fixed";
   area.style.opacity = "0";
-  document.body.appendChild(area);
+  near.after(area);
   area.select();
   const ok = document.execCommand("copy");
   area.remove();
@@ -56,7 +60,7 @@ function copyText(text) {
 document.addEventListener("click", (event) => {
   const copy = event.target.closest("[data-copy]");
   if (copy) {
-    copyText(copy.dataset.copy).then(
+    copyText(copy.dataset.copy, copy).then(
       () => showToast(copy.dataset.copied || "Copied.", "success"),
       () => showToast("Could not copy: select the text and copy it by hand.", "error"));
   }

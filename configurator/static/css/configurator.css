@@ -43,9 +43,8 @@ dialog.dlg:focus { outline: none; }
 dialog.dlg { padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); box-shadow: 0 24px 64px rgba(0,0,0,.45); max-width: calc(100vw - 32px); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; }
 dialog.dlg::backdrop { background: rgba(5, 8, 12, .72); }
 
-/* The toast, as velo-supervisor's, in our colours. */
-.toast-box { position: fixed; top: 16px; right: 16px; width: 360px; z-index: 50; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.4); display: none; font-family: Inter, system-ui, sans-serif; color: var(--ink); }
-.toast-box.show { display: block; }
+/* The toast, as velo-supervisor's, in our colours. A popover, so it shows in the top layer, above an open dialog. */
+.toast-box { position: fixed; inset: 16px 16px auto auto; margin: 0; padding: 0; width: 360px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.4); font-family: Inter, system-ui, sans-serif; color: var(--ink); }
 .toast-box.warning { border-left-color: var(--due); }
 .toast-box.error { border-left-color: var(--bad); }
 .toast-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0 14px; font-weight: 600; font-size: 14px; }
