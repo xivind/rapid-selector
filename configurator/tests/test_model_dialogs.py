@@ -29,9 +29,27 @@ def test_search_by_name_or_provider(ui):
     assert ":free" not in ui.get("/fragments/models/search", params={"q": ""}).text
 
 
-def test_search_shows_zero_retention_counts(ui):
-    r = ui.get("/fragments/models/search", params={"q": "kimi"})
-    assert "moonshotai/kimi-k3 · 1 with zero retention" in r.text
+def test_search_shows_how_many_endpoints_can_be_picked(ui):
+    r = ui.get("/fragments/models/search", params={"q": "gpt-oss"})
+    assert "openai/gpt-oss-120b · 2 can be picked" in r.text
+
+
+def test_list_holds_only_models_that_can_be_picked(ui, fake_openrouter):
+    fake_openrouter.drop_zdr(LLAMA, "deepinfra/fp8")  # no zero retention left
+    for e in fake_openrouter.zdr:
+        if e["model_id"] == KIMI:
+            e["tag"] = "together/fp8"  # zero retention, on a host that is not allowed
+    r = ui.get("/fragments/models/search", params={"q": ""})
+    assert "deepseek/deepseek-v4.1-flash ·" in r.text and "openai/gpt-oss-120b ·" in r.text
+    assert f"{LLAMA} ·" not in r.text and f"{KIMI} ·" not in r.text
+
+
+def test_list_rows_do_not_shrink_into_each_other(ui):
+    # A row in the list's flex column shrank to fit its max-height, and its wrapped second line ran into the
+    # next row; flex: none keeps each row as tall as its text.
+    r = ui.get("/fragments/models/search", params={"q": ""})
+    rows = r.text.split("<button")[1:]
+    assert rows and all("flex: none" in row.split(">")[0] for row in rows)
 
 
 def test_add_dialog(ui):
@@ -51,6 +69,7 @@ def test_endpoints_can_be_picked_or_not(ui):
     wafer = next(x for x in rows if "wafer/fast" in x)
     assert ">Yes</span>" in mx and " checked" in mx and " disabled" not in mx
     assert ">Host not allowed</span>" in wafer and " disabled" in wafer and "opacity: 0.55" in wafer
+    assert "color: var(--bad)" in wafer.split(">Host not allowed</span>")[0].rsplit("<span", 1)[1]  # red, not grey
     assert 'value="kimi-k3@deepinfra"' in r.text
     efforts = [o for o in ("The model&#39;s default (max)", ">max<", ">high<", ">low<", ">none<")]
     positions = [r.text.index(e) for e in efforts]

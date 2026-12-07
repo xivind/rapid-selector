@@ -1,9 +1,9 @@
 {% for m in listed %}
-<button type="button" hx-get="/fragments/models/endpoints" hx-vals='{{ {"model_id": m.id} | tojson }}' hx-include="closest form" hx-target="#dialog" style="text-align: left; border: 0; cursor: pointer; border-radius: 8px; padding: 10px 12px; background: {{ 'var(--atint)' if m.id == f.model_id else 'transparent' }}; color: var(--ink); font: inherit; min-height: 44px">
+<button type="button" hx-get="/fragments/models/endpoints" hx-vals='{{ {"model_id": m.id} | tojson }}' hx-include="closest form" hx-target="#dialog" style="text-align: left; border: 0; cursor: pointer; border-radius: 8px; padding: 10px 12px; background: {{ 'var(--atint)' if m.id == f.model_id else 'transparent' }}; color: var(--ink); font: inherit; min-height: 44px; flex: none">
 <span style="display: block; font-weight: 600">{{ short(m.name) }}</span>
-<span style="display: block; font-size: 13px; color: var(--muted)">{{ m.id }} · {{ counts[m.id] if counts[m.id] else "none" }} with zero retention</span>
+<span style="display: block; font-size: 13px; color: var(--muted)">{{ m.id }} · {{ counts[m.id] }} can be picked</span>
 </button>
 {% else %}
-<p class="help">No model on OpenRouter's live list matches.</p>
+<p class="help">No model on OpenRouter's live list matches with an endpoint that can be picked.</p>
 {% endfor %}
 {% if more %}<p class="help">And {{ more }} more: type to narrow the list.</p>{% endif %}

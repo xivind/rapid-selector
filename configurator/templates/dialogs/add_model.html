@@ -29,7 +29,7 @@
 <input type="radio" name="tag" value="{{ ep.tag }}"{% if ep.tag == f.tag %} checked{% endif %}{% if not ok %} disabled{% endif %} hx-get="/fragments/models/endpoints" hx-trigger="change" hx-include="closest form" hx-target="#dialog" style="width: 18px; height: 18px; accent-color: var(--btn)">
 <span class="mono" style="font-size: 14px">{{ ep.tag }}</span>
 <span class="mono" style="text-align: right">{{ rate(ep.prompt) }}</span><span class="mono" style="text-align: right">{{ rate(ep.completion) }}</span><span class="mono" style="text-align: right">{{ rate(ep.cache_read) if ep.caches else "–" }}</span>
-<span>{% if ok %}<span class="badge" style="background: var(--oktint); color: var(--ok)">Yes</span>{% else %}<span class="badge" style="background: var(--raised); color: var(--muted)">{{ why }}</span>{% endif %}</span>
+<span>{% if ok %}<span class="badge" style="background: var(--oktint); color: var(--ok)">Yes</span>{% else %}<span class="badge" style="background: var(--badtint); color: var(--bad)">{{ why }}</span>{% endif %}</span>
 </label>
 {% endfor %}
 </div>

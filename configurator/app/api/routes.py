@@ -4,6 +4,7 @@ Bearer only (the configurator's password). Money is exact text, never a float. R
 Unreachable → 503; the gateway refusing → 502. The reference is /api/openapi.json (no HTML page: FastAPI's loads
 its scripts from a CDN, and the page loads nothing from the internet)."""
 
+from collections import Counter
 from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Depends, FastAPI, Request
@@ -16,7 +17,7 @@ from app.errors import GatewayRefused, Problem, Refused, Unreachable
 from app.scheduler import TRIGGERS, run_job_now
 from app.services import checks, clients, config, insights, modelnames
 from app.services.apply import ApplyResult
-from app.services.livelist import cached_models, cached_zdr_counts, fresh_endpoints, pickable
+from app.services.livelist import cached_models, cached_zdr_endpoints, fresh_endpoints, pickable
 from app.services.smoke import estimate, run_smoke
 from app.services.snapshot import load_snapshot
 from app.storage.models import State
@@ -88,7 +89,7 @@ def configuration(request: Request) -> dict:
 async def live_models(request: Request) -> dict:
     ctx = request.app.state.ctx
     models, fetched = await cached_models(ctx.openrouter, ctx.clock)
-    counts = await cached_zdr_counts(ctx.openrouter, ctx.clock)
+    counts = Counter(ep.model_id for ep in await cached_zdr_endpoints(ctx.openrouter, ctx.clock))
     return {"fetched_at": _iso(fetched),
             "models": [{"id": m.id, "name": m.name, "reasoning": m.reasoning, "effort_levels": list(m.effort_levels),
                         "default_effort": m.default_effort, "zero_retention_endpoints": counts.get(m.id, 0)}

@@ -102,13 +102,18 @@ async def fresh_endpoints(orc: OpenRouterClient, model_id: str) -> list[LiveEndp
     return await orc.endpoints(model)
 
 
-_zdr_counts: tuple[datetime, Counter] | None = None
+_zdr_list: tuple[datetime, list[LiveEndpoint]] | None = None
 
 
-async def cached_zdr_counts(orc: OpenRouterClient, clock: Clock) -> Counter:
-    """How many zero data retention endpoints each model has, for the picker's list: one call, kept an hour."""
-    global _zdr_counts
+async def cached_zdr_endpoints(orc: OpenRouterClient, clock: Clock) -> list[LiveEndpoint]:
+    """Every zero data retention endpoint, for the picker's list and its counts: one call, kept an hour."""
+    global _zdr_list
     now = clock()
-    if _zdr_counts is None or now - _zdr_counts[0] >= CACHE_FOR:
-        _zdr_counts = (now, Counter(model_id for model_id, _ in await orc.zdr_index()))
-    return _zdr_counts[1]
+    if _zdr_list is None or now - _zdr_list[0] >= CACHE_FOR:
+        _zdr_list = (now, await orc.zdr_endpoints({}))
+    return _zdr_list[1]
+
+
+async def cached_pickable_counts(orc: OpenRouterClient, clock: Clock, allowed_hosts) -> Counter:
+    """How many endpoints of each model can be picked. Only zero data retention endpoints can be."""
+    return Counter(ep.model_id for ep in await cached_zdr_endpoints(orc, clock) if pickable(ep, allowed_hosts)[0])

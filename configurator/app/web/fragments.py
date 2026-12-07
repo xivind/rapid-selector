@@ -16,7 +16,7 @@ from app.errors import GatewayRefused, Problem, Refused, Unreachable
 from app.money import format_budget, format_money
 from app.services import clients, config, modelnames
 from app.services.apply import ApplyResult
-from app.services.livelist import cached_models, cached_zdr_counts, fresh_endpoints, pickable
+from app.services.livelist import cached_models, cached_pickable_counts, fresh_endpoints, pickable
 from app.services.openrouter import LiveModel
 from app.services.rules import (check_budget_text, check_client_budget, check_client_name, check_limit_text,
                                 check_max_tokens_text, check_model_host_name, check_remove_host, check_vmodel_name)
@@ -105,8 +105,8 @@ async def _add_values(request: Request, f: AddForm, regenerate: bool) -> dict:
     values = {"f": f, "s": s, "vmodels": vmodels, "error": None, "listed": [], "more": 0, "sel": None}
     try:
         models, fetched = await cached_models(ctx.openrouter, ctx.clock)
-        counts = await cached_zdr_counts(ctx.openrouter, ctx.clock)
-        hits = _search(models, f.q)
+        counts = await cached_pickable_counts(ctx.openrouter, ctx.clock, s.allowed_hosts)
+        hits = [m for m in _search(models, f.q) if counts[m.id]]  # only models with an endpoint to pick
         values |= {"fetched": ago(fetched, ctx.clock()), "listed": hits[:LISTED], "more": max(0, len(hits) - LISTED),
                    "counts": counts, "short": _short}
         if not f.model_id and current:
