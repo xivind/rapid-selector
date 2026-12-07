@@ -119,6 +119,18 @@ STUB
   [ "$(grep -c '^ok ' <<<"$output")" = "${#images[@]}" ]
 }
 
+@test "config/: a home's own files are ignored by git, its README and examples are not" {
+  # config/README.md: config/ is what is yours, ignored by git. Listing file names missed the procedure's
+  # copy, config/gateway.before-configurator.yaml; in a public repo the next new file must not be missed.
+  cd "$REPO"
+  for f in gateway.yaml home.env notes.md model-findings.md gateway.before-configurator.yaml anything-new.txt; do
+    git check-ignore -q --no-index "config/$f" || { echo "not ignored: config/$f"; false; }
+  done
+  for f in README.md gateway.example.yaml home.example.env notes.example.md model-findings.example.md; do
+    if git check-ignore -q --no-index "config/$f"; then echo "ignored: config/$f"; false; fi
+  done
+}
+
 @test "the configurator's image makes its files readable whatever modes the checkout has" {
   # A git pull under umask 077 wrote files only their owner could read; the image kept those modes, and the
   # container, run as the host user's UID with another group, could not import them.
