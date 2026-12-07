@@ -13,11 +13,11 @@ Every decision taken on the owner's behalf while building the configurator, in t
   - Client and budget edits were saved while the gateway was down; now refused, as the spec says.
   - A gateway refusal could carry a key into the database; now redacted.
 - **Found while writing the procedure, fixed:** `./rapidselector.sh restart gateway` refused the generated file, and `update` never rebuilt the configurator.
-- **Not verified:**
-  - Level 1, first run 2026-12-07 in a cloud sandbox: 282 of 286 passed. The four failures were the tests' own: `configurator.bats` posted a client without the required rate limits (and two tests after it depended on that client; the log check now fails if it has no key to look for), and `fakes.bats` compared how jq prints a small number, which differs in jq 1.7. Fixed; **rerun `tests/configurator.bats` and `tests/fakes.bats`**. The open questions are answered in `docs/provider-facts.md`, "The configurator against v1.110.4, level 1, 2026-12-07"; the log's line format is not yet checked (it comes after the failed line).
+- **Verified and not:**
+  - **Level 1 passed, 2026-12-07,** in a cloud sandbox: the first run 282 of 286, with four failures that were the tests' own (a client posted without the required rate limits, two tests that depended on it, and a jq 1.7 print form), fixed; the rerun of `tests/configurator.bats` and `tests/fakes.bats` 25 of 25, the log's line format included. What it answered: `docs/provider-facts.md`, "The configurator against v1.110.4, level 1, 2026-12-07".
   - Nothing has run on the host. `pull --ignore-buildable` is checked against Docker's docs only.
 - **Next:**
-  1. Level 1 in a cloud sandbox, green: rerun the two files above.
+  1. A pull request from `configurator` to `main`; the owner merges it.
   2. The owner runs `docs/test-procedures/configurator-first-setup.md` on the host, then the switch checklist in the `production` repository (`rapid-selector/configurator-switch.md`), including the Grafana check and what follows the switch.
   3. Task 26: remove what the configurator replaced.
 - **Decided by the owner, 2026-12-07, done on this branch:**
