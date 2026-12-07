@@ -89,7 +89,10 @@ async def edit_settings(ctx: CheckContext, *, allowed_hosts_text: str, default_m
     new = s.replace(allowed_hosts=hosts, default_max_tokens=max_tokens, retention_days=retention,
                     inference_key_name=inference_key_name.strip(), management_key_expires=expires,
                     metrics_enabled=metrics_enabled)
-    return await _save(ctx, new, [])
+    if new.inference_key_name != s.inference_key_name:  # rule 8, against the new key's limit
+        problems = [Problem("inference_key_name", p.message) for p in rule_global_fits_key_limit(
+            new.global_budget, await _key_limit(ctx, new.inference_key_name))]
+    return await _save(ctx, new, problems)
 
 
 @writes

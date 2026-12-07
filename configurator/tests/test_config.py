@@ -62,6 +62,15 @@ async def test_edit_settings(ctx, seeded):
         4096, 30, date(2027, 11, 7), True)
 
 
+async def test_new_inference_key_name_rechecks_rule_8(ctx, seeded, fake_openrouter):
+    fake_openrouter.key_detail["hash-other"]["limit"] = 5
+    with pytest.raises(Refused) as e:
+        await config.edit_settings(ctx, **settings_args(inference_key_name="other"))
+    assert [(p.field, p.message) for p in e.value.problems] == [
+        ("inference_key_name", "The global budget is above the inference key's limit of $5.")]
+    assert load_snapshot().inference_key_name == "rapidselector-gateway"
+
+
 async def test_removing_a_host_in_use(ctx, seeded):
     with pytest.raises(Refused) as e:
         await config.edit_settings(ctx, **settings_args(allowed_hosts_text="deepinfra"))
