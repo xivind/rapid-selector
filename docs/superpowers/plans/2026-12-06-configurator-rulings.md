@@ -23,7 +23,7 @@ Every decision taken on the owner's behalf while building the configurator, in t
   - Nothing has run on the host. `pull --ignore-buildable` is checked against Docker's docs only.
 - **Next:**
   1. Level 1 in a cloud sandbox, green.
-  2. The owner runs `docs/test-procedures/configurator-first-setup.md` on the host, then the switch checklist in the `production` repository, including the Grafana check.
+  2. The owner runs `docs/test-procedures/configurator-first-setup.md` on the host, then the switch checklist in the `production` repository (`rapid-selector/configurator-switch.md`), including the Grafana check and what follows the switch.
   3. Task 26: remove what the configurator replaced.
 - **Decided by the owner, 2026-12-07, done on this branch:**
   1. `config/model-findings.example.md` is a general example; the first-setup procedure copies a home's own findings from git history (`0ee1781`).
