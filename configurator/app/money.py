@@ -17,13 +17,13 @@ def _fixed(d: Decimal, places: int) -> str:
 
 
 def format_money(d: Decimal | None) -> str:
-    """As the scripts' jq `money`: $19.30; below a cent 4 decimals; below a hundredth of a cent 6; -$0.19; None is -."""
+    """$19.30; below a cent 4 decimals; below a hundredth of a cent 2 significant digits; -$0.19; None is -."""
     if d is None:
         return "-"
     sign = "-$" if d < 0 else "$"
     a = abs(d)
     if a != 0 and a < Decimal("0.0001"):
-        return sign + _fixed(a, 6)
+        return sign + format(a.quantize(Decimal(1).scaleb(a.adjusted() - 1)).normalize(), "f")
     if a != 0 and a < Decimal("0.01"):
         return sign + _fixed(a, 4)
     return sign + _fixed(a, 2)

@@ -2,10 +2,10 @@
 tests/.artifacts/
 .superpowers/
 .worktrees/
-config/gateway.yaml
-config/home.env
-config/notes.md
+# config/ is each home's own (config/README.md); its README and examples are in git.
+config/*
+!config/README.md
+!config/*.example.*
 configurator/.venv/
 configurator/.coverage
-config/model-findings.md
 __pycache__/

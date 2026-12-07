@@ -48,8 +48,9 @@ def partial(request: Request, name: str) -> HTMLResponse:
 @router.post("/fragments/settings/metrics", dependencies=[Depends(require_session)])
 async def toggle_metrics(request: Request) -> HTMLResponse:
     """The switch: no gateway file or LiteLLM change, so it saves at once and shows the new state."""
-    await config.toggle_metrics()
-    return templates.TemplateResponse(request, "partials/settings.html", page_context(request))
+    on = await config.toggle_metrics()
+    message = "Metrics endpoint on: /metrics answers." if on else "Metrics endpoint off: /metrics answers 404."
+    return toast(templates.TemplateResponse(request, "partials/settings.html", page_context(request)), message)
 
 
 def toast(response: Response, message: str, kind: str = "success") -> Response:

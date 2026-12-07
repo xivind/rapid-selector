@@ -24,6 +24,11 @@ body { margin: 0; background: var(--bg); color-scheme: dark; }
 .btn.pri { background: var(--btn); border-color: var(--btn); color: #fff; }
 .btn.danger { background: transparent; color: var(--bad); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+/* A button waiting for its answer: htmx marks it htmx-request (and disables it), and it shows a spinner. */
+.btn.htmx-request { cursor: progress; }
+.btn.htmx-request::before { content: ""; flex: none; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn.htmx-request::before { animation-duration: 2.4s; } }
 .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; }
 .row { display: grid; align-items: center; border-top: 1px solid var(--line); padding: 11px 0; }
 .ico { width: 18px; height: 18px; flex: none; }
@@ -43,9 +48,8 @@ dialog.dlg:focus { outline: none; }
 dialog.dlg { padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); box-shadow: 0 24px 64px rgba(0,0,0,.45); max-width: calc(100vw - 32px); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; }
 dialog.dlg::backdrop { background: rgba(5, 8, 12, .72); }
 
-/* The toast, as velo-supervisor's, in our colours. */
-.toast-box { position: fixed; top: 16px; right: 16px; width: 360px; z-index: 50; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.4); display: none; font-family: Inter, system-ui, sans-serif; color: var(--ink); }
-.toast-box.show { display: block; }
+/* The toast, as velo-supervisor's, in our colours. A popover, so it shows in the top layer, above an open dialog. */
+.toast-box { position: fixed; inset: 16px 16px auto auto; margin: 0; padding: 0; width: 360px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.4); font-family: Inter, system-ui, sans-serif; color: var(--ink); }
 .toast-box.warning { border-left-color: var(--due); }
 .toast-box.error { border-left-color: var(--bad); }
 .toast-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0 14px; font-weight: 600; font-size: 14px; }

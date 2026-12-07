@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
@@ -74,6 +75,15 @@ def test_restart_and_gateway_banners(page):
     html, p = page()
     assert p.sections[:2] == ["Restart needed", "Gateway unreachable"]
     assert 'data-copy="./rapidselector.sh restart gateway"' in html
+
+
+def test_the_restart_banner_says_saves_are_applied_and_how_it_goes_away(page):
+    # On the host: a save after the first Apply left no Apply button, and the banner stayed until Run now.
+    State.put("applied_once", True)
+    status_run(restart_needed=True)
+    html, _ = page()
+    assert "Saves are applied at once, but the gateway reads its file only when it starts." in html
+    assert "then <strong>Run now</strong> on the Status check tile." in html
 
 
 def test_restart_shows_once_as_the_banner(page):
@@ -195,6 +205,16 @@ def test_metrics_switch(client, page):
     assert r.status_code == 200 and 'aria-checked="true"' in r.text and load_snapshot().metrics_enabled
     client.post("/fragments/settings/metrics")
     assert not load_snapshot().metrics_enabled
+
+
+def test_metrics_switch_says_what_it_did(client, page):
+    page()
+    on = client.post("/fragments/settings/metrics", headers={"HX-Request": "true"})
+    assert json.loads(on.headers["HX-Trigger"]) == {
+        "toast": {"message": "Metrics endpoint on: /metrics answers.", "kind": "success"}}
+    off = client.post("/fragments/settings/metrics", headers={"HX-Request": "true"})
+    assert json.loads(off.headers["HX-Trigger"]) == {
+        "toast": {"message": "Metrics endpoint off: /metrics answers 404.", "kind": "success"}}
 
 
 def test_section_fragments(client, page):

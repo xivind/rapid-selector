@@ -10,6 +10,8 @@ A home that has not switched to the configurator yet still uses the scripts: [`s
 
 **When:** the page shows the banner "Restart needed" (and the warning "Gateway restart needed").
 
+After the first **Apply**, every save is applied at once: the configurator writes the gateway's file and updates LiteLLM's teams and keys. The gateway reads its file only when it starts, so several saves can share one restart.
+
 Press **Copy command** and run it on the host:
 
 ```bash
@@ -55,6 +57,8 @@ Nothing to run: the configurator compares every name's prices with OpenRouter's 
 ## Point a virtual model at another model
 
 **When:** a virtual model, such as `vmodel-simple-chat`, should use another model or host.
+
+A virtual model needs no model@host name of its own: the picker lists OpenRouter's live models. Add a model@host name as well to try the model first, or to compare it by name with others (in the arena, in promptfoo, or in the findings, which are kept per model@host).
 
 1. **Change model** on its row. The same picker opens, with this virtual model chosen under **Use as**.
 2. Pick the model and endpoint, and the max tokens and effort, then **Next**.

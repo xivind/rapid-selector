@@ -9,7 +9,16 @@ from app.money import format_budget, format_money, format_price, per_million, us
     ("19.3", "$19.30"), ("0", "$0.00"), ("0.0012", "$0.0012"), ("0.000001", "$0.000001"),
     ("-0.19", "-$0.19"), ("1234.5", "$1234.50"), ("0.01", "$0.01"),
 ])
-def test_money_like_the_scripts(value, text):
+def test_money(value, text):
+    assert format_money(usd(value)) == text
+
+
+@pytest.mark.parametrize("value, text", [
+    ("0.00000054", "$0.00000054"), ("0.000000536", "$0.00000054"), ("0.00001634", "$0.000016"),
+    ("0.0000000042", "$0.0000000042"),
+])
+def test_money_below_a_hundredth_of_a_cent_keeps_two_significant_digits(value, text):
+    # A smoke call on a small model records about $0.0000005: six fixed places showed it as $0.000000.
     assert format_money(usd(value)) == text
 
 
