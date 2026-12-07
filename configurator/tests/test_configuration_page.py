@@ -77,6 +77,15 @@ def test_restart_and_gateway_banners(page):
     assert 'data-copy="./rapidselector.sh restart gateway"' in html
 
 
+def test_the_restart_banner_says_saves_are_applied_and_how_it_goes_away(page):
+    # On the host: a save after the first Apply left no Apply button, and the banner stayed until Run now.
+    State.put("applied_once", True)
+    status_run(restart_needed=True)
+    html, _ = page()
+    assert "Saves are applied at once, but the gateway reads its file only when it starts." in html
+    assert "then <strong>Run now</strong> on the Status check tile." in html
+
+
 def test_restart_shows_once_as_the_banner(page):
     State.put("applied_once", True)
     status_run(restart_needed=True, warnings=["Restart needed: the gateway runs an older configuration."],
