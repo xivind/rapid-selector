@@ -119,6 +119,14 @@ STUB
   [ "$(grep -c '^ok ' <<<"$output")" = "${#images[@]}" ]
 }
 
+@test "the configurator's image makes its files readable whatever modes the checkout has" {
+  # A git pull under umask 077 wrote files only their owner could read; the image kept those modes, and the
+  # container, run as the host user's UID with another group, could not import them.
+  run awk '/^COPY/ { copy = NR } /chmod -R a\+rX \/app/ { readable = NR } END { exit !(readable > copy) }' \
+    "$REPO/configurator/Dockerfile"
+  [ "$status" -eq 0 ]
+}
+
 @test "check-arm64 fails for an image without arm64" {
   printf 'services:\n  x:\n    image: example/amd64-only:1.0\n' > "$BATS_TEST_TMPDIR/compose.yml"
   run "$REPO/tests/check-arm64.sh" "$BATS_TEST_TMPDIR/compose.yml"

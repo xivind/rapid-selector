@@ -14,9 +14,11 @@ COPY app ./app
 COPY templates ./templates
 COPY static ./static
 
-# The database lives in the named volume at /data. Compose runs the container as the host user
-# (rapidselector.sh sets the UID), so /data is writable for any user; a new volume copies this mode.
-RUN mkdir /data && chmod 1777 /data
+# Compose runs the container as the host user (rapidselector.sh sets the UID), so the files must be readable
+# for any user, whatever modes the checkout had (a git pull under umask 077 leaves them readable to their
+# owner only). The database lives in the named volume at /data, writable for any user; a new volume copies
+# this mode.
+RUN chmod -R a+rX /app && mkdir /data && chmod 1777 /data
 
 ARG RAPIDSELECTOR_COMMIT=unknown
 ENV RAPIDSELECTOR_COMMIT=$RAPIDSELECTOR_COMMIT
