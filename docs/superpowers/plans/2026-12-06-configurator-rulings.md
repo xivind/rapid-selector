@@ -2,9 +2,9 @@
 
 Every decision taken on the owner's behalf while building the configurator, in the order made, copied from the executor's ledger (git-ignored). Each says what it costs if wrong. Deleted with the plan once the work is merged and verified.
 
-## Where it stands (2026-12-06, end of day)
+## Where it stands (2026-12-07)
 
-- **Built:** Tasks 0 to 25 of the plan, on branch `configurator`. The configurator's tests: 502 passed, 99.73% coverage, on a machine without Docker.
+- **Built:** Tasks 0 to 25 of the plan, on branch `configurator`, and on 2026-12-07 the five deferred minors (below) and the owner's three decisions. The configurator's tests: 509 passed, 99.73% coverage, on a machine without Docker.
 - **Reviewed:** one fresh reviewer on the most capable model read the whole branch. Fixed, each with a test that failed first:
   - Change model gave a 500 when a model got 1 to 1.5 times dearer.
   - A write that finished later saved an older snapshot over a newer change (a lowered budget came back). Every write now runs under one lock.
@@ -14,21 +14,21 @@ Every decision taken on the owner's behalf while building the configurator, in t
   - A gateway refusal could carry a key into the database; now redacted.
 - **Found while writing the procedure, fixed:** `./rapidselector.sh restart gateway` refused the generated file, and `update` never rebuilt the configurator.
 - **Not verified:**
-  - Level 1 (`tests/run.sh`, Docker, cloud sandbox) has not run: `tests/configurator.bats` and the changed `stack.bats`, `fakes.bats`, `checks.bats`. It also settles:
+  - Level 1 (`tests/run.sh`, Docker, cloud sandbox) has not run: `tests/configurator.bats` and the changed `stack.bats`, `fakes.bats`, `checks.bats`, and the request guard's new test in `keys.bats`. It also settles:
     - whether LiteLLM refuses two keys with one alias;
     - which fields `/model/info` returns for the restart check;
     - whether a restart picks up the renamed single-file mount;
-    - whether a client's own `reasoning_effort` wins over the configured one (record it in `docs/provider-facts.md`).
+    - whether a client's own `reasoning_effort` wins over the configured one (record it in `docs/provider-facts.md`);
+    - whether LiteLLM v1.110.4 forwards `plugins`, `web_search_options` and `openrouter:` tools at all, and passes function tools with the guard on (record it in `docs/provider-facts.md`, 2026-12-07).
   - Nothing has run on the host. `pull --ignore-buildable` is checked against Docker's docs only.
 - **Next:**
   1. Level 1 in a cloud sandbox, green.
   2. The owner runs `docs/test-procedures/configurator-first-setup.md` on the host, then the switch checklist in the `production` repository, including the Grafana check.
   3. Task 26: remove what the configurator replaced.
-- **First thing next session (owner, 2026-12-07):** fix the five deferred minors at the bottom of this file, each with a failing test first, before level 1.
-- **Decisions waiting for the owner:**
-  1. `config/model-findings.example.md` is the owner's own findings, unchanged and as public as before: keep it, or make it a general example?
-  2. `gateway/request_guard.py` does not strip OpenRouter's `plugins` or `web_search_options`, so a client might trigger per-search charges LiteLLM does not record (principle 1). This is existing code, outside this branch: check it against the current docs, and at level 1.
-  3. Still open from before: whether to make the owner's own figures in `docs/decisions.md` general.
+- **Decided by the owner, 2026-12-07, done on this branch:**
+  1. `config/model-findings.example.md` is a general example; the first-setup procedure copies a home's own findings from git history (`0ee1781`).
+  2. `gateway/request_guard.py` also removes `plugins`, `web_search_options`, `x_search_filter` and every `openrouter:` tool; function tools pass (`decisions.md` and `provider-facts.md`, 2026-12-07).
+  3. A home's budget figures go in its notes, not in `docs/decisions.md`; CLAUDE.md says so. The owner's moved to the `production` repository.
 - **Departures from the spec or plan, told to the owner:**
   - Dots are allowed in model@host names.
   - No Bootstrap.
@@ -165,7 +165,7 @@ Every decision taken on the owner's behalf while building the configurator, in t
 - **Final.** reviewer's "declined" level 1 items (LiteLLM key_alias uniqueness, /model/info fields for the restart check, the single-file mount after rename, `pull --ignore-buildable` on the host's Compose) stay NOT VERIFIED until the cloud run and the owner's procedure — none beyond what is already reported.
 - **Final.** reviewer's "declined" pixel fidelity — compared with the owner's Chrome in Task 24 — none. Whether the public config/model-findings.example.md (the owner's findings) is made general — the owner's call, asked in the final message — none.
 
-## Deferred minors (5)
+## Deferred minors (5), fixed 2026-12-07, each with a test that failed first
 
 - with the status check run, a restart need shows twice, as the banner and as the warning row.
 - CheckRun grows without bound (about 35k status rows a year, no pruning, no index on check, ran_at); keep the last N per check.
