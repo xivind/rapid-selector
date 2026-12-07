@@ -1,0 +1,8 @@
+# Level 1 overlay for tests/configurator.bats: the configurator works in a copy of config/ under
+# tests/.artifacts, never in the repository's own config/, and the gateway reads the file it writes
+# (RAPIDSELECTOR_GATEWAY_CONFIG, set by the test). Compose merges volumes by their target, so this
+# replaces the ./config mount.
+services:
+  configurator:
+    volumes:
+      - ./tests/.artifacts/config:/config

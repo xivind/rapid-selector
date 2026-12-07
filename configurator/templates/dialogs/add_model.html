@@ -1,0 +1,104 @@
+{% from "dialogs/_parts.html" import errs, close_x, banner %}
+<form aria-labelledby="dlg-title" onsubmit="return false" style="width: min(1080px, calc(100vw - 32px))">
+<input type="hidden" name="model_id" value="{{ f.model_id }}">
+<input type="hidden" name="vmodel" value="{{ f.vmodel }}">
+
+<div style="padding: 22px 24px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px">
+<div><h2 id="dlg-title" style="margin: 0; font-size: 20px">{{ "Change model" if f.vmodel else "Add model" }}</h2><p class="help">From OpenRouter's live list{% if fetched %}, fetched {{ fetched }}{% endif %}. Only endpoints on your allowed hosts with zero data retention can be picked.</p></div>
+{{ close_x() }}
+</div>
+{% if error or f.problems.get("") %}<div style="padding: 16px 24px 0; display: flex; flex-direction: column; gap: 8px">{% if error %}{{ banner(error) }}{% endif %}{% for m in f.problems.get("", []) %}{{ banner(m) }}{% endfor %}</div>{% endif %}
+
+<div style="display: grid; grid-template-columns: 340px 1fr; min-height: 470px">
+<div style="border-right: 1px solid var(--line); padding: 16px">
+<label for="q" class="lbl">Search models</label>
+<input id="q" name="q" class="field" type="search" value="{{ f.q }}" placeholder="Name or provider, e.g. kimi" style="margin-top: 6px" autocomplete="off" hx-get="/fragments/models/search" hx-trigger="input changed delay:300ms, search" hx-target="#model-list" hx-include="closest form">
+<div id="model-list" style="display: flex; flex-direction: column; gap: 4px; margin-top: 12px; max-height: 560px; overflow-y: auto">
+{% include "dialogs/model_list.html" %}
+</div>
+</div>
+
+<div style="padding: 16px 20px">
+{% if sel %}
+<div class="lbl">Endpoints for <span class="mono" style="text-transform: none; letter-spacing: 0">{{ sel.model.id }}</span></div>
+<p class="help">Prices per million tokens, as the host charges them. Pick one: the name is pinned to it, with fallbacks off.</p>
+<div style="margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden">
+<div class="row" style="grid-template-columns: 28px 1fr repeat(3, 80px) 160px; border-top: 0; background: var(--raised)"><span></span><span class="lbl">Endpoint</span><span class="lbl" style="text-align: right">Input</span><span class="lbl" style="text-align: right">Output</span><span class="lbl" style="text-align: right">Cached</span><span class="lbl">Can be picked</span></div>
+{% for ep, ok, why in sel.rows %}
+<label class="row" style="grid-template-columns: 28px 1fr repeat(3, 80px) 160px; opacity: {{ 1 if ok else 0.55 }}; font-variant-numeric: tabular-nums; cursor: {{ 'pointer' if ok else 'not-allowed' }}">
+<input type="radio" name="tag" value="{{ ep.tag }}"{% if ep.tag == f.tag %} checked{% endif %}{% if not ok %} disabled{% endif %} hx-get="/fragments/models/endpoints" hx-trigger="change" hx-include="closest form" hx-target="#dialog" style="width: 18px; height: 18px; accent-color: var(--btn)">
+<span class="mono" style="font-size: 14px">{{ ep.tag }}</span>
+<span class="mono" style="text-align: right">{{ rate(ep.prompt) }}</span><span class="mono" style="text-align: right">{{ rate(ep.completion) }}</span><span class="mono" style="text-align: right">{{ rate(ep.cache_read) if ep.caches else "–" }}</span>
+<span>{% if ok %}<span class="badge" style="background: var(--oktint); color: var(--ok)">Yes</span>{% else %}<span class="badge" style="background: var(--raised); color: var(--muted)">{{ why }}</span>{% endif %}</span>
+</label>
+{% endfor %}
+</div>
+{% else %}
+<div class="lbl">Endpoints</div>
+<p class="help">Pick a model on the left to see its endpoints and their prices.</p>
+{% endif %}
+{{ errs(f.problems.get("endpoint")) }}
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin-top: 22px">
+<div>
+<label for="use" class="lbl">Use as</label>
+<select id="use" name="use_as" class="field" style="margin-top: 6px" hx-get="/fragments/models/endpoints" hx-trigger="change" hx-include="closest form" hx-target="#dialog">
+<option value="experiment"{% if f.use_as == "experiment" %} selected{% endif %}>New model@host name (experiments)</option>
+<option value="new-vmodel"{% if f.use_as == "new-vmodel" %} selected{% endif %}>New virtual model</option>
+{% for v in vmodels %}<option value="{{ v.name }}"{% if f.use_as == v.name %} selected{% endif %}>{{ v.name }}</option>
+{% endfor %}</select>
+<p class="help">A model@host name is for experiments. Or make a new virtual model, or point an existing one here: its clients keep their name.</p>
+{{ errs(f.problems.get("use_as")) }}
+</div>
+<div>
+<label for="name" class="lbl">Name</label>
+{% set name_attrs %}name="name" hx-post="/fragments/check/model/name" hx-trigger="input changed delay:400ms" hx-target="#err-name" hx-include="closest form" autocomplete="off"{% endset %}
+{% if f.use_as == "new-vmodel" %}
+<div style="display: flex; margin-top: 6px"><span class="mono" style="display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--track); border-right: 0; border-radius: 4px 0 0 4px; background: var(--raised); color: var(--muted); font-size: 15px">vmodel-</span><input id="name" class="field mono{% if f.problems.get('name') %} bad{% endif %}" type="text" value="{{ f.name }}" {{ name_attrs }} style="border-radius: 0 4px 4px 0"></div>
+<p class="help">The part after vmodel-: lowercase letters, digits and -.</p>
+{% elif f.use_as == "experiment" %}
+<input id="name" class="field mono{% if f.problems.get('name') %} bad{% endif %}" type="text" value="{{ f.name }}" {{ name_attrs }} style="margin-top: 6px">
+<p class="help">Filled in from the model and host. Lowercase letters, digits, - and one @.</p>
+{% else %}
+<input id="name" class="field mono" type="text" value="{{ f.use_as }}" readonly style="margin-top: 6px; color: var(--muted)">
+<p class="help">Clients keep calling this name; only the model behind it changes.</p>
+{% endif %}
+<div id="err-name">{{ errs(f.problems.get("name")) }}</div>
+</div>
+<div>
+<label for="max" class="lbl">Max tokens</label>
+<input id="max" name="max_tokens" class="field mono{% if f.problems.get('max_tokens') %} bad{% endif %}" type="text" inputmode="numeric" value="{{ f.max_tokens }}" style="margin-top: 6px" hx-post="/fragments/check/model/max_tokens" hx-trigger="input changed delay:400ms" hx-target="#err-max_tokens" hx-include="this" autocomplete="off">
+<p class="help">Output limit for a call that sets none. Defaults to the setting.</p>
+<div id="err-max_tokens">{{ errs(f.problems.get("max_tokens")) }}</div>
+</div>
+<div>
+<label for="effort" class="lbl">Reasoning effort</label>
+{% if efforts %}
+<select id="effort" name="effort" class="field" style="margin-top: 6px">{% for value, label in efforts %}<option value="{{ value }}"{% if value == f.effort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<p class="help">Sent with every call that sets none. More effort means more output tokens, so more cost and time.</p>
+{% else %}
+<div class="field" style="margin-top: 6px; display: flex; align-items: center; color: var(--muted); border-style: dashed">Not used</div>
+<p class="help">This model doesn't reason.</p>
+{% endif %}
+{{ errs(f.problems.get("effort")) }}
+</div>
+<div style="grid-column: 1 / -1; background: var(--raised); border-radius: 8px; padding: 12px 14px; align-self: start">
+<div style="font-weight: 600; font-size: 14px">Checked before saving</div>
+<p class="help">Host allowed · zero data retention · prices non-zero and live · cache price recorded · name not taken.</p>
+</div>
+</div>
+</div>
+</div>
+
+<div style="padding: 16px 24px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px">
+{% if action.endswith("preview") %}
+<span class="help" style="margin: 0; flex: 1 1 0; min-width: 0">Next compares now and after; nothing is saved until you confirm.</span>
+<button class="btn" type="button" data-close-dialog>Cancel</button>
+<button class="btn pri" type="button" hx-post="{{ action }}" hx-include="closest form" hx-target="#dialog" hx-disabled-elt="this"{% if not sel %} disabled{% endif %}>Next</button>
+{% else %}
+<span class="help" style="margin: 0; flex: 1 1 0; min-width: 0">The gateway reads its configuration at start, so a restart banner will show after saving.</span>
+<button class="btn" type="button" data-close-dialog>Cancel</button>
+<button class="btn pri" type="button" hx-post="{{ action }}" hx-include="closest form" hx-target="#dialog" hx-disabled-elt="this"{% if not sel %} disabled{% endif %}>Add model</button>
+{% endif %}
+</div>
+</form>

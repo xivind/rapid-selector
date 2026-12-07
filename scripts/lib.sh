@@ -23,6 +23,8 @@ RAPIDSELECTOR_SECRETS=(
   KEY_OPENCODE
   KEY_SYSTEM_TESTS
   KEY_SYSTEM_SCRIPTS
+  CONFIGURATOR_PASSWORD
+  CONFIGURATOR_SECRET_KEY
 )
 
 # Optional secrets: loaded when set, never required to start. The scripts that use one check
@@ -274,12 +276,12 @@ load_secrets_from_service() {
     [ -n "$value" ] || die 3 "the secret rapidselector has no field $name"
     export "$name=$value"
   done
-  # Optional secrets only for run-script, the only command whose scripts use them.
-  [ "${1:-}" = "with-optional" ] || return 0
+  # Optional secrets for every command: the configurator holds the (read-only) management key.
   for name in "${RAPIDSELECTOR_OPTIONAL_SECRETS[@]}"; do
     value="$(jq -r --arg k "$name" '.blob[$k] // empty' <<<"$body")"
     export "$name=$value"
   done
+  [ "${1:-}" = "with-optional" ] || return 0
   # The keys of this home's apps (APP_KEYS in config/home.env), when the secret has them: only
   # scripts/setup-keys.sh needs them, and it says which one is missing.
   set_config_paths "$RAPIDSELECTOR_ROOT"
@@ -293,7 +295,7 @@ load_secrets_from_service() {
 }
 
 # load_settings_and_secrets [with-optional]: read the settings file, then the secrets from the
-# configured source; the optional ones from secrets-service only with "with-optional" (in env
+# configured source, the optional ones included; the apps' keys from secrets-service only with "with-optional" (in env
 # mode every line of .env is read anyway, and docker compose reads .env itself too).
 load_settings_and_secrets() {
   load_env_file "${RAPIDSELECTOR_ENV_FILE:-$RAPIDSELECTOR_ROOT/.env}"

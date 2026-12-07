@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # For testing only. Check that every pinned image exists for linux/arm64 (the Raspberry Pi 5),
 # without pulling, so an image change cannot break the Pi. Run it before changing an image tag.
-# Run:     tests/check-arm64.sh [compose files...]  (default: docker-compose.yml and the test fakes)
+# Run:     tests/check-arm64.sh [compose files and Dockerfiles...]
+#          (default: docker-compose.yml, the test fakes and configurator/Dockerfile)
 # Secrets: none.
 # Cost:    nothing (registry reads; Docker Hub's rate limit applies).
 # Exit:    0 every image has linux/arm64, 1 one does not or cannot be read.
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-[ "$#" -gt 0 ] || set -- "$repo/docker-compose.yml" "$repo/tests/compose.fakes.yml"
+[ "$#" -gt 0 ] || set -- "$repo/docker-compose.yml" "$repo/tests/compose.fakes.yml" "$repo/configurator/Dockerfile"
 
-mapfile -t images < <(grep -hE '^[[:space:]]+image:' "$@" | awk '{ print $2 }' | tr -d '"' | sort -u)
+# The images Compose pulls, and the base image (FROM) of the ones we build; those themselves
+# (rapidselector-*) are built on the host, so there is nothing to look up.
+mapfile -t images < <({ grep -hE '^[[:space:]]+image:' "$@" | awk '{ print $2 }'
+                        grep -hE '^FROM[[:space:]]' "$@" | awk '{ print $2 }'; } \
+                      | tr -d '"' | grep -v '^rapidselector-' | sort -u)
 failed=0
 for image in "${images[@]}"; do
   out=""

@@ -106,10 +106,13 @@ STUB
   run "$REPO/tests/check-arm64.sh"
   echo "$output"
   [ "$status" -eq 0 ]
-  # The pinned images, read from the compose files, so an upgrade changes only docker-compose.yml.
-  mapfile -t images < <(sed -nE 's/^[[:space:]]+image:[[:space:]]*"?([^"[:space:]]+)"?.*/\1/p' \
-    "$REPO/docker-compose.yml" "$REPO/tests/compose.fakes.yml" | sort -u)
-  [ "${#images[@]}" -ge 4 ]
+  # The pinned images, read from the compose files and the configurator's base image, so an
+  # upgrade changes only those files. The configurator's own image is built here.
+  mapfile -t images < <({ sed -nE 's/^[[:space:]]+image:[[:space:]]*"?([^"[:space:]]+)"?.*/\1/p' \
+    "$REPO/docker-compose.yml" "$REPO/tests/compose.fakes.yml"
+    sed -nE 's/^FROM[[:space:]]+([^[:space:]]+).*/\1/p' "$REPO/configurator/Dockerfile"; } \
+    | grep -v '^rapidselector-' | sort -u)
+  [ "${#images[@]}" -ge 5 ]
   for image in "${images[@]}"; do
     grep -qx "ok $image" <<<"$output" || { echo "no line for $image"; false; }
   done

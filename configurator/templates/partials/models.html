@@ -1,0 +1,26 @@
+<section id="models" class="card" aria-label="Models">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="flex: 1 1 0; min-width: 0"><h2 style="margin: 0; font-size: 18px">Models</h2><p class="help">Each name is pinned to one model on one host, with fallbacks off and zero data retention. Prices are the host's, per million tokens.</p><p class="help">A virtual model is a stable name that clients call; point it at another model and the clients keep working. A model@host name is one exact model, for experiments.</p></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button class="btn" type="button" hx-get="/fragments/smoke" hx-target="#dialog">Test all virtual models</button>
+<button class="btn pri" type="button" hx-get="/fragments/models/add" hx-target="#dialog"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Add model</button>
+</div>
+</div>
+<div style="overflow-x: auto; margin-top: 12px">
+<div style="min-width: 1020px">
+<div class="row" style="grid-template-columns: 250px 1fr 110px repeat(3, 76px) 84px 184px; gap: 12px; border-top: 0">
+<span class="lbl">Name</span><span class="lbl">Model · host endpoint</span><span class="lbl">Max tokens</span><span class="lbl" style="text-align: right">Input</span><span class="lbl" style="text-align: right">Output</span><span class="lbl" style="text-align: right">Cached</span><span class="lbl">Retention</span><span></span>
+</div>
+{% for m in models %}
+<div class="row" style="grid-template-columns: 250px 1fr 110px repeat(3, 76px) 84px 184px; gap: 12px; font-variant-numeric: tabular-nums">
+<span style="display: flex; align-items: center; gap: 8px; font-weight: 600"><span>{{ m.name }}</span>{% if m.virtual %}<span class="badge" style="background: var(--atint); color: var(--accent)">Virtual</span>{% endif %}</span>
+<span><span class="mono">{{ m.model }}</span><span class="help" style="display: block; margin: 0">{{ m.endpoint }}</span></span>
+<span><span class="mono">{{ m.max }}</span><span class="help" style="display: block; margin: 0">{{ m.effort }}</span></span>
+<span class="mono" style="text-align: right">{{ m.inp }}</span><span class="mono" style="text-align: right">{{ m.out }}</span><span class="mono" style="text-align: right">{{ m.cache }}</span>
+<span><span class="badge" style="background: var(--oktint); color: var(--ok)">ZDR</span></span>
+<span style="display: flex; justify-content: flex-end; gap: 12px"><a href="#" hx-get="/fragments/smoke?names={{ m.name | urlencode }}" hx-target="#dialog">Test</a><a href="#" hx-get="/fragments/models/{{ m.name }}/edit" hx-target="#dialog">Edit</a>{% if m.virtual %}<a href="#" hx-get="/fragments/models/add?vmodel={{ m.name | urlencode }}" hx-target="#dialog">Change model</a>{% elif not m.default %}<a href="#" hx-get="/fragments/models/{{ m.name }}/remove" hx-target="#dialog">Remove</a>{% endif %}</span>
+</div>
+{% endfor %}
+</div>
+</div>
+</section>

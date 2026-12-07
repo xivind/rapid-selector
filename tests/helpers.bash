@@ -8,7 +8,9 @@ FAKE_UPSTREAM_URL="http://127.0.0.1:18000"
 FAKE_SECRETS_URL="http://127.0.0.1:18002"
 GATEWAY_PORT="${GATEWAY_PORT:-4000}"
 GATEWAY_URL="http://127.0.0.1:${GATEWAY_PORT}"
-export REPO ARTIFACTS TEST_ENV_FILE FAKE_UPSTREAM_URL FAKE_SECRETS_URL GATEWAY_PORT GATEWAY_URL
+CONFIGURATOR_PORT="${CONFIGURATOR_PORT:-4020}"
+CONFIGURATOR_URL="http://127.0.0.1:${CONFIGURATOR_PORT}"
+export REPO ARTIFACTS TEST_ENV_FILE FAKE_UPSTREAM_URL FAKE_SECRETS_URL GATEWAY_PORT GATEWAY_URL CONFIGURATOR_PORT CONFIGURATOR_URL
 
 # Every suite runs against the example config, so a fresh clone and the owner's machine test the
 # same thing. The scripts and Compose read these two variables (for tests only).
@@ -49,6 +51,7 @@ ensure_test_env() {
       echo "SECRETS_SOURCE=env"
     } > "$TEST_ENV_FILE"
   fi
+  grep -q '^CONFIGURATOR_PORT=' "$TEST_ENV_FILE" || echo "CONFIGURATOR_PORT=${CONFIGURATOR_PORT}" >> "$TEST_ENV_FILE"
   # The optional management key too: the scripts' tests and the fake OpenRouter need it. And a key
   # for each app in tests/fixtures/home.apps.env, for the tests that list one.
   local -a apps=()

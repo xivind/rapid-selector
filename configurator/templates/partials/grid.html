@@ -1,0 +1,44 @@
+{% set n = grid.cols | length %}
+<section id="grid"{% if oob %} hx-swap-oob="true"{% endif %} class="card" aria-label="Clients and models">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div><h2 style="margin: 0; font-size: 18px">Who can call what</h2><p class="help">Teams set the outer limit: production calls virtual models only, experiments call all models. Each client's key is in one team.</p></div>
+<button class="btn pri" type="button" hx-get="/fragments/clients/new" hx-target="#dialog"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>New client</button>
+</div>
+<div style="overflow-x: auto; margin-top: 16px">
+<div style="min-width: {{ 260 + 107 * n }}px">
+<div class="row" style="grid-template-columns: 260px repeat({{ n }}, minmax(0, 1fr)); border-top: 0; padding: 0; align-items: stretch">
+<span></span>
+{% for c in grid.cols %}<span style="text-align: center; padding: 10px 6px; background: {{ 'var(--raised)' if c.team else 'transparent' }}; border-radius: 8px 8px 0 0; border-left: {{ '1px solid var(--line)' if c.edge else '0' }}"><span style="display: block; font-weight: 600; font-size: 14px">{{ c.name }}</span><span style="display: block; font-size: 12px; color: var(--muted)">{{ c.sub }}</span></span>{% endfor %}
+</div>
+{% macro cells(r) %}{% for x in r.cells %}<span data-cell="{{ r.name }}|{{ x.col }}" data-on="{{ 1 if x.on else 0 }}" style="display: flex; align-items: center; justify-content: center; background: {{ 'var(--raised)' if x.team else 'transparent' }}; border-left: {{ '1px solid var(--line)' if x.edge else '0' }}">{% if x.on %}<span class="badge" style="background: var(--atint); color: var(--accent); padding: 4px" aria-label="Allowed"><svg class="ico" style="width: 15px; height: 15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>{% else %}<span style="color: var(--track); font-weight: 700" aria-label="Not allowed">–</span>{% endif %}</span>{% endfor %}{% endmacro %}
+<div class="lbl" style="padding: 14px 0 8px">Virtual models</div>
+{% for r in grid.vrows %}
+<div class="row" style="grid-template-columns: 260px repeat({{ n }}, minmax(0, 1fr)); padding: 0; align-items: stretch">
+<span style="display: flex; align-items: center; gap: 8px; padding: 10px 0"><span class="mono" style="font-size: 14px">{{ r.name }}</span><span class="badge" style="background: var(--atint); color: var(--accent)">Virtual</span></span>
+{{ cells(r) }}
+</div>
+{% endfor %}
+<div class="lbl" style="padding: 14px 0 8px; border-top: 1px solid var(--line)">model@host</div>
+{% for r in grid.mrows %}
+<div class="row" style="grid-template-columns: 260px repeat({{ n }}, minmax(0, 1fr)); padding: 0; align-items: stretch">
+<span style="display: flex; align-items: center; gap: 8px; padding: 10px 0"><span class="mono" style="font-size: 14px">{{ r.name }}</span></span>
+{{ cells(r) }}
+</div>
+{% endfor %}
+</div>
+</div>
+
+<div style="margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px">
+<h3 style="margin: 0; font-size: 16px">Clients</h3>
+<p class="help">Budget, limits and models can be edited. The key itself can't: for a new key, delete the client and create it again. Built-in clients can't be deleted.</p>
+<div style="overflow-x: auto; margin-top: 8px"><div style="min-width: 760px">
+<div class="row" style="grid-template-columns: 1.2fr 1fr 1.3fr 0.7fr 1.3fr 170px; gap: 12px; border-top: 0"><span class="lbl">Client</span><span class="lbl">Team</span><span class="lbl">Key</span><span class="lbl" style="text-align: right">Budget</span><span class="lbl">Limits per minute</span><span></span></div>
+{% for k in clients %}
+<div class="row" style="grid-template-columns: 1.2fr 1fr 1.3fr 0.7fr 1.3fr 170px; gap: 12px; font-variant-numeric: tabular-nums">
+<span style="font-weight: 600">{{ k.display }}</span><span style="color: var(--muted)">{{ k.team }}</span><span class="mono">{{ k.key }}</span><span style="text-align: right; font-weight: 600">{{ k.budget }}</span><span style="color: var(--muted)">{{ k.limits }}</span>
+<span style="display: flex; gap: 6px; justify-content: flex-end; align-items: center"><button class="btn" type="button" style="min-height: 34px" hx-get="/fragments/clients/{{ k.name }}/edit" hx-target="#dialog">Edit</button>{% if k.builtin %}<span class="badge" style="background: var(--raised); color: var(--muted)">Built in</span>{% else %}<button class="btn danger" type="button" style="min-height: 34px" hx-get="/fragments/clients/{{ k.name }}/delete" hx-target="#dialog">Delete</button>{% endif %}</span>
+</div>
+{% endfor %}
+</div></div>
+</div>
+</section>

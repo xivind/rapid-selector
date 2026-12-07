@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block banners %}{% include "partials/banners.html" %}{% endblock %}
+{% block content %}
+{% include "partials/tiles.html" %}
+{% include "partials/warnings.html" %}
+{% include "partials/grid.html" %}
+{% include "partials/models.html" %}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px">
+{% include "partials/budgets.html" %}
+{% include "partials/settings.html" %}
+</div>
+{% include "partials/rules.html" %}
+{% endblock %}

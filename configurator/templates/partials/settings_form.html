@@ -1,0 +1,20 @@
+{# The Settings card in place, as a form (Edit settings). Not on the mockups: the card's rows with fields. #}
+{% from "dialogs/_parts.html" import banner, msg %}
+<section id="settings" class="card" aria-label="Settings">
+<form onsubmit="return false">
+<div style="display: flex; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font-size: 18px">Settings</h2></div>
+{% for m in settings_other %}<div style="margin-top: 8px">{{ banner(m) }}</div>{% endfor %}
+{% for id, label, help in settings_fields %}
+<div class="row" style="grid-template-columns: 1fr; margin-top: {{ '8px' if loop.first else '0' }}">
+<div><label for="{{ id }}" style="font-weight: 600; display: block">{{ label }}</label>
+<input id="{{ id }}" name="{{ id }}" class="field mono" type="text" value="{{ settings_values[id] }}"{% if settings_problems.get(id) %} aria-invalid="true" aria-describedby="msg-{{ id }}"{% endif %} style="margin-top: 6px{% if settings_problems.get(id) %}; border-color: var(--bad){% endif %}" autocomplete="off" hx-post="/fragments/check/settings/{{ id }}" hx-trigger="input changed delay:400ms" hx-target="#msg-{{ id }}" hx-swap="innerHTML">
+{{ msg(id, help, settings_problems.get(id)) }}</div>
+</div>
+{% endfor %}
+<div class="row" style="grid-template-columns: 1fr auto auto; gap: 12px">
+<span class="help" style="margin: 0">Default max tokens and spend log retention are read at start: changing them needs a gateway restart.</span>
+<button class="btn" type="button" hx-get="/fragments/section/settings" hx-target="#settings" hx-swap="outerHTML">Cancel</button>
+<button class="btn pri" type="button" hx-post="/fragments/settings" hx-include="closest form" hx-target="#settings" hx-swap="outerHTML" hx-disabled-elt="this">Save</button>
+</div>
+</form>
+</section>

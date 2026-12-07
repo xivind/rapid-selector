@@ -1,0 +1,43 @@
+{# The smoke test: the cost first, then the results. Not on the mockups: the dialogs' parts. #}
+{% from "dialogs/_parts.html" import close_x, banner %}
+<form aria-labelledby="sm-title" onsubmit="return false" style="width: min(720px, calc(100vw - 32px))">
+{% for m in names %}<input type="hidden" name="names" value="{{ m.name }}">
+{% endfor %}
+<div style="padding: 22px 24px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px">
+<div><h2 id="sm-title" style="margin: 0; font-size: 20px">{{ title }}</h2><p class="help">One tiny call per name with key-system-tests, checking that it succeeds and that LiteLLM records a cost above zero.</p></div>
+{{ close_x() }}
+</div>
+<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+{% if error %}{{ banner(error) }}{% endif %}
+{% if not result %}
+<div style="display: flex; flex-wrap: wrap; gap: 6px">{% for m in names %}<span class="badge mono" style="background: var(--raised); color: var(--ink); font-weight: 500">{{ m.name }}</span>{% endfor %}</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; background: var(--duetint); border-radius: 8px; padding: 14px 16px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color: var(--due); flex: none; margin-top: 1px"><path d="M10.3 4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></svg>
+<div><div style="font-weight: 600; color: var(--due)">Costs about {{ cost }}</div><p class="help" style="color: var(--ink)">Real calls, paid from the experiments team's budget.</p></div>
+</div>
+{% else %}
+<div style="border: 1px solid var(--line); border-radius: 8px; overflow: hidden">
+<div class="row" style="grid-template-columns: 1fr 80px 100px 110px; border-top: 0; background: var(--raised)"><span class="lbl">Name</span><span class="lbl">Status</span><span class="lbl" style="text-align: right">Recorded</span><span></span></div>
+{% for name, status, cost in result.rows %}
+{% set ok = status == 200 and cost and cost > 0 %}
+<div class="row" style="grid-template-columns: 1fr 80px 100px 110px; font-variant-numeric: tabular-nums"><span class="mono">{{ name }}</span><span class="mono">{{ status }}</span><span class="mono" style="text-align: right">{{ cost | money if cost is not none else "none" }}</span><span>{% if ok %}<span class="badge" style="background: var(--oktint); color: var(--ok)">Passed</span>{% else %}<span class="badge" style="background: var(--badtint); color: var(--bad)">Failed</span>{% endif %}</span></div>
+{% endfor %}
+{% for what, status, refused in result.refusals %}
+<div class="row" style="grid-template-columns: 1fr 80px 100px 110px"><span>{{ what }}</span><span class="mono">{{ status }}</span><span></span><span>{% if refused %}<span class="badge" style="background: var(--oktint); color: var(--ok)">Refused</span>{% else %}<span class="badge" style="background: var(--badtint); color: var(--bad)">Not refused</span>{% endif %}</span></div>
+{% endfor %}
+</div>
+<p style="margin: 0">Total recorded: <span class="mono" style="font-weight: 600">{{ result.total | money }}</span></p>
+{% for msg in result.failures %}<p class="err" style="margin: 0">{{ msg }}</p>{% endfor %}
+{% endif %}
+</div>
+<div style="padding: 16px 24px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px">
+{% if not result %}
+<span class="help" style="margin: 0; flex: 1 1 0; min-width: 0">Costs real money, so it never runs by itself.</span>
+<button class="btn" type="button" data-close-dialog>Cancel</button>
+<button class="btn pri" type="button" hx-post="/fragments/smoke" hx-include="closest form" hx-target="#dialog" hx-disabled-elt="this">Run test</button>
+{% else %}
+<span class="help" style="margin: 0; flex: 1 1 0; min-width: 0">The calls show in LiteLLM's spend log under key-system-tests.</span>
+<button class="btn" type="button" data-close-dialog>Close</button>
+{% endif %}
+</div>
+</form>

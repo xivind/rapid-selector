@@ -1,0 +1,12 @@
+# Run-time dependencies of the configurator. Pinned, with hashes, in requirements.txt:
+#   uv pip compile --python-version 3.11 --generate-hashes requirements.in -o requirements.txt
+fastapi
+uvicorn
+jinja2
+python-multipart
+itsdangerous
+peewee
+apscheduler<4
+httpx2
+pyyaml
+markdown-it-py

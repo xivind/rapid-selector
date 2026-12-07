@@ -5,3 +5,7 @@ tests/.artifacts/
 config/gateway.yaml
 config/home.env
 config/notes.md
+configurator/.venv/
+configurator/.coverage
+config/model-findings.md
+__pycache__/

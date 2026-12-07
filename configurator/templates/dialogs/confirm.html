@@ -1,0 +1,14 @@
+{# Confirm dialog before anything is deleted or removed (notification rules). Not on the mockups: the dialogs' parts. #}
+{% from "dialogs/_parts.html" import close_x %}
+<div aria-labelledby="cf-title" style="width: min(560px, calc(100vw - 32px))">
+<div style="padding: 22px 24px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px">
+<h2 id="cf-title" style="margin: 0; font-size: 20px">{{ title }}</h2>
+{{ close_x() }}
+</div>
+<div style="padding: 20px 24px"><p style="margin: 0">{{ text }}</p></div>
+<div style="padding: 16px 24px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px">
+<span class="help" style="margin: 0; flex: 1 1 0; min-width: 0">{{ help }}</span>
+<button class="btn" type="button" data-close-dialog>Cancel</button>
+<button class="btn danger" type="button" hx-post="{{ action }}" hx-target="#dialog" hx-disabled-elt="this">{{ button }}</button>
+</div>
+</div>

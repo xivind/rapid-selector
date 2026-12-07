@@ -1,0 +1,80 @@
+{# New client (NewClient mockup), and Edit client with the same layout: name and team are fixed once made. #}
+{% from "dialogs/_parts.html" import close_x, banner, msg %}
+{% set p = c.problems %}
+{% set base = "/fragments/clients/" ~ (editing.name ~ "/edit" if editing else "new") %}
+<form aria-labelledby="nc-title" onsubmit="return false" style="width: min(760px, calc(100vw - 32px))">
+<input type="hidden" name="team" value="{{ c.team }}">
+{% if editing %}<input type="hidden" name="editing" value="{{ editing.name }}">{% endif %}
+<div style="padding: 22px 24px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px">
+<div><h2 id="nc-title" style="margin: 0; font-size: 20px">{{ "Edit " ~ display_name(editing.name) if editing else "New client" }}</h2><p class="help" style="margin-top: 2px">{% if editing and editing.builtin %}Built in: its models and limits are fixed; its budget can be changed.{% elif editing %}Budget, limits and models can be changed. The key itself can't: for a new key, delete the client and create it again.{% else %}A client is anything that calls the gateway with its own key: an app, an agent, a script.{% endif %}</p></div>
+{{ close_x() }}
+</div>
+
+<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 22px">
+{% for m in p.get("", []) %}{{ banner(m) }}{% endfor %}
+{% if error %}{{ banner(error) }}{% endif %}
+{% if not editing %}
+<div>
+<label for="cname" class="lbl">Name</label>
+<input id="cname" name="name" class="field mono" type="text" value="{{ c.name }}" style="margin-top: 6px{% if p.get('name') %}; border-color: var(--bad){% endif %}"{% if p.get('name') %} aria-invalid="true" aria-describedby="msg-name"{% endif %} autocomplete="off" hx-post="/fragments/check/client/name" hx-trigger="input changed delay:400ms" hx-target="#msg-name" hx-swap="innerHTML">
+{{ msg("name", name_help, p.get("name")) }}
+</div>
+
+<fieldset style="border: 0; margin: 0; padding: 0">
+<legend class="lbl">Team</legend>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px">
+{% for id, label, text in [("production", "Production", "Virtual models only. For clients in daily use."), ("experiments", "Experiments", "All models. For tests and comparisons.")] %}
+<button type="button" aria-pressed="{{ 'true' if c.team == id else 'false' }}" hx-get="{{ base }}" hx-vals='{"team": "{{ id }}"}' hx-include="closest form" hx-target="#dialog" style="text-align: left; cursor: pointer; border-radius: 8px; padding: 12px 14px; background: {{ 'var(--atint)' if c.team == id else 'transparent' }}; border: 1px solid {{ 'var(--accent)' if c.team == id else 'var(--line)' }}; color: var(--ink); font: inherit; min-height: 44px">
+<span style="display: block; font-weight: 600">{{ label }}</span>
+<span style="display: block; font-size: 13px; color: var(--muted)">{{ text }}</span>
+</button>
+{% endfor %}
+</div>
+</fieldset>
+{% endif %}
+
+{% if c.team == "production" and editing and editing.builtin %}
+<div style="background: var(--raised); border-radius: 8px; padding: 12px 14px"><div class="lbl">Models it may call</div><div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px">{% for v in c.models %}<span class="mono" style="display: inline-flex; align-items: center; border-radius: 999px; padding: 0 14px; min-height: 36px; background: var(--atint); color: var(--accent); border: 1px solid var(--accent)">{{ v }}</span>{% endfor %}</div></div>
+{% elif c.team == "production" %}
+<fieldset style="border: 0; margin: 0; padding: 0">
+<legend class="lbl">Models it may call</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px">
+{% for v in vmodels %}{% set on = v in c.models %}{% set locked = on and c.models | length == 1 %}
+<label style="position: relative; cursor: {{ 'not-allowed' if locked else 'pointer' }}"><input class="sr-only" type="checkbox" name="models" value="{{ v }}"{% if on %} checked{% endif %}{% if locked %} aria-disabled="true" onclick="return false"{% endif %} hx-get="{{ base }}" hx-trigger="change" hx-include="closest form" hx-target="#dialog"><span class="pill mono" style="display: inline-flex; align-items: center; border-radius: 999px; padding: 0 14px; min-height: 36px; box-sizing: border-box; background: {{ 'var(--atint)' if on else 'transparent' }}; color: {{ 'var(--accent)' if on else 'var(--muted)' }}; border: 1px solid {{ 'var(--accent)' if on else 'var(--line)' }}">{{ v }}</span></label>
+{% endfor %}
+</div>
+{{ msg("models", "Production clients call virtual models only. At least one stays picked.", p.get("models")) }}
+</fieldset>
+{% else %}
+<div style="background: var(--raised); border-radius: 8px; padding: 12px 14px"><div style="font-weight: 600">All models</div><p class="help" style="margin-top: 2px">Experiments clients may call all virtual models and all model@host names, now and later.</p></div>
+{% endif %}
+
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px">
+<div>
+<label for="budget" class="lbl">Budget, USD a month</label>
+<input id="budget" name="budget" class="field mono" type="text" inputmode="decimal" value="{{ c.budget }}"{% if p.get('budget') %} aria-invalid="true" aria-describedby="msg-budget"{% endif %} style="margin-top: 6px{% if p.get('budget') %}; border-color: var(--bad){% endif %}" autocomplete="off" hx-post="/fragments/check/client/budget" hx-trigger="input changed delay:400ms" hx-target="#msg-budget" hx-include="closest form" hx-swap="innerHTML">
+{{ msg("budget", budget_help, p.get("budget")) }}
+</div>
+{% if editing and editing.builtin %}
+<div style="grid-column: span 2"><div class="lbl">Limits per minute</div><p style="margin: 14px 0 0; color: var(--muted)">{{ limits }}</p></div>
+{% else %}
+<div>
+<label for="rpm" class="lbl">Requests a minute</label>
+<input id="rpm" name="rpm" class="field mono" type="text" inputmode="numeric" value="{{ c.rpm }}"{% if p.get('rpm') %} aria-invalid="true" aria-describedby="msg-rpm"{% endif %} style="margin-top: 6px{% if p.get('rpm') %}; border-color: var(--bad){% endif %}" autocomplete="off" hx-post="/fragments/check/client/rpm" hx-trigger="input changed delay:400ms" hx-target="#msg-rpm" hx-swap="innerHTML">
+{{ msg("rpm", "Required: a whole number above zero.", p.get("rpm")) }}
+</div>
+<div>
+<label for="tpm" class="lbl">Tokens a minute</label>
+<input id="tpm" name="tpm" class="field mono" type="text" inputmode="numeric" value="{{ c.tpm }}"{% if p.get('tpm') %} aria-invalid="true" aria-describedby="msg-tpm"{% endif %} style="margin-top: 6px{% if p.get('tpm') %}; border-color: var(--bad){% endif %}" autocomplete="off" hx-post="/fragments/check/client/tpm" hx-trigger="input changed delay:400ms" hx-target="#msg-tpm" hx-swap="innerHTML">
+{{ msg("tpm", "Input plus output. Required.", p.get("tpm")) }}
+</div>
+{% endif %}
+</div>
+</div>
+
+<div style="padding: 16px 24px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px">
+<span class="help" style="margin: 0; flex: 1 1 0; min-width: 0">{% if editing %}Changes go to LiteLLM right away. No restart needed.{% else %}The key is made in LiteLLM right away and shown once. No restart needed.{% endif %}</span>
+<button class="btn" type="button" data-close-dialog>Cancel</button>
+<button class="btn pri" type="button" hx-post="{{ base }}" hx-include="closest form" hx-target="#dialog" hx-disabled-elt="this">{{ "Save" if editing else "Create client" }}</button>
+</div>
+</form>

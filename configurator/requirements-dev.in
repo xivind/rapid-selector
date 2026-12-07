@@ -1,0 +1,5 @@
+# Test dependencies, on top of the run-time ones:
+#   uv pip compile --python-version 3.11 --generate-hashes requirements-dev.in -o requirements-dev.txt
+-r requirements.in
+pytest
+pytest-cov

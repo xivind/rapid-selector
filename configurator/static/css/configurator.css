@@ -1,0 +1,86 @@
+/* rapidselector-configurator. Every value here is the mockups' (docs/superpowers/specs/2026-12-06-configurator-mockups/):
+   they are the specification of the look. No CSS framework: the mockups' own classes, served from /static. */
+
+@font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url(/static/vendor/fonts/inter-5.3.1-latin-400.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 500; font-display: swap; src: url(/static/vendor/fonts/inter-5.3.1-latin-500.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url(/static/vendor/fonts/inter-5.3.1-latin-600.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 700; font-display: swap; src: url(/static/vendor/fonts/inter-5.3.1-latin-700.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url(/static/vendor/fonts/jetbrains-mono-5.3.1-latin-400.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap; src: url(/static/vendor/fonts/jetbrains-mono-5.3.1-latin-500.woff2) format("woff2"); }
+
+:root, .rs {
+  --bg: #0e1116; --card: #151a21; --raised: #1c222b; --line: #29303a; --ink: #e7eaef; --muted: #9ba5b2;
+  --accent: #86abff; --btn: #2f5fe0; --atint: #1a2640; --ok: #5bd17a; --oktint: #12261a; --due: #e8b84a;
+  --duetint: #2a2313; --bad: #ff8a80; --badtint: #2d1617; --track: #3a424e;
+}
+body { margin: 0; background: var(--bg); color-scheme: dark; }
+.rs a { color: var(--accent); text-decoration: none; }
+.rs a:hover { text-decoration: underline; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.help { font-size: 13px; line-height: 18px; color: var(--muted); margin: 2px 0 0; }
+.lbl { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 8px; font: 600 14px Inter, sans-serif; cursor: pointer; border: 1px solid var(--line); background: var(--raised); color: var(--ink); }
+.btn.pri { background: var(--btn); border-color: var(--btn); color: #fff; }
+.btn.danger { background: transparent; color: var(--bad); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; }
+.row { display: grid; align-items: center; border-top: 1px solid var(--line); padding: 11px 0; }
+.ico { width: 18px; height: 18px; flex: none; }
+.field { width: 100%; box-sizing: border-box; height: 44px; border-radius: 4px; border: 1px solid var(--track); background: var(--bg); color: var(--ink); padding: 0 12px; font: 15px Inter, sans-serif; }
+
+/* The switch, 36 x 20 px. */
+.switch { position: relative; display: inline-block; width: 36px; height: 20px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--track); cursor: pointer; transition: background .15s; }
+.switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch input:checked + span { background: var(--btn); }
+.switch input:checked + span::after { transform: translateX(16px); }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Dialogs: a native <dialog>, filled by htmx. */
+dialog.dlg:focus { outline: none; }
+dialog.dlg { padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); box-shadow: 0 24px 64px rgba(0,0,0,.45); max-width: calc(100vw - 32px); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 22px; }
+dialog.dlg::backdrop { background: rgba(5, 8, 12, .72); }
+
+/* The toast, as velo-supervisor's, in our colours. */
+.toast-box { position: fixed; top: 16px; right: 16px; width: 360px; z-index: 50; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.4); display: none; font-family: Inter, system-ui, sans-serif; color: var(--ink); }
+.toast-box.show { display: block; }
+.toast-box.warning { border-left-color: var(--due); }
+.toast-box.error { border-left-color: var(--bad); }
+.toast-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0 14px; font-weight: 600; font-size: 14px; }
+.toast-head button { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; line-height: 1; }
+.toast-body { padding: 4px 14px 12px; font-size: 14px; line-height: 20px; }
+.toast-track { height: 4px; background: var(--raised); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.toast-bar { height: 100%; width: 100%; background: var(--muted); }
+
+/* Dialogs use the dialog mockups' sizes (AddModel, ChangeModel, EditModel). */
+.dlg .btn { min-height: 44px; padding: 0 16px; }
+.dlg .row { padding: 10px 12px; gap: 12px; }
+.dlg .cmp .row { grid-template-columns: 150px 1fr 1fr 90px; padding: 10px 14px; font-variant-numeric: tabular-nums; }
+
+/* Rejected input: red text under the field with the alert icon (notification rules). */
+.err { display: flex; gap: 6px; align-items: flex-start; color: var(--bad); font-size: 13px; line-height: 18px; margin: 4px 0 0; }
+.err svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.field.bad { border-color: var(--bad); }
+
+/* A form control drawn as something else (the New client dialog's model pills): hidden, still focusable. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+label:focus-within > .pill, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Rendered markdown (Insights). Not on the mockups: the page's type and colours. */
+.md { font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md h1 { font-size: 22px; line-height: 30px; margin: 24px 0 8px; }
+.md h2 { font-size: 18px; line-height: 26px; margin: 28px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.md h3 { font-size: 16px; line-height: 24px; margin: 20px 0 6px; }
+.md p, .md ul, .md ol { margin: 8px 0; }
+.md ul, .md ol { padding-left: 22px; }
+.md code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; background: var(--raised); border-radius: 4px; padding: 1px 5px; }
+.md pre { background: var(--raised); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+.md pre code { background: none; padding: 0; }
+.md table { border-collapse: collapse; display: block; overflow-x: auto; margin: 12px 0; font-size: 14px; line-height: 20px; }
+.md th, .md td { border-top: 1px solid var(--line); padding: 8px 12px 8px 0; text-align: left; vertical-align: top; }
+.md th { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-top: 0; }
+.md blockquote { margin: 8px 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--muted); }
+textarea.field { height: auto; min-height: 480px; padding: 12px; font: 13px/20px "JetBrains Mono", ui-monospace, monospace; resize: vertical; }

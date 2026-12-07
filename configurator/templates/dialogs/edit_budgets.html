@@ -1,0 +1,26 @@
+{# Edit budgets. Not on the mockups: the dialogs' parts and the NewClient fields. #}
+{% from "dialogs/_parts.html" import close_x, banner, msg %}
+<form aria-labelledby="eb-title" onsubmit="return false" style="width: min(760px, calc(100vw - 32px))">
+<div style="padding: 22px 24px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px">
+<div><h2 id="eb-title" style="margin: 0; font-size: 20px">Edit budgets</h2><p class="help" style="margin-top: 2px">Limits only, not spending: how much each budget may spend, in USD a month, reset on the 1st at 00:00 UTC.</p></div>
+{{ close_x() }}
+</div>
+<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 22px">
+{% for m in other %}{{ banner(m) }}{% endfor %}
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px">
+{% for id, label, help in fields %}
+<div>
+<label for="{{ id }}" class="lbl">{{ label }}</label>
+<input id="{{ id }}" name="{{ id }}" class="field mono" type="text" inputmode="decimal" value="{{ values[id] }}"{% if problems.get(id) %} aria-invalid="true" aria-describedby="msg-{{ id }}"{% endif %} style="margin-top: 6px{% if problems.get(id) %}; border-color: var(--bad){% endif %}" autocomplete="off" hx-post="/fragments/check/budgets/{{ id }}" hx-trigger="input changed delay:400ms" hx-target="#msg-{{ id }}" hx-swap="innerHTML">
+{{ msg(id, help, problems.get(id)) }}
+</div>
+{% endfor %}
+</div>
+<p class="help" style="margin: 0">Teams fit in the global budget, keys fit in their team, and the global budget is no more than the OpenRouter key's monthly limit.</p>
+</div>
+<div style="padding: 16px 24px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px">
+<span class="help" style="margin: 0; flex: 1 1 0; min-width: 0">Team budgets go to LiteLLM right away. The global budget is read at start, so changing it needs a gateway restart.</span>
+<button class="btn" type="button" data-close-dialog>Cancel</button>
+<button class="btn pri" type="button" hx-post="/fragments/budgets" hx-include="closest form" hx-target="#dialog" hx-disabled-elt="this">Save</button>
+</div>
+</form>

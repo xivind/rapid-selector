@@ -102,6 +102,45 @@ services:
       start_period: 180s
       retries: 6
 
+  configurator:
+    # Built here (configurator/), not pulled. Holds the configuration, writes config/gateway.yaml,
+    # keeps LiteLLM's keys and budgets matching it, and runs the checks. No depends_on on the gateway:
+    # it starts, and says so, while the gateway is down.
+    build:
+      context: ./configurator
+      args:
+        RAPIDSELECTOR_COMMIT: ${RAPIDSELECTOR_COMMIT:-unknown}
+    image: rapidselector-configurator
+    container_name: rapidselector-configurator
+    restart: unless-stopped
+    # The host user (rapidselector.sh sets these), so config/gateway.yaml belongs to the owner.
+    user: "${RAPIDSELECTOR_UID:-1000}:${RAPIDSELECTOR_GID:-1000}"
+    environment:
+      CONFIGURATOR_PASSWORD: ${CONFIGURATOR_PASSWORD:?set CONFIGURATOR_PASSWORD}
+      CONFIGURATOR_SECRET_KEY: ${CONFIGURATOR_SECRET_KEY:?set CONFIGURATOR_SECRET_KEY}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY}
+      KEY_OPEN_WEBUI: ${KEY_OPEN_WEBUI:?set KEY_OPEN_WEBUI}
+      KEY_SYSTEM_TESTS: ${KEY_SYSTEM_TESTS:?set KEY_SYSTEM_TESTS}
+      # Optional, and read-only: without it the checks that need it are skipped.
+      OPENROUTER_MANAGEMENT_KEY: ${OPENROUTER_MANAGEMENT_KEY:-}
+      # For the base URL shown with a new key.
+      RAPIDSELECTOR_LAN_ADDRESS: ${RAPIDSELECTOR_LAN_ADDRESS:?set RAPIDSELECTOR_LAN_ADDRESS}
+      GATEWAY_PORT: ${GATEWAY_PORT:-4000}
+    volumes:
+      - ./config:/config
+      - ./docs/provider-facts.md:/docs/provider-facts.md:ro
+      - configdata:/data
+    ports:
+      - "${RAPIDSELECTOR_LAN_ADDRESS:?set RAPIDSELECTOR_LAN_ADDRESS}:${CONFIGURATOR_PORT:-4020}:8000"
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
+
 volumes:
   pgdata:
   chatdata:
+  configdata:

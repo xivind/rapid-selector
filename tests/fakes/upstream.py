@@ -4,7 +4,8 @@ Standard library only. Records every request it receives and can be switched
 between success, OpenRouter's refusals and 5xx, with configurable token counts and cost.
 
 Also fakes OpenRouter's management API under /api/v1 (keys, credits, activity, the zero
-data retention endpoint list), with shapes from docs/provider-facts.md (2026-11-05).
+data retention endpoint list), with shapes from docs/provider-facts.md (2026-11-05), and the public
+model list and one model's endpoints (for the configurator), built from the same config entries.
 POST /_openrouter resets that state to its defaults plus the fields given.
 """
 
@@ -71,12 +72,16 @@ def zdr_from_config(path):
     for line in lines + ["  - model_name: end"]:
         if re.match(r"\s*- model_name:", line):
             if entry and entry.get("model_id"):
+                pricing = {"prompt": entry.get("prompt"), "completion": entry.get("completion")}
+                if entry.get("cache_read"):
+                    pricing["input_cache_read"] = entry["cache_read"]
                 out.append({"model_id": entry["model_id"], "tag": entry.get("tag"), "service_tier": None,
-                            "safety_retention": False,
-                            "pricing": {"prompt": entry.get("prompt"), "completion": entry.get("completion")}})
+                            "safety_retention": False, "pricing": pricing,
+                            "reasoning": entry.get("reasoning", False)})
             entry = {}
             continue
-        field = re.match(r"\s*(model|input_cost_per_token|output_cost_per_token|order):\s*(.*)", line)
+        field = re.match(r"\s*(model|input_cost_per_token|output_cost_per_token|cache_read_input_token_cost|order"
+                         r"|reasoning):\s*(.*)", line)
         if entry is None or not field:
             continue
         name, value = field.groups()
@@ -86,9 +91,31 @@ def zdr_from_config(path):
             entry["prompt"] = repr(float(value))
         elif name == "output_cost_per_token":
             entry["completion"] = repr(float(value))
+        elif name == "cache_read_input_token_cost":
+            entry["cache_read"] = repr(float(value))
         elif name == "order":
             entry["tag"] = json.loads(value)[0]
+        elif name == "reasoning":
+            entry["reasoning"] = value.strip() == "true"
     return out
+
+
+def live_models():
+    """GET /api/v1/models: each model of the zero data retention list once; reasoning ones take every effort."""
+    models = {}
+    for e in ZDR:
+        models.setdefault(e["model_id"], {"id": e["model_id"], "name": e["model_id"],
+                                          "reasoning": {"supported_efforts": ["high", "medium", "low"]}
+                                          if e["reasoning"] else None})
+    return list(models.values())
+
+
+def model_endpoints(model_id):
+    """GET /api/v1/models/<id>/endpoints: that model's endpoints from the same list, or None."""
+    eps = {e["tag"]: {"tag": e["tag"], "pricing": e["pricing"], "max_completion_tokens": 32768,
+                      "supports_implicit_caching": "input_cache_read" in e["pricing"]}
+           for e in ZDR if e["model_id"] == model_id}
+    return {"id": model_id, "endpoints": list(eps.values())} if eps else None
 
 
 def default_openrouter():
@@ -184,6 +211,15 @@ class Handler(BaseHTTPRequestHandler):
         routes = {"/keys": "keys", "/credits": "credits", "/activity": "activity", "/endpoints/zdr": "zdr"}
         if not url.path.startswith("/api/v1/"):
             return False
+        # The public model list: no key, not recorded.
+        if method == "GET" and path == "/models":
+            self._send_json(200, {"data": live_models()})
+            return True
+        one = re.fullmatch(r"/models/(.+)/endpoints", path)
+        if method == "GET" and one:
+            data = model_endpoints(one.group(1))
+            self._send_json(200 if data else 404, {"data": data} if data else {"error": {"code": 404, "message": "Not found"}})
+            return True
         if method == "GET" and path in routes:
             route = routes[path]
         elif re.fullmatch(r"/keys/[^/]+", path):

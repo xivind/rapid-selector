@@ -15,3 +15,7 @@ services:
       FAKE_MANAGEMENT_KEY: ${OPENROUTER_MANAGEMENT_KEY}
       FAKE_INFERENCE_KEY_NAME: ${OPENROUTER_INFERENCE_KEY_NAME:-rapidselector-gateway}
 
+  configurator:
+    environment:
+      # OpenRouter's live list and management API from the fake upstream.
+      CONFIGURATOR_OPENROUTER_URL: http://fake-upstream:8000/api/v1

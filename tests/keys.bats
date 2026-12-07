@@ -155,6 +155,20 @@ wait_for_settled_state() {
   [ "${#failures[@]}" -eq 0 ]
 }
 
+@test "a request body cannot turn on OpenRouter's server tools or plugins, and function tools pass" {
+  upstream_reset
+  fn='{"type":"function","function":{"name":"read_file","parameters":{"type":"object","properties":{}}}}'
+  gw_call "$(test_env KEY_OPENCODE)" vmodel-coding "{\"plugins\":[{\"id\":\"web\"}],
+    \"web_search_options\":{\"search_context_size\":\"high\"},\"x_search_filter\":{\"allowed_x_handles\":[\"a\"]},
+    \"tools\":[{\"type\":\"openrouter:web_search\"},$fn,{\"type\":\"openrouter:subagent\"}]}"
+  [ "$GW_STATUS" = "200" ] || { echo "status: $GW_STATUS $output"; false; }
+  body="$(upstream_requests | jq -c '.[-1].body')"
+  [ "$(jq -c '[has("plugins"), has("web_search_options"), has("x_search_filter")]' <<<"$body")" = "[false,false,false]" ] \
+    || { echo "forwarded: $body"; false; }
+  [ "$(jq -c '[.tools[].type]' <<<"$body")" = '["function"]' ] || { echo "tools: $(jq -c .tools <<<"$body")"; false; }
+  [ "$(jq -r '.tools[0].function.name' <<<"$body")" = "read_file" ]
+}
+
 @test "node-red key is refused for an underlying model string" {
   upstream_reset
   gw_call "$(test_env KEY_NODE_RED)" openrouter/moonshotai/kimi-k3

@@ -1,0 +1,20 @@
+<section id="findings" class="card" aria-label="Model findings">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div><h2 style="margin: 0; font-size: 18px">Model findings</h2><p class="help">This home's own findings from testing models: quality, tool calling, speed and cost. Kept in <span class="mono">config/model-findings.md</span>, backed up with <span class="mono">config/</span>.</p></div>
+{% if not editing_findings %}<button class="btn" type="button" style="min-height: 34px" hx-get="/fragments/insights/findings/edit" hx-target="#findings" hx-swap="outerHTML">Edit</button>{% endif %}
+</div>
+{% if editing_findings %}
+<form onsubmit="return false" style="margin-top: 16px">
+<label for="findings-text" class="lbl">Markdown</label>
+<textarea id="findings-text" name="text" class="field" style="margin-top: 6px" spellcheck="true">{{ findings_text }}</textarea>
+<p class="help">Never quote a prompt or an answer from anything personal: describe the kind of task instead.</p>
+<div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 12px">
+<button class="btn" type="button" hx-get="/fragments/insights/findings" hx-target="#findings" hx-swap="outerHTML">Cancel</button>
+<button class="btn pri" type="button" hx-post="/fragments/insights/findings" hx-include="closest form" hx-target="#findings" hx-swap="outerHTML" hx-disabled-elt="this">Save</button>
+</div>
+</form>
+{% else %}
+{% if not has_findings %}<p class="help" style="margin-top: 12px; color: var(--due)">No findings yet; Edit starts from the example.</p>{% endif %}
+<div class="md" style="margin-top: 16px">{{ findings_html | safe }}</div>
+{% endif %}
+</section>

@@ -1,0 +1,48 @@
+{% set t = tiles %}
+<section id="tiles" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px" aria-label="Keys and checks">
+<div class="card">
+<div class="lbl">Inference key</div>
+<div style="margin-top: 8px"><span class="mono" style="font-size: 15px">{{ t.inference.name }}</span></div>
+{% if t.inference.state == "ok" %}
+<div style="display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap">{% if t.inference.key.disabled %}<span class="badge" style="background: var(--badtint); color: var(--bad)">Disabled</span>{% else %}<span class="badge" style="background: var(--oktint); color: var(--ok)">Enabled</span>{% endif %}<span class="badge" style="background: var(--raised); color: var(--muted)">{{ t.inference.expiry }}</span></div>
+<p class="help" style="margin-top: 10px">{{ t.inference.help }}</p>
+{% elif t.inference.state == "not set up" %}
+<div style="display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap"><span class="badge" style="background: var(--raised); color: var(--muted)">Not set up</span></div>
+<p class="help" style="margin-top: 10px">The OpenRouter key the gateway calls with. Its limit and usage need the management key.</p>
+{% elif t.inference.state == "not available" %}
+<div style="display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap"><span class="badge" style="background: var(--raised); color: var(--muted)">Not available</span></div>
+<p class="help" style="margin-top: 10px">The management key could not read it: see the warnings.</p>
+{% else %}
+<p class="help" style="margin-top: 10px">The OpenRouter key the gateway calls with. Shown after the first status check.</p>
+{% endif %}
+</div>
+<div class="card">
+<div class="lbl">Management key</div>
+{% if t.management.state == "ok" and t.management.days is not none %}
+<div style="display: flex; align-items: baseline; gap: 8px; margin-top: 8px"><span style="font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums">{{ t.management.days }}</span><span style="color: var(--muted)">days left</span></div>
+<div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap"><span class="badge" style="background: var(--raised); color: var(--muted)">Expires {{ t.management.expires }}</span></div>
+{% elif t.management.state == "ok" %}
+<div style="display: flex; align-items: baseline; gap: 8px; margin-top: 8px"><span style="font-size: 28px; font-weight: 700">Set up</span></div>
+<div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap"><span class="badge" style="background: var(--raised); color: var(--muted)">Expiry not known</span></div>
+{% elif t.management.state == "not set up" %}
+<div style="display: flex; align-items: baseline; gap: 8px; margin-top: 8px"><span style="font-size: 28px; font-weight: 700">Not set up</span></div>
+{% else %}
+<div style="display: flex; align-items: baseline; gap: 8px; margin-top: 8px"><span style="font-size: 28px; font-weight: 700">–</span></div>
+{% endif %}
+<p class="help" style="margin-top: 10px">Reads balance, key usage and activity. Its access level can't be checked: create it read-only, as the README says.</p>
+</div>
+<div class="card">
+<div class="lbl">Status check</div>
+<div style="display: flex; align-items: baseline; gap: 8px; margin-top: 8px"{% if t.status.title %} title="{{ t.status.title | utc }}"{% endif %}><span style="font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums">{{ t.status.big }}</span><span style="color: var(--muted)">{{ t.status.small }}</span></div>
+<p class="help" style="margin-top: 6px">Every 15 minutes: keys, budgets, balance and that the gateway runs this configuration.</p>
+<button class="btn" type="button" style="margin-top: 10px; min-height: 34px" hx-post="/fragments/checks/status/run" hx-target="main" hx-select="main" hx-swap="outerHTML" hx-disabled-elt="this"><svg class="ico" style="width: 16px; height: 16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Run now</button>
+</div>
+<div class="card">
+<div class="lbl">Prices and spend</div>
+<div style="display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 10px; font-variant-numeric: tabular-nums">
+<span style="color: var(--muted)">Prices checked</span><span style="font-weight: 600"{% if t.prices.at %} title="{{ t.prices.at | utc }}"{% endif %}>{{ t.prices.text }}</span>
+<span style="color: var(--muted)">Reconciled</span><span style="font-weight: 600"{% if t.reconciled.at %} title="{{ t.reconciled.at | utc }}"{% endif %}>{{ t.reconciled.text }}</span>
+</div>
+<p class="help" style="margin-top: 8px">Prices against OpenRouter's live list every hour. Recorded spend against OpenRouter's activity once a day.</p>
+</div>
+</section>
