@@ -116,8 +116,8 @@ def ctx(settings, openrouter, litellm, clock):
 
 
 @pytest.fixture(autouse=True)
-def _fresh_zdr_counts():
-    """The picker's zero retention counts are cached in memory: each test starts without them."""
+def _fresh_zdr_list():
+    """The picker's zero retention list is cached in memory: each test starts without it."""
     from app.services import livelist
 
-    livelist._zdr_counts = None
+    livelist._zdr_list = None

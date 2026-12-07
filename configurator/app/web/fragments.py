@@ -1,7 +1,7 @@
 """The page's dialogs and actions: HTML fragments for htmx. Each calls the same service function as the API.
 
 A dialog's own route answers with the dialog (into <dialog id="dialog">). A save answers with the whole page,
-retargeted to <main>, a toast and closeDialog. Refused: the dialog again, each problem under its field.
+retargeted to <main>, a toast, and closeDialog after the swap. Refused: the dialog again, each problem under its field.
 Unreachable: the dialog with a banner saying what can't be reached."""
 
 import json
@@ -16,7 +16,7 @@ from app.errors import GatewayRefused, Problem, Refused, Unreachable
 from app.money import format_budget, format_money
 from app.services import clients, config, modelnames
 from app.services.apply import ApplyResult
-from app.services.livelist import cached_models, cached_zdr_counts, fresh_endpoints, pickable
+from app.services.livelist import cached_models, cached_pickable_counts, fresh_endpoints, pickable
 from app.services.openrouter import LiveModel
 from app.services.rules import (check_budget_text, check_client_budget, check_client_name, check_limit_text,
                                 check_max_tokens_text, check_model_host_name, check_remove_host, check_vmodel_name)
@@ -38,8 +38,11 @@ def render(request: Request, template: str, values: dict) -> HTMLResponse:
 def page(request: Request, message: str, kind: str = "success") -> HTMLResponse:
     """The whole page, swapped into <main>, with a toast; the dialog closes."""
     r = render(request, "configuration.html", page_context(request))
+    # The dialog closes after the swap: closed before it, its Save button leaves the page and htmx cannot
+    # resolve HX-Retarget from it, so nothing is swapped.
     r.headers.update({"HX-Retarget": "main", "HX-Reselect": "main", "HX-Reswap": "outerHTML",
-                      "HX-Trigger": json.dumps({"toast": {"message": message, "kind": kind}, "closeDialog": True})})
+                      "HX-Trigger": json.dumps({"toast": {"message": message, "kind": kind}}),
+                      "HX-Trigger-After-Swap": json.dumps({"closeDialog": True})})
     return r
 
 
@@ -102,8 +105,8 @@ async def _add_values(request: Request, f: AddForm, regenerate: bool) -> dict:
     values = {"f": f, "s": s, "vmodels": vmodels, "error": None, "listed": [], "more": 0, "sel": None}
     try:
         models, fetched = await cached_models(ctx.openrouter, ctx.clock)
-        counts = await cached_zdr_counts(ctx.openrouter, ctx.clock)
-        hits = _search(models, f.q)
+        counts = await cached_pickable_counts(ctx.openrouter, ctx.clock, s.allowed_hosts)
+        hits = [m for m in _search(models, f.q) if counts[m.id]]  # only models with an endpoint to pick
         values |= {"fetched": ago(fetched, ctx.clock()), "listed": hits[:LISTED], "more": max(0, len(hits) - LISTED),
                    "counts": counts, "short": _short}
         if not f.model_id and current:

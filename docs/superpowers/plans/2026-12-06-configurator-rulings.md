@@ -27,7 +27,7 @@ Every decision taken on the owner's behalf while building the configurator, in t
 - **Departures from the spec or plan, told to the owner:**
   - Dots are allowed in model@host names.
   - No Bootstrap.
-  - The picker says "N with zero retention".
+  - The picker lists only models with an endpoint that can be picked, and says "N can be picked" (owner, 2026-12-07, replacing "N with zero retention"); the reasons an endpoint can't be are red.
   - The limit fields' help says "Required".
   - The API's reference is `/api/openapi.json`.
   - The status check counts more warnings.
