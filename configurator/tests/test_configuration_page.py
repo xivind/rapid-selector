@@ -76,6 +76,16 @@ def test_restart_and_gateway_banners(page):
     assert 'data-copy="./rapidselector.sh restart gateway"' in html
 
 
+def test_restart_shows_once_as_the_banner(page):
+    State.put("applied_once", True)
+    status_run(restart_needed=True, warnings=["Restart needed: the gateway runs an older configuration."],
+               kinds=["due"])
+    html, p = page()
+    assert p.sections[0] == "Restart needed"
+    assert "Gateway restart needed" not in html and "No warnings" in html
+    assert html.count('data-copy="./rapidselector.sh restart gateway"') == 1
+
+
 def test_grid(page, seeded_with_opencode):
     _, p = page()
     cols = ["team-production", "open-webui", "opencode", "team-experiments", "system-tests"]

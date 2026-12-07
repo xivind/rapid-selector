@@ -153,8 +153,11 @@ def warning_title(w: checks.Warning) -> str:
 
 
 def _warnings(now: datetime) -> list[dict]:
+    """The page's rows: a restart need is its banner only (the API, with no banners, keeps the row)."""
     rows = []
     for w in checks.warnings(now):
+        if w.action == "copy-restart":
+            continue
         rows.append({"title": warning_title(w), "text": w.text, "kind": w.kind, "action": w.action})
     return rows
 

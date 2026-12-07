@@ -11,8 +11,7 @@
 <span class="badge" style="background: var(--{{ 'badtint' if w.kind == 'error' else 'duetint' }}); color: var(--{{ 'bad' if w.kind == 'error' else 'due' }}); padding: 5px; justify-content: center"><svg class="ico" style="width: 16px; height: 16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10.3 4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></svg></span>
 <div><div style="font-weight: 600">{{ w.title }}</div><p class="help">{{ w.text }}</p></div>
 {% set a = w.action or "" %}
-{% if a == "copy-restart" %}<button class="btn" type="button" data-copy="{{ restart_command }}" data-copied="Command copied.">Copy command</button>
-{% elif a.startswith("update-price:") %}<button class="btn" type="button" hx-post="/fragments/models/{{ a[13:] }}/update-price" hx-target="main" hx-select="main" hx-swap="outerHTML" hx-disabled-elt="this">Update price</button>
+{% if a.startswith("update-price:") %}<button class="btn" type="button" hx-post="/fragments/models/{{ a[13:] }}/update-price" hx-target="main" hx-select="main" hx-swap="outerHTML" hx-disabled-elt="this">Update price</button>
 {% elif a.startswith("delete-key:") %}<button class="btn" type="button" hx-get="/fragments/keys/{{ a[11:] }}/delete" hx-target="#dialog">Delete key</button>
 {% elif a == "apply-again" %}<button class="btn" type="button" hx-post="/fragments/apply" hx-target="main" hx-select="main" hx-swap="outerHTML" hx-disabled-elt="this">Apply again</button>
 {% else %}<span></span>{% endif %}
