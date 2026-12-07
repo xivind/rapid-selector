@@ -152,6 +152,10 @@ Updates 2026-11-12. A home's own notes on its settings (why a budget or limit is
 - **Backups:** its database, through a consistent copy read through the container (README, "Backups"), beside `config/`, which keeps the generated file, `model-findings.md` (moved from `docs/`, a home's own, edited in the page) and `notes.md`.
 - **Steps on the host:** `docs/test-procedures/configurator-first-setup.md`; a home's switch adds its own checklist, kept in its own repository.
 
+### 2026-12-07: The gateway removes OpenRouter's plugins and server tools
+- **Decision (owner):** `gateway/request_guard.py` also removes `plugins`, `web_search_options`, `x_search_filter` and every `tools` entry whose type starts with `openrouter:`. Function tools pass unchanged: the client runs them, through its own tools, MCP servers or APIs.
+- **Why:** they run at OpenRouter and are charged per use on top of the tokens, which LiteLLM does not record (principle 1); some call other models. A client's own search, through an MCP server or an API the home provides, does the same work at a cost the home sees. Allowing OpenRouter's would need its own decision and pricing (`provider-facts.md`, 2026-12-07).
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.
