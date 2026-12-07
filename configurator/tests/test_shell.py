@@ -128,3 +128,10 @@ def test_copy_works_inside_an_open_dialog(logged_in):
     # outside it inert, so a field added to <body> could not be selected and the copy failed.
     js = logged_in.get("/static/js/configurator.js").text
     assert "document.body.appendChild(area)" not in js and "near.after(area);" in js
+
+
+def test_a_button_shows_a_spinner_while_its_request_runs(logged_in):
+    # The smoke test takes several seconds; htmx marks the button that sent a request with htmx-request.
+    css = logged_in.get("/static/css/configurator.css").text
+    assert ".btn.htmx-request::before {" in css and "@keyframes spin" in css
+    assert "@media (prefers-reduced-motion: reduce)" in css

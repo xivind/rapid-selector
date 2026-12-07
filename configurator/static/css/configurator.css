@@ -24,6 +24,11 @@ body { margin: 0; background: var(--bg); color-scheme: dark; }
 .btn.pri { background: var(--btn); border-color: var(--btn); color: #fff; }
 .btn.danger { background: transparent; color: var(--bad); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+/* A button waiting for its answer: htmx marks it htmx-request (and disables it), and it shows a spinner. */
+.btn.htmx-request { cursor: progress; }
+.btn.htmx-request::before { content: ""; flex: none; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn.htmx-request::before { animation-duration: 2.4s; } }
 .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; }
 .row { display: grid; align-items: center; border-top: 1px solid var(--line); padding: 11px 0; }
 .ico { width: 18px; height: 18px; flex: none; }
