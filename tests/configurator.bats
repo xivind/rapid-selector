@@ -122,7 +122,7 @@ model_info() {
 }
 
 @test "a client made through the API calls its vmodel and is refused another" {
-  api POST /clients '{"name":"test-app","team":"production","budget":"0.5","models":["vmodel-simple-agent"]}'
+  api POST /clients '{"name":"test-app","team":"production","budget":"0.5","rpm":30,"tpm":100000,"models":["vmodel-simple-agent"]}'
   echo "$output"
   [ "$API_STATUS" = "201" ]
   key="$(jq -r .key <<<"$output")"
@@ -162,7 +162,9 @@ PY
     [ -n "$value" ]
     [[ "$logs" != *"$value"* ]] || { echo "$name is in the log"; false; }
   done
-  [[ "$logs" != *"$(cat "$BATS_FILE_TMPDIR/test-app-key")"* ]] || { echo "test-app's key is in the log"; false; }
+  app_key="$(cat "$BATS_FILE_TMPDIR/test-app-key" 2>/dev/null || true)"
+  [[ "$app_key" == sk-* ]] || { echo "no key from the client test to look for"; false; }
+  [[ "$logs" != *"$app_key"* ]] || { echo "test-app's key is in the log"; false; }
   # YYYY-MM-DD HH:MM:SS LEVEL message, uvicorn's lines too.
   bad="$(grep -Ev '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} [A-Z]+ ' <<<"$logs" || true)"
   [ -z "$bad" ] || { echo "lines in another format:"; echo "$bad"; false; }

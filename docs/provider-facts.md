@@ -323,6 +323,15 @@ Source: `litellm-1.110.4-cp310-abi3-manylinux_2_28_x86_64.whl` from PyPI. Not ye
 - **`/key/list` pages:** `size` from 1 to 100.
 - **Cache-write prices:** LiteLLM's cost code knows `cache_creation_input_token_cost`; whether it counts OpenRouter's cache-write tokens for an `openrouter/` model is not known.
 
+### The configurator against v1.110.4, level 1, 2026-12-07
+Source: the first level 1 run of branch `configurator` in a cloud sandbox (fake upstream, no real calls; Docker on x86_64), 282 of 286 tests passed; the four failures were the tests' own mistakes.
+- **Two keys with one alias are refused:** a second `POST /key/generate` with the same `key_alias` gives HTTP 400, `"Key with alias 'key-probe' already exists. Unique key aliases across all keys are required."` So a client named like an old key the scripts made is refused at New client with LiteLLM's message, and nothing is saved; delete the old key first.
+- **`/model/info`** gives each entry exactly `model_name`, `litellm_params` and `model_info`. `litellm_params` holds `model`, both token prices, `max_tokens`, `extra_body.provider` and some LiteLLM flags, never `api_key`; `model_info` holds, among many fields, `id`, `rapidselector_kind`, `max_output_tokens`, `reasoning_effort_levels`, `default_reasoning_effort` and `supports_reasoning`.
+- **A restart picks up the configurator's file:** it writes `config/gateway.yaml` through a temporary file and a rename, and after `docker compose restart gateway` the single-file mount showed the new file (`/model/info` and the next call's pin both changed).
+- **A client's own `reasoning_effort` wins:** `kimi-k3@deepinfra` configured with `high` and a call sending `low` reached the upstream with `"reasoning_effort": "low"`; without one, the configured `high` was sent. The configured effort is a default, not a cap: `max_tokens` still bounds the output.
+- **The request guard:** with `plugins`, `web_search_options`, `x_search_filter` and two `openrouter:` tools in the body, the upstream got none of them, only the function tool, and the pin with `zdr: true` (`tests/keys.bats`, decision 2026-12-07). Whether LiteLLM would forward them without the guard was not looked at.
+- **At start:** the configurator runs the status check at once and does not wait for the gateway (no `depends_on`, by design), so with both starting together it recorded "gateway unreachable: ConnectError"; the next run, within 15 minutes, or **Run now** replaces it.
+
 ## Open WebUI
 
 ### Checked in the docs, 2026-11-03

@@ -14,15 +14,10 @@ Every decision taken on the owner's behalf while building the configurator, in t
   - A gateway refusal could carry a key into the database; now redacted.
 - **Found while writing the procedure, fixed:** `./rapidselector.sh restart gateway` refused the generated file, and `update` never rebuilt the configurator.
 - **Not verified:**
-  - Level 1 (`tests/run.sh`, Docker, cloud sandbox) has not run: `tests/configurator.bats` and the changed `stack.bats`, `fakes.bats`, `checks.bats`, and the request guard's new test in `keys.bats`. It also settles:
-    - whether LiteLLM refuses two keys with one alias;
-    - which fields `/model/info` returns for the restart check;
-    - whether a restart picks up the renamed single-file mount;
-    - whether a client's own `reasoning_effort` wins over the configured one (record it in `docs/provider-facts.md`);
-    - whether LiteLLM v1.110.4 forwards `plugins`, `web_search_options` and `openrouter:` tools at all, and passes function tools with the guard on (record it in `docs/provider-facts.md`, 2026-12-07).
+  - Level 1, first run 2026-12-07 in a cloud sandbox: 282 of 286 passed. The four failures were the tests' own: `configurator.bats` posted a client without the required rate limits (and two tests after it depended on that client; the log check now fails if it has no key to look for), and `fakes.bats` compared how jq prints a small number, which differs in jq 1.7. Fixed; **rerun `tests/configurator.bats` and `tests/fakes.bats`**. The open questions are answered in `docs/provider-facts.md`, "The configurator against v1.110.4, level 1, 2026-12-07"; the log's line format is not yet checked (it comes after the failed line).
   - Nothing has run on the host. `pull --ignore-buildable` is checked against Docker's docs only.
 - **Next:**
-  1. Level 1 in a cloud sandbox, green.
+  1. Level 1 in a cloud sandbox, green: rerun the two files above.
   2. The owner runs `docs/test-procedures/configurator-first-setup.md` on the host, then the switch checklist in the `production` repository (`rapid-selector/configurator-switch.md`), including the Grafana check and what follows the switch.
   3. Task 26: remove what the configurator replaced.
 - **Decided by the owner, 2026-12-07, done on this branch:**

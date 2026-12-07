@@ -226,6 +226,7 @@ or_get() {
   [ "$(jq -r '[.data[].id] | (length == (unique | length))' <<<"$output")" = "true" ]
   [ "$(jq -r '.data[] | select(.id == "meta-llama/llama-3.1-8b-instruct") | .reasoning' <<<"$output")" = "null" ]
   run curl -sS "$FAKE_UPSTREAM_URL/api/v1/models/moonshotai/kimi-k3/endpoints"
-  [ "$(jq -c '[.data.endpoints[] | [.tag, (.pricing.input_cache_read | tonumber)]]' <<<"$output")" = '[["deepinfra/mxfp4",2.85e-07]]' ]
+  # Compared as a number in jq: how jq prints 2.85e-07 differs between versions (1.7 prints 2.85E-7).
+  [ "$(jq -c '[.data.endpoints[] | [.tag, (.pricing.input_cache_read | tonumber == 2.85e-07)]]' <<<"$output")" = '[["deepinfra/mxfp4",true]]' ]
   [ "$(curl -sS -o /dev/null -w '%{http_code}' "$FAKE_UPSTREAM_URL/api/v1/models/no/such/endpoints")" = "404" ]
 }
