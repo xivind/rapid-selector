@@ -99,7 +99,12 @@ def test_save_a_new_experiment(ui):
                                                "name": "llama-3.1-8b-instruct@deepinfra", "max_tokens": "2048"})
     assert r.status_code == 200 and r.headers["HX-Retarget"] == "main" and r.headers["HX-Reselect"] == "main"
     t = trigger(r)
-    assert t["toast"]["message"] == "llama-3.1-8b-instruct@deepinfra added." and "closeDialog" in t
+    assert t["toast"]["message"] == "llama-3.1-8b-instruct@deepinfra added."
+    # htmx fires HX-Trigger before the swap: closing the dialog then empties it, the Save button that sent the
+    # request leaves the page, and htmx can no longer resolve HX-Retarget from it ("Invalid re-target main"),
+    # so the page was not swapped. The dialog is closed after the swap instead.
+    assert "closeDialog" not in t
+    assert json.loads(r.headers["HX-Trigger-After-Swap"]) == {"closeDialog": True}
     assert 'aria-label="Models"' in r.text and ">llama-3.1-8b-instruct@deepinfra<" in r.text
     assert load_snapshot().model("llama-3.1-8b-instruct@deepinfra").max_tokens == 2048
 

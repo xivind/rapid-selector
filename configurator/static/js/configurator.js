@@ -73,7 +73,7 @@ document.body.addEventListener("htmx:afterSwap", (event) => {
   }
 });
 
-// After a save the server sends HX-Trigger: {"closeDialog": true} with the refreshed page.
+// After a save the server sends HX-Trigger-After-Swap: {"closeDialog": true} with the refreshed page.
 document.body.addEventListener("closeDialog", () => {
   const dialog = document.getElementById("dialog");
   if (dialog.open) dialog.close();

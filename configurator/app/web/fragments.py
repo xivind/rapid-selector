@@ -1,7 +1,7 @@
 """The page's dialogs and actions: HTML fragments for htmx. Each calls the same service function as the API.
 
 A dialog's own route answers with the dialog (into <dialog id="dialog">). A save answers with the whole page,
-retargeted to <main>, a toast and closeDialog. Refused: the dialog again, each problem under its field.
+retargeted to <main>, a toast, and closeDialog after the swap. Refused: the dialog again, each problem under its field.
 Unreachable: the dialog with a banner saying what can't be reached."""
 
 import json
@@ -38,8 +38,11 @@ def render(request: Request, template: str, values: dict) -> HTMLResponse:
 def page(request: Request, message: str, kind: str = "success") -> HTMLResponse:
     """The whole page, swapped into <main>, with a toast; the dialog closes."""
     r = render(request, "configuration.html", page_context(request))
+    # The dialog closes after the swap: closed before it, its Save button leaves the page and htmx cannot
+    # resolve HX-Retarget from it, so nothing is swapped.
     r.headers.update({"HX-Retarget": "main", "HX-Reselect": "main", "HX-Reswap": "outerHTML",
-                      "HX-Trigger": json.dumps({"toast": {"message": message, "kind": kind}, "closeDialog": True})})
+                      "HX-Trigger": json.dumps({"toast": {"message": message, "kind": kind}}),
+                      "HX-Trigger-After-Swap": json.dumps({"closeDialog": True})})
     return r
 
 
