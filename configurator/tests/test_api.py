@@ -184,6 +184,17 @@ def test_findings(api, settings):
     assert api.get("/api/insights/findings").json() == {"text": "# Mine\n", "saved": True}
 
 
+def test_findings_not_writable(api, settings):
+    settings.config_dir.chmod(0o500)
+    try:
+        r = api.put("/api/insights/findings", json={"text": "# Mine\n"})
+    finally:
+        settings.config_dir.chmod(0o700)
+    assert r.status_code == 422
+    assert r.json() == {"problems": [{"field": "text",
+                                      "message": "Cannot write config/model-findings.md (Permission denied)."}]}
+
+
 def test_reference_lists_the_routes(api, client):
     spec = api.get("/api/openapi.json").json()
     paths = set(spec["paths"])

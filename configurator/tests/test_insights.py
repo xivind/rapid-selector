@@ -62,6 +62,17 @@ def test_edit_and_save_findings(ui, settings):
     assert "<h1>Mine</h1>" in r.text and "<textarea" not in r.text
 
 
+def test_save_findings_not_writable(ui, settings):
+    settings.config_dir.chmod(0o500)
+    try:
+        r = ui.post("/fragments/insights/findings", data={"text": "# Mine, unsaved\n"})
+    finally:
+        settings.config_dir.chmod(0o700)
+    assert r.status_code == 200 and "<textarea" in r.text and "# Mine, unsaved" in r.text
+    assert json.loads(r.headers["HX-Trigger"])["toast"] == {
+        "message": "Cannot write config/model-findings.md (Permission denied).", "kind": "error"}
+
+
 def test_docs_placeholder(ui):
     r = ui.get("/docs")
     assert r.status_code == 200 and "Documentation comes here." in r.text and 'aria-current="page"' in r.text

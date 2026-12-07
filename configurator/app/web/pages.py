@@ -104,6 +104,11 @@ def findings_form(request: Request) -> HTMLResponse:
 @router.post("/fragments/insights/findings", dependencies=[Depends(require_session)])
 async def save_findings(request: Request) -> HTMLResponse:
     text = str((await request.form()).get("text") or "")
-    insights.write_findings(request.app.state.settings.config_dir, text)
+    try:
+        insights.write_findings(request.app.state.settings.config_dir, text)
+    except Refused as e:
+        context = insights_context(request, editing=True) | {"findings_text": text}
+        return toast(templates.TemplateResponse(request, "partials/findings.html", context),
+                     e.problems[0].message, "error")
     return toast(templates.TemplateResponse(request, "partials/findings.html", insights_context(request)),
                  "Findings saved.")

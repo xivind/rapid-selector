@@ -5,6 +5,7 @@ from pathlib import Path
 
 from markdown_it import MarkdownIt
 
+from app.errors import Problem, Refused
 from app.services.gatewayfile import write_atomic
 
 FINDINGS = "model-findings.md"
@@ -30,7 +31,10 @@ def read_findings(config_dir: Path) -> str:
 
 
 def write_findings(config_dir: Path, text: str) -> None:
-    write_atomic(config_dir / FINDINGS, text.replace("\r\n", "\n"))
+    try:
+        write_atomic(config_dir / FINDINGS, text.replace("\r\n", "\n"))
+    except OSError as e:
+        raise Refused([Problem("text", f"Cannot write config/{FINDINGS} ({e.strerror}).")]) from e
 
 
 def read_facts(path: Path) -> str:
