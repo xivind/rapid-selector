@@ -57,6 +57,21 @@ def test_endpoints_can_be_picked_or_not(ui):
     assert positions == sorted(positions)
 
 
+def test_picker_says_a_model_is_gone(ui, fake_openrouter):
+    del fake_openrouter.endpoints[KIMI]
+    r = ui.get("/fragments/models/endpoints", params={"model_id": KIMI})
+    assert r.status_code == 200 and "can&#39;t be reached" not in r.text and "404" not in r.text
+    assert '<p class="err">' in r.text and "No longer on OpenRouter&#39;s live list." in r.text
+
+
+def test_saving_a_model_that_is_gone(ui, fake_openrouter):
+    del fake_openrouter.endpoints[LLAMA]
+    r = ui.post("/fragments/models/add", data={"model_id": LLAMA, "tag": "deepinfra/fp8", "use_as": "experiment",
+                                               "name": "llama-3.1-8b-instruct@deepinfra", "max_tokens": "2048"})
+    assert "HX-Retarget" not in r.headers and "can&#39;t be reached" not in r.text
+    assert "No longer on OpenRouter&#39;s live list." in r.text
+
+
 def test_model_that_does_not_reason(ui):
     r = ui.get("/fragments/models/endpoints", params={"model_id": LLAMA})
     assert "Not used</div>" in r.text and "This model doesn't reason." in r.text

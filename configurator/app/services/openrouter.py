@@ -128,7 +128,8 @@ class OpenRouterClient:
         self.transport = transport
         self.timeout = timeout
 
-    async def _get(self, path: str, *, params: dict | None = None, management: bool = False):
+    async def _get(self, path: str, *, params: dict | None = None, management: bool = False,
+                   gone_if_404: bool = False):
         headers = {}
         if management:
             if not self.management_key:
@@ -143,6 +144,8 @@ class OpenRouterClient:
         if management and response.status_code in (401, 403):
             figure = next((f for p, f in self.FIGURES.items() if path.startswith(p)), path)
             raise NotPermitted(figure, _message(response))
+        if gone_if_404 and response.status_code == 404:
+            return None
         if response.status_code >= 400:
             raise Unreachable(source, f"HTTP {response.status_code}: {_message(response)}")
         return json.loads(response.text, parse_float=Decimal)["data"]
@@ -155,9 +158,11 @@ class OpenRouterClient:
         return {(e["model_id"], e["tag"]): e for e in await self._get("/endpoints/zdr")}
 
     async def endpoints(self, model: LiveModel, zdr: Mapping | None = None) -> list[LiveEndpoint]:
-        """Every endpoint of one model, zero data retention or not."""
+        """Every endpoint of one model, zero data retention or not; none for a model OpenRouter no longer has."""
         zdr = await self.zdr_index() if zdr is None else zdr
-        data = await self._get(f"/models/{model.id}/endpoints")
+        data = await self._get(f"/models/{model.id}/endpoints", gone_if_404=True)
+        if data is None:
+            return []
         return [_endpoint(dict(raw, model_id=model.id), model, zdr.get((model.id, raw["tag"])))
                 for raw in data["endpoints"]]
 

@@ -111,6 +111,8 @@ async def _add_values(request: Request, f: AddForm, regenerate: bool) -> dict:
         model = next((m for m in models if m.id == f.model_id), None)
         if model:
             eps = await fresh_endpoints(ctx.openrouter, model.id)
+            if not eps:
+                f.problems.setdefault("endpoint", ["No longer on OpenRouter's live list."])
             # The ones that can be picked first (the mockup), each kind in OpenRouter's order.
             rows = sorted(((ep, *pickable(ep, s.allowed_hosts)) for ep in eps), key=lambda r: not r[1])
             ok_tags = [ep.tag for ep, ok, _ in rows if ok]

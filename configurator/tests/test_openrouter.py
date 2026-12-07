@@ -47,6 +47,12 @@ async def test_endpoints_parsed_with_decimal_prices(openrouter):
     assert di.unrecordable == () and di.unreadable is None
 
 
+async def test_a_model_gone_from_openrouter_has_no_endpoints(openrouter, fake_openrouter):
+    kimi = await _model(openrouter, "moonshotai/kimi-k3")
+    del fake_openrouter.endpoints["moonshotai/kimi-k3"]
+    assert await openrouter.endpoints(kimi) == []
+
+
 async def test_endpoint_not_on_the_zdr_list(openrouter):
     kimi = await _model(openrouter, "moonshotai/kimi-k3")
     eps = {e.tag: e for e in await openrouter.endpoints(kimi)}
@@ -118,12 +124,6 @@ async def test_live_list_error_status(openrouter, fake_openrouter):
     fake_openrouter.status_for["/api/v1/endpoints/zdr"] = 503
     with pytest.raises(Unreachable):
         await openrouter.zdr_endpoints({})
-
-
-async def test_unknown_model_endpoints(openrouter):
-    from app.services.openrouter import LiveModel
-    with pytest.raises(Unreachable):
-        await openrouter.endpoints(LiveModel("gone/model", "Gone", False, (), None))
 
 
 async def test_no_management_key():
