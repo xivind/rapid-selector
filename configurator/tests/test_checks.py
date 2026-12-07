@@ -413,3 +413,18 @@ async def test_status_gateway_refuses(ctx, seeded, fake_litellm):
     run = await checks.run_status(ctx)
     assert not run.ok and run.data["unreachable"] == ["gateway"]
     assert run.error == "gateway unreachable: the gateway refused (401): fake refusal 401"
+
+
+def test_only_the_last_runs_of_each_check_are_kept(db):
+    from datetime import timedelta
+
+    from app.storage.models import CheckRun
+    start = datetime(2026, 11, 15, tzinfo=timezone.utc)
+    checks._store("prices", start, {}, True)
+    for i in range(checks.KEEP_RUNS + 5):
+        checks._store("status", start + timedelta(minutes=15 * i), {"i": i}, True)
+    status = CheckRun.select().where(CheckRun.check == "status")
+    assert status.count() == checks.KEEP_RUNS
+    assert min(r.data["i"] for r in status) == 5
+    assert checks.latest("status").data["i"] == checks.KEEP_RUNS + 4
+    assert CheckRun.select().where(CheckRun.check == "prices").count() == 1

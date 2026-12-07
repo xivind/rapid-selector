@@ -62,8 +62,14 @@ def _epoch(text: str | None) -> datetime | None:
     return datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
 
 
+KEEP_RUNS = 100  # per check: only the latest is read, the rest is a day's history for a look by hand
+
+
 def _store(check: str, now: datetime, data: dict, ok: bool, error: str | None = None) -> CheckRun:
-    return CheckRun.create(check=check, ran_at=now, ok=ok, data=_json(data), error=error)
+    run = CheckRun.create(check=check, ran_at=now, ok=ok, data=_json(data), error=error)
+    newest = CheckRun.select(CheckRun.id).where(CheckRun.check == check).order_by(CheckRun.id.desc()).limit(KEEP_RUNS)
+    CheckRun.delete().where((CheckRun.check == check) & CheckRun.id.not_in(newest)).execute()
+    return run
 
 
 def _error_text(unreachable: dict[str, str]) -> str | None:
