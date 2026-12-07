@@ -450,6 +450,11 @@ Pi 5, 8 GB, Docker with cgroup v2.
 ### 2026-11-03
 - Docker 29.9.2 and Compose v5.6.1 are installed. The daemon is not running at session start; started by hand with `dockerd`, it runs containers (`hello-world` confirmed). The cloud sandbox is `x86_64`.
 
+### 2026-12-07
+- **Building the configurator's image fails behind the sandbox's proxy:** all outbound traffic goes through a proxy with its own certificate, which processes inside `docker build` do not trust, so `pip install --require-hashes -r requirements.txt` stops with `SSL: CERTIFICATE_VERIFY_FAILED ... self-signed certificate in certificate chain` for pypi.org. A host without such a proxy is not affected, and the repository needs no change.
+- **What got level 1 through:** rebuild the local `python:3.11.18-slim` tag from the same pinned digest with only the proxy's CA certificate added and `PIP_CERT` pointing at it, so nothing but pip's trust changes. It lives only in that sandbox's image cache. A cloud run that builds the image does this before `tests/run.sh`.
+- Docker 29.9.3 there, and jq 1.7, which prints some numbers differently from 1.6 (`2.85E-7` for `2.85e-07` after `tonumber`).
+
 ## Model range
 
 ### 2026-11-02 (owner)
