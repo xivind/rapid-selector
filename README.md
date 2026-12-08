@@ -327,12 +327,21 @@ A figure the configurator cannot read (no management key, or one that may not re
 
 Code and tests are developed in a cloud sandbox without access to the Pi. The level 1 tests run the real images against a fake OpenRouter, cost nothing, and must not run on a host where rapid-selector is running.
 
+**Which tests, and when.** There is no CI: the developer (or the agent doing the work) runs the tests, and nothing runs them on a push.
+
+| What | Tests | When | Where |
+|---|---|---|---|
+| The configurator's tests (`configurator/tests/`) | The configurator's code | During every change to the configurator (a failing test first), and before every commit that touches it | Any machine with Python 3.11; no Docker, no cost |
+| Level 1 (`tests/run.sh`, every `tests/*.bats`) | The real stack against a fake OpenRouter: the gateway's config, budgets and request guard, each key's limits, Open WebUI, Compose, `rapidselector.sh`, and the configurator against real LiteLLM | When a piece of work that changes what runs is finished, before it is merged: code, `docker-compose.yml`, an image version (above all a LiteLLM or Open WebUI update), or the example gateway config. Not for a change to docs only | A cloud sandbox with Docker, never the host |
+| The configurator's checks | Not code: the live home's balance, prices, recorded spend and keys | On their own, in the running configurator (status every 15 minutes, prices hourly, reconciliation daily); the smoke test when asked, at a small cost | The host |
+| The test procedures (`docs/test-procedures/`) | What needs the Pi or real money | Once per setup or switch, step by step, with the owner | The host |
+
 - **The configurator's tests** need Python 3.11 and no Docker, network or key, and fail below 90% coverage:
   ```bash
   cd configurator && uv venv -p 3.11 .venv && uv pip install -r requirements-dev.txt && .venv/bin/pytest
   ```
   Without uv: `python3.11 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`. To look at the pages, `.venv/bin/python -m tests.devserver` serves them on `http://127.0.0.1:8020` against the tests' fakes (password `test-password-not-real`), at no cost.
-- **Run the whole level 1 suite after any change:**
+- **Run the whole level 1 suite** (when: the table above):
   ```bash
   tests/run.sh
   ```
