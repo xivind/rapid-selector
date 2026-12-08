@@ -12,7 +12,7 @@ from app.services.apply import apply
 from app.services.gatewayfile import render
 from app.services.snapshot import load_snapshot, save_snapshot
 from app.settings import Settings
-from app.storage.models import State
+from app.storage.models import CheckRun, State
 from tests.fakes import fixture
 
 pytestmark = pytest.mark.anyio
@@ -428,3 +428,12 @@ def test_only_the_last_runs_of_each_check_are_kept(db):
     assert min(r.data["i"] for r in status) == 5
     assert checks.latest("status").data["i"] == checks.KEEP_RUNS + 4
     assert CheckRun.select().where(CheckRun.check == "prices").count() == 1
+
+
+def test_forget_an_unknown_key_a_newer_status_check_no_longer_lists(db):
+    # The delete waits on LiteLLM; a scheduled status check may store a run without the key meanwhile.
+    data = {"unknown_keys": [], "warnings": ["Restart needed: the gateway runs an older configuration."],
+            "kinds": ["due"], "unreachable": []}
+    run = CheckRun.create(check="status", ran_at=datetime(2026, 12, 8, tzinfo=timezone.utc), ok=False, data=data)
+    checks.forget_unknown_key("ab" * 32)
+    assert CheckRun.get_by_id(run.id).data == data and not CheckRun.get_by_id(run.id).ok

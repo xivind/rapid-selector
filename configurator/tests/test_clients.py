@@ -157,7 +157,8 @@ async def test_delete_unknown_key(ctx, applied, fake_litellm):
         await clients.delete_unknown_key(ctx, "ff" * 32)
     assert messages(e) == ["Not an unknown key in the last status check."]
     CheckRun.create(check="status", ran_at=datetime(2026, 12, 6, tzinfo=timezone.utc), ok=False,
-                    data={"unknown_keys": [{"hash": "ff" * 32, "alias": "old", "team_id": None}]})
+                    data={"unknown_keys": [{"hash": "ff" * 32, "alias": "old", "team_id": None}],
+                          "warnings": ["Unknown key old in LiteLLM."], "kinds": ["error"]})
     await clients.delete_unknown_key(ctx, "ff" * 32)
     assert "ff" * 32 not in fake_litellm.keys
 

@@ -232,10 +232,33 @@ async def run_status(ctx: CheckContext) -> CheckRun:
     if d["restart_needed"]:
         warn("due", RESTART)
     for u in d["unknown_keys"]:
-        warn("error", f"Unknown key {u['alias'] or u['hash'][:8]} in LiteLLM.")
+        warn("error", _unknown_key_warning(u))
 
     d["unreachable"] = list(unreachable)
-    return _store("status", now, d, ok=not d["warnings"] and not unreachable, error=_error_text(unreachable))
+    return _store("status", now, d, ok=_status_ok(d), error=_error_text(unreachable))
+
+
+def _unknown_key_warning(u: dict) -> str:
+    return f"Unknown key {u['alias'] or u['hash'][:8]} in LiteLLM."
+
+
+def _status_ok(d: dict) -> bool:
+    return not d.get("warnings") and not d.get("unreachable")
+
+
+def forget_unknown_key(hash_: str) -> None:
+    """A deleted unknown key leaves the last status check at once, with its warning: else the page and the API
+    showed it until the next run, up to 15 minutes later."""
+    run = latest("status")
+    d = dict(run.data or {}) if run else {}
+    gone = [u for u in d.get("unknown_keys") or [] if u["hash"] == hash_]
+    if not gone:
+        return
+    kept = [(w, k) for w, k in zip(d["warnings"], d["kinds"]) if w != _unknown_key_warning(gone[0])]
+    d["unknown_keys"] = [u for u in d["unknown_keys"] if u["hash"] != hash_]
+    d["warnings"], d["kinds"] = [w for w, _ in kept], [k for _, k in kept]
+    run.data, run.ok = d, _status_ok(d)
+    run.save()
 
 
 # Prices.
