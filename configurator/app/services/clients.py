@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from app.errors import GatewayRefused, Problem, Refused
 from app.money import format_budget
+from app.services import checks
 from app.services.apply import ApplyResult, apply_after_save, refuse_if_gateway_down
 from app.services.context import CheckContext
 from app.services.litellm import key_hash
@@ -127,3 +128,4 @@ async def delete_unknown_key(ctx: CheckContext, hash_: str) -> None:
     if hash_ not in unknown:
         raise Refused([Problem("", "Not an unknown key in the last status check.")])
     await _delete_key(ctx, hash_)
+    checks.forget_unknown_key(hash_)

@@ -150,6 +150,24 @@ def test_delete_an_unknown_key(ui, fake_litellm):
     assert ui.get(f"/fragments/keys/{'cd' * 32}/delete").status_code == 404
 
 
+def test_a_deleted_unknown_key_leaves_the_warnings_at_once(ui, fake_litellm):
+    # On the host its warning stayed until the next status check, up to 15 minutes, so the key was deleted
+    # three times, each time with "deleted.".
+    keys = {"key-node-red": "ab" * 32, "key-system-scripts": "cd" * 32}
+    for alias, h in keys.items():
+        fake_litellm.keys[h] = {"token": h, "key_alias": alias}
+    CheckRun.create(check="status", ran_at=FIXED_NOW - timedelta(minutes=1), ok=False,
+                    data={"unknown_keys": [{"alias": a, "hash": h, "team_id": None} for a, h in keys.items()],
+                          "warnings": [f"Unknown key {a} in LiteLLM." for a in keys], "kinds": ["error", "error"]})
+    r = ui.post(f"/fragments/keys/{keys['key-node-red']}/delete")
+    assert "Unknown key key-node-red in LiteLLM." not in r.text
+    assert "Unknown key key-system-scripts in LiteLLM." in r.text
+    r = ui.post(f"/fragments/keys/{keys['key-system-scripts']}/delete")
+    assert "Unknown key" not in r.text and "No warnings" in r.text
+    r = ui.post(f"/fragments/keys/{keys['key-system-scripts']}/delete")
+    assert trigger(r)["toast"]["kind"] == "error"
+
+
 def test_budgets(ui):
     r = ui.get("/fragments/budgets")
     assert "Edit budgets" in r.text and 'name="global_budget"' in r.text and 'value="6"' in r.text
