@@ -159,7 +159,7 @@ Updates 2026-11-12. A home's own notes on its settings (why a budget or limit is
 ### 2026-12-08: The level 1 tests get their teams and keys from the configurator
 - **Decision (owner):** with `setup-keys.sh` gone, the gateway's level 1 tests start the configurator in a copy of `config/`, press **Apply** through its API, and set any lowered budget through it (`configure` in `tests/helpers.bash`). Not a test-only copy of what Apply does.
 - **Why:** one thing in the repository makes keys, and the tests exercise the keys a real home has. A copy in bash could drift from them.
-- **Bounds:** where a test needs a state the configurator refuses, it makes it with the master key and says so: `budgets.bats` makes a key without a budget of its own in `team-production`, since every client's budget must fit within its team's, so a team budget never blocks before its clients' budgets; `budget-global.bats` mounts a gateway file whose team budgets exceed the global budget.
+- **Bounds:** where a test needs a state the configurator refuses, it makes it with the master key and says so: `budgets.bats` makes a key without a budget of its own in `team-production`, since every client's budget must fit within its team's, so a team budget never blocks before its clients' budgets; `budget-global.bats` mounts a gateway file with a global budget ($0.05) below the team budgets that Apply sets.
 
 ## Tested in practice
 

@@ -22,7 +22,7 @@ D = Decimal
 
 @pytest.fixture
 def bats(ctx, fake_litellm, seeded):
-    """The fixtures as tests/ops-logic.bats gives them to status.jq, at 2026-11-15 12:00 UTC."""
+    """The fixtures as the former tests/ops-logic.bats gave them to status.jq, at 2026-11-15 12:00 UTC."""
     team = fixture("gateway-team-info.json")["team_info"]
     fake_litellm.teams = {
         "team-experiments": team,
@@ -269,7 +269,7 @@ async def test_prices_openrouter_down(ctx, seeded, fake_openrouter):
         "The price check could not reach OpenRouter at 2026-12-06 19:04 UTC."]
 
 
-# Reconciliation, as tests/ops-logic.bats.
+# Reconciliation, as the former tests/ops-logic.bats.
 
 C2 = {"2026-11-06": {"openai/gpt-oss-120b": "0.001018", "qwen/qwen3.8-2.4t-a95b": "5.10"},
       "2026-11-05": {"openai/gpt-oss-120b": "0.000020", "meta-llama/llama-3.2-1b-instruct": "0.000001"}}

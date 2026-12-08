@@ -13,7 +13,7 @@ Everything goes through one gateway ([LiteLLM](https://docs.litellm.ai/)): only 
 | Set up the configurator, or switch a home that runs on the scripts to it | [`docs/test-procedures/configurator-first-setup.md`](docs/test-procedures/configurator-first-setup.md) |
 | Do an everyday task: change a model, a client or a budget, update an image | [`docs/user-guide.md`](docs/user-guide.md) |
 | Stop all spending now | This README, ["Stopping all spending"](#stopping-all-spending-manual-kill-switch) |
-| Know which script to run when, and what its output and exit codes mean (a home not yet on the configurator) | [`scripts/README.md`](scripts/README.md) |
+| Try a client's key, or read `rapidselector.sh`'s exit codes | [`scripts/README.md`](scripts/README.md) |
 | Change this home's own settings: models, clients, budgets | The configurator, `http://<host>:4020`; what `config/` holds: [`config/README.md`](config/README.md) |
 | Find your way in LiteLLM's admin UI and OpenRouter's dashboard | [`docs/onboarding.md`](docs/onboarding.md) |
 | Understand why things are the way they are | `CLAUDE.md` (the rules), [`docs/requirements.md`](docs/requirements.md), [`docs/decisions.md`](docs/decisions.md), [`docs/provider-facts.md`](docs/provider-facts.md) |

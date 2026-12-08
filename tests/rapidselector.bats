@@ -270,9 +270,11 @@ blob_json() {
 }
 
 @test "up needs no config/home.env, which the configurator replaced" {
+  # config/home.env is git-ignored, so a clean checkout has none.
+  [ ! -e "$REPO/config/home.env" ] || skip "this checkout has an old config/home.env"
   mapfile -t lines < <(all_secrets_lines)
   write_env env "${lines[@]}"
-  RAPIDSELECTOR_HOME_ENV="$BATS_TEST_TMPDIR/none.env" run "$REPO/rapidselector.sh" up
+  run "$REPO/rapidselector.sh" up
   echo "$output"
   [ "$status" -eq 0 ]
   grep -qx "ARGS=compose up -d" "$DOCKER_CALL_LOG"
@@ -285,6 +287,17 @@ blob_json() {
   mkdir "$BATS_TEST_TMPDIR/gateway.yaml"
   RAPIDSELECTOR_GATEWAY_CONFIG="$BATS_TEST_TMPDIR/gateway.yaml" run "$REPO/rapidselector.sh" up
   [ "$status" -eq 2 ]
+  [ ! -e "$DOCKER_CALL_LOG" ]
+}
+
+@test "run-script passes secrets to the script and not to docker" {
+  mapfile -t lines < <(all_secrets_lines)
+  write_env env "${lines[@]}"
+  printf '#!/usr/bin/env bash\n[ -n "$LITELLM_MASTER_KEY" ] && [ -n "$KEY_SYSTEM_TESTS" ] && echo "got-secrets $1"\n' > "$BATS_TEST_TMPDIR/probe.sh"
+  chmod +x "$BATS_TEST_TMPDIR/probe.sh"
+  run "$REPO/rapidselector.sh" run-script "$BATS_TEST_TMPDIR/probe.sh" arg1
+  [ "$status" -eq 0 ]
+  [ "$output" = "got-secrets arg1" ]
   [ ! -e "$DOCKER_CALL_LOG" ]
 }
 

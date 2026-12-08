@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
-# Level 1, without the network: check-arm64.sh with a stand-in docker, and checks of the files
-# themselves. The live arm64 check is run by hand (README, "For developers"), because Docker
+# Level 1, without the network: check-arm64.sh with a stand-in docker, checks of the files
+# themselves, and the test settings helpers.bash writes. The live arm64 check is run by hand (README, "For developers"), because Docker
 # Hub's rate limit must not break the regression suite.
 
 load helpers
@@ -68,4 +68,14 @@ STUB
   # "Store Prompts in Spend Logs" switch (owned_by_config), so no click stores chat contents.
   run sed -n '/^general_settings:/,/^[^ #]/p' "$RAPIDSELECTOR_GATEWAY_CONFIG"
   grep -qx '  store_prompts_in_spend_logs: false' <<<"$output"
+}
+
+@test "test settings gain the secret names added since they were written" {
+  TEST_ENV_FILE="$BATS_TEST_TMPDIR/test.env"
+  printf '%s\n' "RAPIDSELECTOR_LAN_ADDRESS=127.0.0.1" "KEY_OPEN_WEBUI=sk-test-old" > "$TEST_ENV_FILE"
+  ensure_test_env
+  grep -qx "KEY_OPEN_WEBUI=sk-test-old" "$TEST_ENV_FILE"
+  for name in "${RAPIDSELECTOR_SECRETS[@]}" "${RAPIDSELECTOR_OPTIONAL_SECRETS[@]}"; do
+    [ "$(grep -c "^$name=." "$TEST_ENV_FILE")" = "1" ] || { echo "not once: $name"; false; }
+  done
 }
