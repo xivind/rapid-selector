@@ -54,7 +54,7 @@ REFUSALS = {
 }
 
 MANAGEMENT_KEY = os.environ.get("FAKE_MANAGEMENT_KEY", "test-management-key")
-INFERENCE_KEY_NAME = os.environ.get("FAKE_INFERENCE_KEY_NAME", "rapidselector-gateway")
+INFERENCE_KEY_NAME = "rapidselector-gateway"
 GATEWAY_CONFIG = os.environ.get("FAKE_GATEWAY_CONFIG", "/config/config.yaml")
 INFERENCE_KEY_HASH = "f01d52606dc8f0a8303a7b5cc3fa07109c2e346cec7c0a16b40de462992ce943"
 # OpenRouter's documented 401 for a disabled or invalid key (https://openrouter.ai/docs/api-reference/errors,
@@ -63,7 +63,7 @@ DISABLED_KEY_ERROR = {"code": 401, "message": "Invalid credentials", "metadata":
 
 
 def zdr_from_config(path):
-    """One endpoint per gateway config entry, at the config's price, as tests/checks.bats builds it."""
+    """One endpoint per gateway config entry, at the config's price."""
     try:
         lines = open(path, encoding="utf-8").read().splitlines()
     except OSError:
@@ -134,30 +134,10 @@ def default_openrouter():
     }
 
 
-def next_month_start():
-    t = time.gmtime()
-    year, month = (t.tm_year + 1, 1) if t.tm_mon == 12 else (t.tm_year, t.tm_mon + 1)
-    return f"{year:04d}-{month:02d}-01T00:00:00Z"
-
-
-def default_gateway():
-    """The gateway's read routes the operator scripts use, for tests that need large or odd
-    answers without the real gateway (tests/ops-wiring.bats). Set with POST /_gateway."""
-    return {
-        "pages": [],  # GET /user/daily/activity?page=N answers pages[N-1], has_more while more follow
-        "global": {"spend": 0, "max_budget": 32},
-        # GET /user/info?user_id=litellm-proxy-budget: the global budget's row, reset on the 1st;
-        # null answers 404, as with no max_budget in litellm_settings
-        "budget": {"spend": 0, "max_budget": 32},
-        "teams": {"team-production": 8, "team-experiments": 24},  # team id: max_budget
-        "team_keys": 0,  # how many key rows each /team/info answer carries in .keys, as the real one does
-    }
-
-
 ZDR = zdr_from_config(GATEWAY_CONFIG)
 lock = threading.Lock()
 state = {"mode": dict(DEFAULT_MODE), "calls_since_mode": 0, "requests": [], "next_id": 1,
-         "openrouter": default_openrouter(), "or_requests": [], "gateway": default_gateway()}
+         "openrouter": default_openrouter(), "or_requests": []}
 
 
 def refused(mode, call_number, body):
@@ -263,44 +243,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._management("PATCH", self._read_json()):
             self._send_json(404, {"error": "not found"})
 
-    def _gateway_read(self):
-        """The gateway's read routes (default_gateway). Returns False for any other path."""
-        url = urlsplit(self.path)
-        query = parse_qs(url.query)
-        with lock:
-            gw = state["gateway"]
-            if url.path == "/user/daily/activity":
-                pages = gw["pages"]
-                n = int(query.get("page", ["1"])[0])
-                page = copy.deepcopy(pages[n - 1]) if 0 < n <= len(pages) else {"results": [], "metadata": {}}
-                page.setdefault("metadata", {}).update({"page": n, "has_more": n < len(pages)})
-                self._send_json(200, page)
-            elif url.path == "/global/spend":
-                self._send_json(200, gw["global"])
-            elif url.path == "/user/info":
-                user = query.get("user_id", [""])[0]
-                if user != "litellm-proxy-budget" or gw["budget"] is None:
-                    self._send_json(404, {"error": {"message": f"User {user} not found", "code": "404"}})
-                else:
-                    self._send_json(200, {"user_id": user, "keys": [], "teams": [], "user_info": {
-                        "user_id": user, **gw["budget"], "budget_duration": "30d",
-                        "budget_reset_at": next_month_start()}})
-            elif url.path == "/team/info":
-                team = query.get("team_id", [""])[0]
-                if team not in gw["teams"]:
-                    self._send_json(404, {"error": "team not found"})
-                else:
-                    keys = [{"token": f"{i:064x}", "key_alias": f"key-{i}", "team_id": team, "spend": 0,
-                             "models": [], "metadata": {"note": "x" * 200}} for i in range(gw["team_keys"])]
-                    self._send_json(200, {"team_id": team, "keys": keys, "team_info": {
-                        "team_id": team, "team_alias": team, "spend": 0, "max_budget": gw["teams"][team],
-                        "budget_duration": "30d", "budget_reset_at": next_month_start()}})
-            else:
-                return False
-        return True
-
     def do_GET(self):
-        if self._management("GET") or self._gateway_read():
+        if self._management("GET"):
             return
         if self.path == "/_openrouter/requests":
             with lock:
@@ -328,12 +272,6 @@ class Handler(BaseHTTPRequestHandler):
                 state["mode"] = {**DEFAULT_MODE, **{k: v for k, v in body.items() if k in DEFAULT_MODE}}
                 state["calls_since_mode"] = 0
             self._send_json(200, state["mode"])
-            return
-        if self.path == "/_gateway":
-            with lock:
-                fresh = default_gateway()
-                state["gateway"] = {**fresh, **{k: v for k, v in body.items() if k in fresh}}
-            self._send_json(200, {"pages": len(state["gateway"]["pages"])})
             return
         if self.path == "/_openrouter":
             with lock:

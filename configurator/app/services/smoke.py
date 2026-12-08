@@ -1,4 +1,4 @@
-"""The smoke test, as scripts/smoke-test.sh: one real call per name with the system-tests key, then two calls
+"""The smoke test, as the former scripts/smoke-test.sh: one real call per name with the system-tests key, then two calls
 that must be refused. It costs money, so it runs only when the owner presses Run, never on a timer."""
 
 from dataclasses import dataclass

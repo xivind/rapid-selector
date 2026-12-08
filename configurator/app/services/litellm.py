@@ -1,6 +1,7 @@
 """LiteLLM's admin API with the master key, and chat calls with a client's key (the smoke test).
 
-Routes and payloads as scripts/setup-keys.sh; facts in docs/provider-facts.md, "LiteLLM for the configurator"."""
+Routes and payloads as the former scripts/setup-keys.sh used them; facts in docs/provider-facts.md,
+"LiteLLM for the configurator"."""
 
 import hashlib
 import json

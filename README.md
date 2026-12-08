@@ -50,7 +50,7 @@ In OpenRouter's dashboard:
 
 1. Turn **auto top-up off**.
 2. Turn off prompt logging and every opt-in to data collection, and require zero data retention for the account.
-3. Create an API key for the gateway with a **monthly credit limit**. Set it a little above the gateway's global budget (`max_budget` in `config/gateway.yaml`, $10 in the example), and lower the budgets if you set a lower limit (see [Teams, keys and budgets](#teams-keys-and-budgets)). Name it `rapidselector-gateway` (or set `OPENROUTER_INFERENCE_KEY_NAME` in `.env` to its name). The key is shown only once, so keep it at hand for step 3.
+3. Create an API key for the gateway with a **monthly credit limit**. Set it a little above the gateway's global budget (`max_budget` in `config/gateway.yaml`, $10 in the example), and lower the budgets if you set a lower limit (see [Teams, keys and budgets](#teams-keys-and-budgets)). Name it `rapidselector-gateway` (or give its name in the configurator's settings in step 5). The key is shown only once, so keep it at hand for step 3.
 4. **Optional:** under Management API Keys, create a **read-only management key** named `rapidselector-configurator`: scope **Organization** (a workspace key cannot read the balance), access level **Read only**, an expiry of one year. The configurator holds it while it runs, to read the balance, the inference key's limit and usage, and activity. It cannot call models; a key that can also write could create and change keys, so never give the configurator one. OpenRouter's API does not say what a key may do, so the configurator cannot check this for you. Without the key, everything else works, but there is no balance check and no check that recorded spend matches what OpenRouter charged; the configurator's tiles say "Not set up", and you can add it later. It is shown only once.
 5. Buy credits. The whole balance is the most you can lose, so keep it small.
 
@@ -66,14 +66,13 @@ nano .env
 
 `hostname -I` prints the host's addresses. Set `RAPIDSELECTOR_LAN_ADDRESS` in `.env` to its LAN address, usually starting with `192.168.`. Addresses starting with `172.` belong to Docker. Write values without quotes, then save and exit with `Ctrl+O`, `Enter`, `Ctrl+X`.
 
-Then this home's own files, in `config/` ([`config/README.md`](config/README.md) explains each). Start from the examples:
+Then this home's own gateway file, in `config/` ([`config/README.md`](config/README.md) explains each file there). Start from the example:
 
 ```bash
 cp config/gateway.example.yaml config/gateway.yaml
-cp config/home.example.env config/home.env
 ```
 
-The gateway starts on the example's `gateway.yaml` until the configurator writes this home's own in step 5. `home.env` is read only by the older scripts: copy it and leave it. Both are yours and ignored by git, and `./rapidselector.sh` refuses to start without them.
+The gateway starts on the example's `gateway.yaml` until the configurator writes this home's own in step 5. It is yours and ignored by git, and `./rapidselector.sh` refuses to start without it.
 
 ### 3. Create the secrets
 
@@ -91,10 +90,7 @@ set_secret LITELLM_SALT_KEY "$(openssl rand -hex 32)"
 set_secret LITELLM_UI_PASSWORD "$(openssl rand -hex 16)"
 set_secret WEBUI_SECRET_KEY "$(openssl rand -hex 32)"
 set_secret KEY_OPEN_WEBUI "sk-$(openssl rand -hex 24)"
-set_secret KEY_NODE_RED "sk-$(openssl rand -hex 24)"
-set_secret KEY_OPENCODE "sk-$(openssl rand -hex 24)"
 set_secret KEY_SYSTEM_TESTS "sk-$(openssl rand -hex 24)"
-set_secret KEY_SYSTEM_SCRIPTS "sk-$(openssl rand -hex 24)"
 set_secret CONFIGURATOR_PASSWORD "$(openssl rand -hex 16)"
 set_secret CONFIGURATOR_SECRET_KEY "$(openssl rand -hex 32)"
 unset -f set_secret
@@ -112,7 +108,7 @@ Check the result. This prints each name and the length of its value, never the v
 awk -F= '/^[A-Z_]+=/ {print $1, length($2)}' .env
 ```
 
-The 13 required secrets must all have a length above 0: 64 for `POSTGRES_PASSWORD`, `LITELLM_SALT_KEY`, `WEBUI_SECRET_KEY` and `CONFIGURATOR_SECRET_KEY`, 51 for `LITELLM_MASTER_KEY` and the five `KEY_*`, 32 for `LITELLM_UI_PASSWORD` and `CONFIGURATOR_PASSWORD`, and about 70 for the gateway's OpenRouter key (73 seen). `OPENROUTER_MANAGEMENT_KEY` is about 70 too if you made one, and 0 if not. `SECRETS_SERVICE_TOKEN_FILE` stays empty.
+The 10 required secrets must all have a length above 0: 64 for `POSTGRES_PASSWORD`, `LITELLM_SALT_KEY`, `WEBUI_SECRET_KEY` and `CONFIGURATOR_SECRET_KEY`, 51 for `LITELLM_MASTER_KEY` and the two `KEY_*`, 32 for `LITELLM_UI_PASSWORD` and `CONFIGURATOR_PASSWORD`, and about 70 for the gateway's OpenRouter key (73 seen). `OPENROUTER_MANAGEMENT_KEY` is about 70 too if you made one, and 0 if not. `SECRETS_SERVICE_TOKEN_FILE` stays empty.
 
 **Keep a safe copy of `.env` away from the host,** for example in a password manager. It is the only copy of your secrets.
 
@@ -163,11 +159,8 @@ SECRET_ARGS=(
   --arg RAPIDSELECTOR_OPENROUTER_KEY "$ORKEY"
   --arg WEBUI_SECRET_KEY "$(openssl rand -hex 32)"
   --arg KEY_OPEN_WEBUI "sk-$(openssl rand -hex 24)"
-  --arg KEY_NODE_RED "sk-$(openssl rand -hex 24)"
-  --arg KEY_OPENCODE "sk-$(openssl rand -hex 24)"
   --arg KEY_SYSTEM_TESTS "sk-$(openssl rand -hex 24)"
   --arg OPENROUTER_MANAGEMENT_KEY "$MGMTKEY"
-  --arg KEY_SYSTEM_SCRIPTS "sk-$(openssl rand -hex 24)"
   --arg CONFIGURATOR_PASSWORD "$(openssl rand -hex 16)"
   --arg CONFIGURATOR_SECRET_KEY "$(openssl rand -hex 32)"
 )
@@ -184,7 +177,7 @@ curl -sS -X PUT -H "Authorization: Bearer $(cat $T)" -H 'Content-Type: applicati
 curl -sS -H "Authorization: Bearer $(cat $T)" "$SERVICE/secrets/rapidselector" | jq -r '.blob | to_entries[] | "\(.key) \(.value | length)"'
 ```
 
-Expect a line with `"status":"success"`, then 14 names: all with lengths above 0, except `OPENROUTER_MANAGEMENT_KEY` at 0 if you made no management key. Delete the temporary file only then:
+Expect a line with `"status":"success"`, then 11 names: all with lengths above 0, except `OPENROUTER_MANAGEMENT_KEY` at 0 if you made no management key. Delete the temporary file only then:
 
 ```bash
 rm ~/rapidselector-secrets.json
@@ -328,7 +321,7 @@ Off by default. With Prometheus already in your home, switch on **Metrics endpoi
 - From the status check (every 15 minutes): `openrouter_balance_usd`, `openrouter_key_limit_usd`, `openrouter_key_remaining_usd`, `openrouter_key_usage_month_usd`, `openrouter_key_disabled` (0 or 1), `management_key_days_left`, `status_warnings`, `status_last_run_timestamp_seconds`.
 - From reconciliation (daily at 06:00 UTC): `reconcile_flagged_lines`, `reconcile_max_abs_diff_usd`, `reconcile_window_days`, `reconcile_last_run_timestamp_seconds`.
 
-A figure the configurator cannot read (no management key, or one that may not read it) is left out. The names and meanings are those `status.sh --prometheus` and `reconcile.sh --prometheus` print, so alerts and dashboards built on them keep working; a home that fed them through `scripts/write-metrics.sh` and `node_exporter`'s textfile collector removes that cron line when it switches. An alert on `*_last_run_timestamp_seconds` catches checks that stopped. The alert rules and the dashboard belong to the home's own repository, not to this one.
+A figure the configurator cannot read (no management key, or one that may not read it) is left out. The names and meanings are those the former `status.sh --prometheus` and `reconcile.sh --prometheus` printed, so alerts and dashboards built on them keep working; a home that fed them through the former `scripts/write-metrics.sh` and `node_exporter`'s textfile collector removes that cron line and the two files it wrote. An alert on `*_last_run_timestamp_seconds` catches checks that stopped. The alert rules and the dashboard belong to the home's own repository, not to this one.
 
 ## For developers
 
@@ -344,6 +337,6 @@ Code and tests are developed in a cloud sandbox without access to the Pi. The le
   tests/run.sh
   ```
   In the cloud sandbox, start Docker first: `dockerd > /tmp/dockerd.log 2>&1 &`.
-- **Without Docker,** the suites that need no containers still run: `npx --yes bats@1.11.0 tests/ops-logic.bats tests/smoke-args.bats tests/try-key.bats`.
+- **Without Docker,** the suites that need no containers still run: `npx --yes bats@1.11.0 tests/checks.bats tests/try-key.bats`.
 - **Before changing an image version:** `tests/check-arm64.sh` checks that every pinned image exists for the Pi.
 - Anything that needs the Pi or real money is verified with the owner by following `docs/test-procedures/initial-setup-walkthrough.md` and `docs/test-procedures/configurator-first-setup.md`.

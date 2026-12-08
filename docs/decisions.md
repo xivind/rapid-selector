@@ -156,6 +156,11 @@ Updates 2026-11-12. A home's own notes on its settings (why a budget or limit is
 - **Decision (owner):** `gateway/request_guard.py` also removes `plugins`, `web_search_options`, `x_search_filter` and every `tools` entry whose type starts with `openrouter:`. Function tools pass unchanged: the client runs them, through its own tools, MCP servers or APIs.
 - **Why:** they run at OpenRouter and are charged per use on top of the tokens, which LiteLLM does not record (principle 1); some call other models. A client's own search, through an MCP server or an API the home provides, does the same work at a cost the home sees. Allowing OpenRouter's would need its own decision and pricing (`provider-facts.md`, 2026-12-07).
 
+### 2026-12-08: The level 1 tests get their teams and keys from the configurator
+- **Decision (owner):** with `setup-keys.sh` gone, the gateway's level 1 tests start the configurator in a copy of `config/`, press **Apply** through its API, and set any lowered budget through it (`configure` in `tests/helpers.bash`). Not a test-only copy of what Apply does.
+- **Why:** one thing in the repository makes keys, and the tests exercise the keys a real home has. A copy in bash could drift from them.
+- **Bounds:** where a test needs a state the configurator refuses, it makes it with the master key and says so: `budgets.bats` makes a key without a budget of its own in `team-production`, since every client's budget must fit within its team's, so a team budget never blocks before its clients' budgets; `budget-global.bats` mounts a gateway file whose team budgets exceed the global budget.
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.

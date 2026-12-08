@@ -13,18 +13,15 @@ CONFIGURATOR_URL="http://127.0.0.1:${CONFIGURATOR_PORT}"
 export REPO ARTIFACTS TEST_ENV_FILE FAKE_UPSTREAM_URL FAKE_SECRETS_URL GATEWAY_PORT GATEWAY_URL CONFIGURATOR_PORT CONFIGURATOR_URL
 
 # Every suite runs against the example config, so a fresh clone and the owner's machine test the
-# same thing. The scripts and Compose read these two variables (for tests only).
+# same thing. rapidselector.sh and Compose read this variable (for tests only).
 export RAPIDSELECTOR_GATEWAY_CONFIG="$REPO/config/gateway.example.yaml"
-export RAPIDSELECTOR_HOME_ENV="$REPO/config/home.example.env"
+# The configurator's copy of config/ in the stack tests: it writes there, never in the repository's config/.
+CONFIG_COPY="$ARTIFACTS/config"
+export CONFIG_COPY
 
 # config_count: the number of entries in the gateway config.
 config_count() {
   grep -c '^  - model_name:' "$RAPIDSELECTOR_GATEWAY_CONFIG"
-}
-
-# home_value <NAME>: a value from the home.env the tests use.
-home_value() {
-  sed -n "s/^$1=//p" "$RAPIDSELECTOR_HOME_ENV"
 }
 
 # config_vmodels: the names of the entries of kind vmodel, one per line.
@@ -52,11 +49,8 @@ ensure_test_env() {
     } > "$TEST_ENV_FILE"
   fi
   grep -q '^CONFIGURATOR_PORT=' "$TEST_ENV_FILE" || echo "CONFIGURATOR_PORT=${CONFIGURATOR_PORT}" >> "$TEST_ENV_FILE"
-  # The optional management key too: the scripts' tests and the fake OpenRouter need it. And a key
-  # for each app in tests/fixtures/home.apps.env, for the tests that list one.
-  local -a apps=()
-  mapfile -t apps < <(home_app_names "$REPO/tests/fixtures/home.apps.env" | while read -r name; do app_secret_name "$name"; done)
-  for name in "${RAPIDSELECTOR_SECRETS[@]}" "${RAPIDSELECTOR_OPTIONAL_SECRETS[@]}" "${apps[@]}"; do
+  # The optional management key too: the configurator and the fake OpenRouter need it.
+  for name in "${RAPIDSELECTOR_SECRETS[@]}" "${RAPIDSELECTOR_OPTIONAL_SECRETS[@]}"; do
     grep -q "^$name=." "$TEST_ENV_FILE" && continue
     sed -i "/^$name=\$/d" "$TEST_ENV_FILE"
     case "$name" in
@@ -97,6 +91,49 @@ stack_up() {
   else
     docker compose --project-directory "$REPO" --env-file "$TEST_ENV_FILE" "${files[@]}" up -d --build --wait
   fi
+}
+
+# configured_stack_up [overlays...]: the full stack with the configurator working in a fresh copy of
+# config/ (tests/compose.configurator.yml); the gateway reads the file the configurator writes there.
+configured_stack_up() {
+  rm -rf "$CONFIG_COPY"
+  mkdir -p "$CONFIG_COPY"
+  cp "$REPO/config/gateway.example.yaml" "$REPO/config/model-findings.example.md" "$CONFIG_COPY/"
+  # The gateway needs a file to start with; the first Apply replaces it.
+  cp "$REPO/config/gateway.example.yaml" "$CONFIG_COPY/gateway.yaml"
+  RAPIDSELECTOR_GATEWAY_CONFIG="$CONFIG_COPY/gateway.yaml" stack_up tests/compose.configurator.yml "$@"
+}
+
+# api <method> <path> [json]: call the configurator's API with the password; sets $output and $API_STATUS.
+api() {
+  local body args
+  body="$(mktemp)"
+  args=(-sS -o "$body" -w '%{http_code}' -X "$1" -H "Authorization: Bearer $(test_env CONFIGURATOR_PASSWORD)")
+  [ -z "${3:-}" ] || args+=(-H 'Content-Type: application/json' -d "$3")
+  API_STATUS="$(curl "${args[@]}" "$CONFIGURATOR_URL/api$2")"
+  output="$(cat "$body")"
+  rm -f "$body"
+}
+
+# configure [<client> <budget>]... [budgets <global> <production> <experiments>]: Apply the example
+# configuration through the configurator, so LiteLLM has the two teams and the built-in clients' keys
+# (KEY_OPEN_WEBUI, KEY_SYSTEM_TESTS), then change the budgets given, in order, each applied at once.
+# Lowering a team's budget needs its clients' budgets lowered first (rule 10), raising it the reverse.
+configure() {
+  api POST /apply
+  [ "$API_STATUS" = "200" ] && [ "$(jq -c .missing <<<"$output")" = "[]" ] \
+    || { echo "Apply: HTTP $API_STATUS $output" >&2; return 1; }
+  while [ "$#" -gt 0 ]; do
+    if [ "$1" = "budgets" ]; then
+      api PUT /budgets "$(jq -nc --arg g "$2" --arg p "$3" --arg e "$4" '{global: $g, production: $p, experiments: $e}')"
+      shift 4
+    else
+      api PATCH "/clients/$1" "$(jq -nc --arg b "$2" '{budget: $b}')"
+      shift 2
+    fi
+    [ "$API_STATUS" = "200" ] && [ "$(jq -c .applied.missing <<<"$output")" = "[]" ] \
+      || { echo "configure: HTTP $API_STATUS $output" >&2; return 1; }
+  done
 }
 
 stack_down() {
@@ -150,12 +187,6 @@ metric() {
     | awk '{ s += $NF } END { printf "%.10g\n", s + 0 }'
 }
 
-# run_setup_keys [VAR=value...]: run scripts/setup-keys.sh through rapidselector.sh with the
-# test settings; extra assignments (e.g. BUDGET_KEY_SYSTEM_TESTS=0.03) go into its environment.
-run_setup_keys() {
-  (cd "$REPO" && env "$@" RAPIDSELECTOR_ENV_FILE="$TEST_ENV_FILE" ./rapidselector.sh run-script scripts/setup-keys.sh)
-}
-
 # key_info <key value>: LiteLLM's /key/info for that key, as JSON (master key).
 key_info() {
   curl -sS -G -H "Authorization: Bearer $(test_env LITELLM_MASTER_KEY)" \
@@ -172,11 +203,6 @@ team_info() {
 fake_tokens() {
   curl -sS -X POST "$FAKE_UPSTREAM_URL/_mode" \
     -d "{\"status\":200,\"prompt_tokens\":$1,\"completion_tokens\":$2}" >/dev/null
-}
-
-# run_smoke_test [args...]: run scripts/smoke-test.sh through rapidselector.sh with the test settings.
-run_smoke_test() {
-  (cd "$REPO" && RAPIDSELECTOR_ENV_FILE="$TEST_ENV_FILE" ./rapidselector.sh run-script scripts/smoke-test.sh "$@")
 }
 
 # key_spend <key value>: the key's recorded spend in USD (0 when none).

@@ -8,8 +8,8 @@ bats_require_minimum_version 1.5.0
 load helpers
 
 setup_file() {
-  stack_up
-  run_setup_keys >/dev/null
+  configured_stack_up
+  configure
 }
 
 teardown_file() {
@@ -289,13 +289,13 @@ drain_keys_left() {
   run ! pgrep -f '^curl -sS .*chat/completions'
 }
 
-# Last in the file: the team's budget stays used up, apart from what run_setup_keys restores.
+# Last in the file: it leaves team-experiments' budget used up.
 @test "the gateway's own budget is told apart from OpenRouter's limit" {
   gw_call "$(test_env KEY_SYSTEM_TESTS)" "kimi-k3@deepinfra"
   wait_for_key_spend_above "$(test_env KEY_SYSTEM_TESTS)" 0.014
-  run_setup_keys BUDGET_TEAM_EXPERIMENTS=0.005 >/dev/null
+  # The team's budget below what it has spent; its one client's budget first, to fit within it (rule 10).
+  configure system-tests 0.005 budgets 10 6 0.005
   run drain "drain" --max-usd 0.004 --max-tokens 16 --parallel 1
-  run_setup_keys >/dev/null
   echo "$output"
   [ "$status" -eq 0 ]
   grep -q "stopped: gateway-budget" <<<"$output"

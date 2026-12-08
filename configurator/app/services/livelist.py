@@ -1,6 +1,6 @@
 """OpenRouter's live list as the rules use it: which endpoints can be picked, and whether a name still matches.
 
-The verdict texts are check-prices.sh's (part 2), so the warnings read as they did."""
+The verdict texts are the former check-prices.sh's (part 2), so the warnings read as they did."""
 
 import dataclasses
 from collections import Counter

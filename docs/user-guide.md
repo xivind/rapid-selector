@@ -2,7 +2,7 @@
 
 The tasks done most often, one at a time, for the owner and an agent alike. Most are done in the configurator's page, `http://<host>:4020` (log in with `CONFIGURATOR_PASSWORD`); the few commands run in the repository on the host (`cd ~/code/rapid-selector`). First setup is in the [README](../README.md). This guide does not tour LiteLLM's admin UI or OpenRouter's dashboard beyond the step needed: [`docs/onboarding.md`](onboarding.md) does.
 
-A home that has not switched to the configurator yet still uses the scripts: [`scripts/README.md`](../scripts/README.md), and this guide as it was before the configurator, in git's history.
+A home that ran on the older operator scripts switches with [`docs/test-procedures/configurator-first-setup.md`](test-procedures/configurator-first-setup.md); the scripts, and this guide as it was before the configurator, are in git's history.
 
 **Every change is checked before it is saved.** A value that breaks a rule shows a red message under its field, saying what is wrong (for a budget, how much is left), and nothing is saved. A change to the models or the global budget is written to `config/gateway.yaml` at once, and the gateway reads it when it restarts: [Restart the gateway](#restart-the-gateway-after-a-change). Clients and the other budgets reach the gateway at once, with no restart.
 

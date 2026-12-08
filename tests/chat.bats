@@ -7,8 +7,8 @@ CHAT_URL="http://127.0.0.1:4010"
 FINDINGS="$ARTIFACTS/findings.txt"
 
 setup_file() {
-  stack_up
-  run_setup_keys >/dev/null
+  configured_stack_up
+  configure
   # The admin account is created once, by the first test; its token is kept for the others.
   rm -f "$ARTIFACTS/chat-admin-token"
 }

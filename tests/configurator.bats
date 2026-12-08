@@ -4,7 +4,7 @@
 
 load helpers
 
-CONFIG_DIR="$ARTIFACTS/config"
+CONFIG_DIR="$CONFIG_COPY"
 FINDINGS="$ARTIFACTS/findings.txt"
 
 # docker compose for this file's stack.
@@ -15,12 +15,7 @@ stack_compose() {
 }
 
 setup_file() {
-  rm -rf "$CONFIG_DIR"
-  mkdir -p "$CONFIG_DIR"
-  cp "$REPO/config/gateway.example.yaml" "$REPO/config/model-findings.example.md" "$CONFIG_DIR/"
-  # The gateway needs a file to start with; the first Apply replaces it.
-  cp "$REPO/config/gateway.example.yaml" "$CONFIG_DIR/gateway.yaml"
-  RAPIDSELECTOR_GATEWAY_CONFIG="$CONFIG_DIR/gateway.yaml" stack_up tests/compose.configurator.yml
+  configured_stack_up
 }
 
 teardown_file() {
@@ -34,15 +29,6 @@ setup() {
 
 finding() {
   echo "$(date -u +%FT%TZ) configurator.bats: $*" >> "$FINDINGS"
-}
-
-# api <method> <path> [json]: call the configurator's API with the password; sets $output and $API_STATUS.
-api() {
-  local args=(-sS -o "$BATS_TEST_TMPDIR/api-body" -w '%{http_code}' -X "$1"
-    -H "Authorization: Bearer $(test_env CONFIGURATOR_PASSWORD)")
-  [ -z "${3:-}" ] || args+=(-H 'Content-Type: application/json' -d "$3")
-  API_STATUS="$(curl "${args[@]}" "$CONFIGURATOR_URL/api$2")"
-  output="$(cat "$BATS_TEST_TMPDIR/api-body")"
 }
 
 # restart_gateway: restart it and wait until it is healthy again on the file it now reads.
