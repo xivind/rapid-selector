@@ -8,8 +8,10 @@ FINDINGS="$ARTIFACTS/findings.txt"
 setup_file() {
   sed 's/^  max_budget: 10$/  max_budget: 0.05/' "$RAPIDSELECTOR_GATEWAY_CONFIG" > "$ARTIFACTS/config.lowbudget.yaml"
   grep -q '^  max_budget: 0.05$' "$ARTIFACTS/config.lowbudget.yaml"
-  stack_up tests/compose.lowbudget.yml
-  run_setup_keys >/dev/null
+  # The gateway reads this file, not the configurator's: the configurator would refuse team
+  # budgets above the global budget, and the test needs them there to see the global budget block.
+  configured_stack_up tests/compose.lowbudget.yml
+  configure
 }
 
 teardown_file() {

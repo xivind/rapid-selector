@@ -1,7 +1,7 @@
 """In-process fakes of OpenRouter and LiteLLM, as httpx2 transports: known answers, failures and drift.
 
-Shapes come from tests/fixtures (saved answers; see the repo's tests/fixtures/README.md, and the live list
-fetched on 2026-12-06, docs/provider-facts.md)."""
+Shapes come from fixtures/ (saved answers; see fixtures/README.md, and the live list fetched on 2026-12-06,
+docs/provider-facts.md)."""
 
 import copy
 import hashlib

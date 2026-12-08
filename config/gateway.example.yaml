@@ -1,23 +1,23 @@
 # An example gateway config (LiteLLM) for rapid-selector. The configurator reads it once, at its
 # first start, to fill its database with these models, budgets and allowed hosts; from its first
 # Apply it writes config/gateway.yaml itself. Copy it to config/gateway.yaml so the gateway has a
-# file to start on until then. A home not yet on the configurator edits that copy by hand:
-# config/gateway.yaml is this home's own and ignored by git (config/README.md).
+# file to start on until then: config/gateway.yaml is this home's own and ignored by git
+# (config/README.md).
 # The only list of models: every entry is pinned to one OpenRouter endpoint, with fallbacks
-# off and zero data retention required. scripts/check-prices.sh checks every rule.
-# Prices are the pinned endpoint's (USD per token), checked with scripts/check-prices.sh on
+# off and zero data retention required. The configurator checks every rule.
+# Prices are the pinned endpoint's (USD per token), checked on
 # 2026-11-12, the three new endpoints against OpenRouter's endpoint list on 2026-11-29, and
 # vmodel-coding's (now deepseek-v4.1-flash at deepinfra/fp8, as SiliconFlow lost zero data
 # retention), kimi-k3@deepinfra's and the cache-read prices on 2026-12-01. Prices at a host change without notice:
 # check them again before you use them.
 # LiteLLM (v1.109.0 and later) records spend at these prices, never at the cost OpenRouter
-# reports, so they must be the pinned endpoint's: drift is caught by check-prices.sh and
-# reconcile.sh, and OpenRouter's key limit still counts the true cost. An endpoint that caches
+# reports, so they must be the pinned endpoint's: drift is caught by the configurator's price
+# check and reconciliation, and OpenRouter's key limit still counts the true cost. An endpoint that caches
 # needs its cache-read price as cache_read_input_token_cost, or cached input counts at full price.
 # vmodel-simple-chat must stay the cheaper of Open WebUI's two vmodels: its titles use it.
-# All five vmodels must exist in every home (the rules check refuses a config without one).
-# litellm_settings.max_budget is the global budget: the team budgets in config/home.env must
-# add up to no more than it.
+# All five vmodels must exist in every home (the configurator cannot remove one).
+# litellm_settings.max_budget is the global budget: the team budgets must add up to no more
+# than it.
 
 model_list:
   # --- vmodels (permanent use) ---

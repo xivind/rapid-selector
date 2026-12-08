@@ -1,5 +1,5 @@
-/* rapidselector-configurator. Every value here is the mockups' (docs/superpowers/specs/2026-12-06-configurator-mockups/):
-   they are the specification of the look. No CSS framework: the mockups' own classes, served from /static. */
+/* rapidselector-configurator. Every value here is the mockups' (docs/superpowers/specs/2026-12-06-configurator-mockups/,
+   in git history): they are the specification of the look. No CSS framework: the mockups' own classes, served from /static. */
 
 @font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url(/static/vendor/fonts/inter-5.3.1-latin-400.woff2) format("woff2"); }
 @font-face { font-family: Inter; font-weight: 500; font-display: swap; src: url(/static/vendor/fonts/inter-5.3.1-latin-500.woff2) format("woff2"); }

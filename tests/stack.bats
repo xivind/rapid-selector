@@ -51,7 +51,7 @@ compose_config() {
   [ "$status" -eq 1 ]
 }
 
-@test "compose mounts the file the rules check reads" {
+@test "compose mounts the file rapidselector.sh checks for" {
   source_of() {
     docker compose --project-directory "$REPO" --env-file "$TEST_ENV_FILE" -f "$REPO/docker-compose.yml" config --format json \
       | jq -r '.services.gateway.volumes[] | select(.target == "/app/config.yaml") | .source'

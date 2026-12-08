@@ -8,10 +8,18 @@ load helpers
 FINDINGS="$ARTIFACTS/findings.txt"
 
 setup_file() {
-  stack_up
-  # NODE_RED_TPM lifted: a call here is 500100 tokens, so node-red's token limit (100000 a minute
-  # in the example) would refuse the second call before the team budget is reached.
-  run_setup_keys BUDGET_KEY_SYSTEM_TESTS=0.03 BUDGET_TEAM_PRODUCTION=0.03 NODE_RED_TPM=100000000 >/dev/null
+  configured_stack_up
+  # team-production at $0.03, its one client's budget lowered first to fit within it (rule 10).
+  configure system-tests 0.03 open-webui 0.03 budgets 10 0.03 2
+  # A key in team-production with no budget of its own, made with the master key, so the team's
+  # budget is what blocks it. The configurator never makes one (every client has a budget within
+  # its team's), and lists it as an unknown key.
+  TEAM_KEY="sk-test-$(openssl rand -hex 16)"
+  export TEAM_KEY
+  K="$TEAM_KEY" jq -nc '{key: env.K, key_alias: "key-team-budget-test", team_id: "team-production",
+      models: ["vmodel-simple-agent"]}' \
+    | curl -sSf -o /dev/null -X POST -H "Authorization: Bearer $(test_env LITELLM_MASTER_KEY)" \
+        -H 'Content-Type: application/json' --data-binary @- "$GATEWAY_URL/key/generate"
 }
 
 teardown_file() {
@@ -51,10 +59,10 @@ call_until_refused() {
 }
 
 @test "team budget blocks" {
-  call_until_refused "$(test_env KEY_NODE_RED)" vmodel-simple-agent 6
+  call_until_refused "$TEAM_KEY" vmodel-simple-agent 6
   spend="$(team_info team-production | jq -r '.team_info.spend')"
   echo "$(date -u +%FT%TZ) budgets.bats: team budget 0.03: $CALLS calls succeeded, then HTTP $REFUSED_STATUS; team spend $spend; body $REFUSED_BODY" >> "$FINDINGS"
-  # Refused by the team budget itself, not by node-red's rate limits (lifted in setup_file).
+  # Refused by the team budget itself: the key has no budget or rate limits of its own.
   [ "$REFUSED_STATUS" = "422" ]
   [ "$(jq -r '.error.type' <<<"$REFUSED_BODY")" = "budget_exceeded" ]
   [ "$CALLS" -le 4 ]

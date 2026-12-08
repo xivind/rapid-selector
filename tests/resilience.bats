@@ -6,8 +6,8 @@ load helpers
 FINDINGS="$ARTIFACTS/findings.txt"
 
 setup_file() {
-  stack_up
-  run_setup_keys BUDGET_KEY_SYSTEM_TESTS=0.03 >/dev/null
+  configured_stack_up
+  configure system-tests 0.03
 }
 
 teardown_file() {

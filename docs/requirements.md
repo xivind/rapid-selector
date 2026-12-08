@@ -42,14 +42,14 @@ Built by us (`configurator/`, Python and FastAPI), the one service of our own (`
   - Reconciliation, daily: per completed UTC day and model id, the last 7 days, LiteLLM's recorded spend against OpenRouter's activity; a difference above $0.05 or 5%, whichever is larger, is flagged. Names sharing a model id are one line, since LiteLLM's daily table merges them (`provider-facts.md`).
 - **The smoke test** costs money, so it runs only when asked, after showing its estimated cost: one tiny call per name with `key-system-tests`, which must succeed and be recorded above zero.
 - **The management key is optional** (owner, 2026-11-08) and must be **read-only** (owner, 2026-12-06): without it, the checks that need it say "Not set up"; a figure the key cannot read is a warning.
-- **`/metrics`,** off by default: the last checks' figures, with the names `status.sh --prometheus` and `reconcile.sh --prometheus` printed, prefixed `rapidselector_`, so a home's alerts keep working.
+- **`/metrics`,** off by default: the last checks' figures, with the names the former `status.sh --prometheus` and `reconcile.sh --prometheus` printed, prefixed `rapidselector_`, so a home's alerts keep working.
 - **Access:** a dark web page (Configuration, Insights, Docs) and a JSON API under `/api/` with the same actions and checks; one password, `CONFIGURATOR_PASSWORD`, by login page or `Authorization: Bearer`. No password on `/health` and `/metrics`.
 - **The stack runs without it:** stopped or broken, it leaves the gateway, Open WebUI and every client working on the last configuration. It does not restart containers: the owner does, from the banner's command.
 - All amounts in USD, as OpenRouter and LiteLLM account in USD (decided 2026-11-05).
 
-## Operator scripts, until a home switches
+## Operator scripts
 
-`status.sh`, `reconcile.sh`, `check-prices.sh`, `setup-keys.sh`, `smoke-test.sh`, `copy-config.sh` and `write-metrics.sh` do what the configurator now does, for a home that has not switched yet (`scripts/README.md`). They are removed once the switch is verified (`roadmap.md`). `scripts/try-key.sh` stays: one call per name with a client's key, typed in and never shown.
+`scripts/try-key.sh`: one call per name with a client's key, typed in and never shown (`scripts/README.md`). The configurator replaced the other operator scripts (`decisions.md`, 2026-12-06).
 
 ## Kill switch
 
