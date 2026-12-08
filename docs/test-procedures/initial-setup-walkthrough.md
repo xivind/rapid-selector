@@ -22,7 +22,7 @@ Commands run on the host, in the clone. Expected values come from your own confi
 |---|---|---|---|
 | B1 | README, "2. Get the code and create the settings file" and "3. Create the secrets" | The README's checks pass | 0 |
 | B1a | **Before anything is started:** the level 1 tests use the same container names as the real stack, so they run only now. Install `jq`; without Node, `git clone --depth 1 --branch v1.11.0 https://github.com/bats-core/bats-core.git ~/bats-core`. Then `~/bats-core/bin/bats tests/*.bats 2>&1 \| tee ~/level1.log`, and `grep -c '^ok' ~/level1.log; grep '^not ok' ~/level1.log` | A count of passed tests and no `not ok` lines (it takes a while on a Pi, plus about 2 GB of images) | 0 |
-| B2 | `free -h`, then README "4. Start everything" | All three `healthy` | 0 |
+| B2 | `free -h`, then README "4. Start everything" | All four `healthy` | 0 |
 | B3 | README "5. Set up the configurator" | The teams' and keys' budgets you set in the configurator, and as many names as its list holds | 0 |
 | B4 | README "6. Create the Open WebUI admin account" | The two chat vmodels in the model list | 0 |
 | B5 | `free -h` again, and `ps -eo rss,comm --sort=-rss \| head -15` (`docker stats` shows no memory where the kernel's memory control is off) | The stack fits, with room to spare (about 0.8 GiB more than at B2 was seen with the slim Open WebUI image) | 0 |
@@ -36,7 +36,7 @@ Commands run on the host, in the clone. Expected values come from your own confi
 | C2 | **Optional, with alerts:** create your rules on the gateway's metrics (budgets, failures, the gateway down) | The rules, not firing | 0 |
 | C3 | **Optional, with backup jobs:** set them up for Postgres and Open WebUI's data, leaving out `/app/backend/data/cache` (`docs/decisions.md`, 2026-11-06). Without them, README, "Backups" | — | 0 |
 | C4 | From another machine on the LAN, as a client would (for example inside Node-RED's container): `curl -s -o /dev/null -w '%{http_code}\n' http://<host>:<GATEWAY_PORT>/metrics/` | `200` | 0 |
-| C5 | **Reboot check:** `sudo reboot`. Ten minutes after the host is back: `ss -tln '( sport = :<GATEWAY_PORT> or sport = :<CHAT_PORT> )'` and `./rapidselector.sh ps` | Both ports on the LAN address only, never `0.0.0.0` or `[::]`, and all three `healthy`, started without `up` | 0 |
+| C5 | **Reboot check:** `sudo reboot`. Ten minutes after the host is back: `ss -tln '( sport = :<GATEWAY_PORT> or sport = :<CHAT_PORT> or sport = :<CONFIGURATOR_PORT> )'` and `./rapidselector.sh ps` | All three ports on the LAN address only, never `0.0.0.0` or `[::]`, and all four `healthy`, started without `up` | 0 |
 
 ## D. The limits, with real money
 

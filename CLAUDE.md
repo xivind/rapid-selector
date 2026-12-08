@@ -123,7 +123,7 @@ rapid-selector/
 ├── rapidselector.sh  # loads secrets, then runs docker compose
 ├── configurator/   # the configurator: configuration, checks, page and API (Python)
 ├── scripts/        # operator scripts (status, reconcile, setup, smoke test, checks)
-├── config/         # each home's own settings and notes: gateway.yaml, home.env, notes.md (examples in git)
+├── config/         # each home's own settings and notes: gateway.yaml, model-findings.md, notes.md (examples in git)
 ├── gateway/        # request guard
 ├── tests/          # level 1 tests, fakes and test-only scripts
 └── docs/           # requirements, roadmap, decisions, facts, guides, procedures; specs and plans while in progress
