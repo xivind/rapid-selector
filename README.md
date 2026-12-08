@@ -346,6 +346,13 @@ Code and tests are developed in a cloud sandbox without access to the Pi. The le
   tests/run.sh
   ```
   In the cloud sandbox, start Docker first: `dockerd > /tmp/dockerd.log 2>&1 &`.
+  The cloud sandbox's proxy has its own certificate, which `pip` inside `docker build` does not trust, so the configurator's image fails to build there with `CERTIFICATE_VERIFY_FAILED`. Before `tests/run.sh`, rebuild the local base image with the sandbox's certificates added (`docs/provider-facts.md`, "Docker in the cloud sandbox", 2026-12-07):
+  ```bash
+  mkdir -p /tmp/pybase && cp /etc/ssl/certs/ca-certificates.crt /tmp/pybase/ca.crt
+  printf 'FROM python:3.11.18-slim\nCOPY ca.crt /etc/ssl/certs/sandbox-ca.crt\nENV PIP_CERT=/etc/ssl/certs/sandbox-ca.crt\n' > /tmp/pybase/Dockerfile
+  docker pull python:3.11.18-slim && docker build -t python:3.11.18-slim /tmp/pybase
+  ```
+  Only pip's trust changes, and only in that sandbox's image cache. Keep the version in step with `configurator/Dockerfile`'s `FROM`.
 - **Without Docker,** the suites that need no containers still run: `npx --yes bats@1.11.0 tests/checks.bats tests/try-key.bats`.
 - **Before changing an image version:** `tests/check-arm64.sh` checks that every pinned image exists for the Pi.
 - Anything that needs the Pi or real money is verified with the owner by following `docs/test-procedures/initial-setup-walkthrough.md` and `docs/test-procedures/configurator-first-setup.md`.
