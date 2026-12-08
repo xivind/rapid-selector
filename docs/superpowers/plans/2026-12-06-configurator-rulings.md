@@ -17,7 +17,8 @@ Every decision taken on the owner's behalf while building the configurator, in t
   - **Level 1 passed, 2026-12-07,** in a cloud sandbox: the first run 282 of 286, with four failures that were the tests' own (a client posted without the required rate limits, two tests that depended on it, and a jq 1.7 print form), fixed; the rerun of `tests/configurator.bats` and `tests/fakes.bats` 25 of 25, the log's line format included. What it answered: `docs/provider-facts.md`, "The configurator against v1.110.4, level 1, 2026-12-07".
   - **The first setup passed on the host, 2026-12-07** (`decisions.md`, "Tested in practice"), with `pull --ignore-buildable` in `update`.
 - **Next:**
-  1. Fixes found on the host, 2026-12-07, done 2026-12-08 on the branch `configurator-host-fixes`, each test-first, at the cause (owner: no workarounds that leave legacy); the owner checks them on the host after the merge:
+  0. **The unknown-key warning (found 2026-12-08):** **Delete key** on one key's warning showed a toast naming another key (the right key was deleted), and the last such warning stayed after its key was gone from LiteLLM. Fix test-first, at the cause.
+  1. Fixes found on the host, 2026-12-07, merged 2026-12-08 (#20) and checked on the host, each test-first, at the cause (owner: no workarounds that leave legacy):
      1. Copy key and the toast inside an open dialog: the modal makes the rest of the page inert, so the copy's fallback field outside it fails and the toast shows under the backdrop.
      2. A busy indicator while the smoke test and other slow buttons run.
      3. Costs with significant digits: the smoke test showed a recorded $0.0000004 as $0.000000.
@@ -25,7 +26,7 @@ Every decision taken on the owner's behalf while building the configurator, in t
      5. The image makes its files readable whatever the host's umask (a `git pull` under `umask 077` crash-looped it), and the secrets-service runbook in `production` works in a private folder (`mktemp -d`) instead of changing the umask.
      6. `.gitignore` ignores all of `config/` except its README and examples, as `config/README.md` says: it listed file names, so the procedure's `config/gateway.before-configurator.yaml` was not ignored.
      7. The user guide and the banner: a vmodel needs no experiment name of its own; after the first Apply every save is applied at once, and a restart picks it up.
-  2. The switch checklist in the `production` repository (`rapid-selector/configurator-switch.md`), including the Grafana check and what follows the switch.
+  2. The switch checklist in the `production` repository (`rapid-selector/configurator-switch.md`): steps 1 to 5 done 2026-12-08; next the backup job (6), Task 26 (7), the Grafana check (8) and what follows the switch.
   3. Task 26: remove what the configurator replaced.
 - **Decided by the owner, 2026-12-07, done on this branch:**
   1. `config/model-findings.example.md` is a general example; the first-setup procedure copies a home's own findings from git history (`0ee1781`).
