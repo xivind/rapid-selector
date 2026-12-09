@@ -12,7 +12,7 @@ Each budget or limit in the configurator and in OpenRouter's dashboard that you 
 
 Each client of your own: what it does, its key, its budget and limits, and the conditions it agreed to (`docs/requirements.md`, programmatic access).
 
-- 2026-12-05: les-causeurs, `key-les-causeurs`, $1 a month, 120 calls and 1,000,000 tokens a minute; its utility model is `vmodel-simple-agent`, the cheapest its key may call; it caps tokens per salon and calls in flight, limits upload size, and sends no personal or work data (example).
+- 2026-12-05: les-causeurs, `key-les-causeurs`, $1 a month, 120 calls and 1,000,000 tokens a minute; its utility model is `vmodel-simple-agent`, enough for short summaries, and its agents talk on `vmodel-advanced-agent`, which their conversations need; it caps tokens per salon and calls in flight, limits upload size, and sends no personal or work data (example).
 
 ## Tested on this host
 

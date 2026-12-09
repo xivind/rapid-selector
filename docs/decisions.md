@@ -161,6 +161,11 @@ Updates 2026-11-12. A home's own notes on its settings (why a budget or limit is
 - **Why:** one thing in the repository makes keys, and the tests exercise the keys a real home has. A copy in bash could drift from them.
 - **Bounds:** where a test needs a state the configurator refuses, it makes it with the master key and says so: `budgets.bats` makes a key without a budget of its own in `team-production`, since every client's budget must fit within its team's, so a team budget never blocks before its clients' budgets; `budget-global.bats` mounts a gateway file with a global budget ($0.05) below the team budgets that Apply sets.
 
+### 2026-12-09: Background calls and agents get the model the task needs
+- **Decision (owner):** a model call no person is waiting on (a client's titles, tags and suggestions, an app's agents working on their own) gets a model whose capability and cost match what the task actually needs, chosen on purpose and recorded in the home's `config/notes.md`; a background feature nobody needs is switched off. Replaces the rule of 2026-11-29 that such calls use the cheapest model the client's key may call (principle 1 in `CLAUDE.md`, reworded by the owner).
+- **Why:** much of what comes next needs a strong model in the background, such as les-causeurs, where agents talk to each other; the cheapest model rules that out. What the old rule guarded against, spending nobody knows about, is kept by the choice being made on purpose and recorded.
+- **Bounds:** anything that runs automatically still gets its own key with a low cap, a limit on calls per run and a limit on input size (principle 1), and that is what bounds a strong background model. Open WebUI's titles stay on `vmodel-simple-chat`; its other background features are revisited separately (`roadmap.md`, parked options).
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.

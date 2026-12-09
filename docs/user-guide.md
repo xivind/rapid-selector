@@ -89,14 +89,14 @@ The virtual model keeps its name, so every client goes on calling it unchanged. 
 
 1. **New client** on the "Who can call what" card.
 2. **Name:** lowercase letters, digits and `-`; the key is `key-<name>`.
-3. **Team:** Production (virtual models only, for clients in daily use) or Experiments (every name, for tests and comparisons). In Production, pick the virtual models it may call, at least one; its background calls (titles, summaries) belong on the cheapest of them.
+3. **Team:** Production (virtual models only, for clients in daily use) or Experiments (every name, for tests and comparisons). In Production, pick the virtual models it may call, at least one; for its background calls and agents (titles, summaries, agents working on their own), include a model that fits what each task needs, strong or cheap.
 4. **Budget** in USD a month, and its limits: requests and tokens (input plus output) a minute. The budget comes out of the team's; the field says how much is left.
 5. **Create client.** The key is shown once: **Copy key**, store it where the client keeps it (its own settings, `.env` or secrets-service), then **I've stored it**. The configurator keeps no copy.
 6. A first call with the key, on the cheapest virtual model it may call, and one on a name it may not call. Run this and paste the key when it asks (nothing shows):
    ```bash
    ./rapidselector.sh run-script scripts/try-key.sh vmodel-simple-agent vmodel-coding
    ```
-7. Note in `config/notes.md` what it does, its budget and limits, and what it promised: its utility calls on the cheapest model it may call, its cap on calls per run and its input bound, and no personal or work data.
+7. Note in `config/notes.md` what it does, its budget and limits, and what it promised: the model each background call or agent uses and why it fits the task, its cap on calls per run and its input bound, and no personal or work data.
 
 **You should see:** the client's column in the grid and its row under Clients; from `try-key.sh`, `HTTP 200` with a cost above zero for a name it may call, and `HTTP 401` (or `403`) with `cost none` for one it may not.
 

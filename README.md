@@ -272,7 +272,7 @@ curl http://<host>:4000/v1/chat/completions \
 
 Open WebUI's settings are fixed by environment variables in `docker-compose.yml` (`ENABLE_PERSISTENT_CONFIG=False`). A switch flipped in its admin panel works until the next restart and is then gone. To change a setting, change `docker-compose.yml`, commit it, and run `./rapidselector.sh up`, which recreates only `chat`.
 
-Background calls are limited on purpose: chat titles are generated through `vmodel-simple-chat`, the cheaper of the two vmodels Open WebUI's key may call; tags, follow-up suggestions, autocomplete, web search and image generation are off.
+Background calls: chat titles are generated through `vmodel-simple-chat`, which is enough for a title; tags, follow-up suggestions, autocomplete, web search and image generation are off for now (revisited in `docs/roadmap.md`, parked options).
 
 ## Backups
 

@@ -27,7 +27,7 @@ What each service must do. The principles in `CLAUDE.md` apply to all of them. H
 
 - Connected to the gateway with its own virtual key `key-open-webui` in team `team-production`, which may call only the two chat vmodels, and to nothing else.
 - The owner creates the admin account on first start. New sign-ups are then disabled.
-- Background model calls (titles, tags, suggestions, autocomplete) are disabled or pointed at the cheapest model the client's key may call (Open WebUI's titles use `vmodel-simple-chat`). Check the current settings in the documentation.
+- Model calls no person is waiting on (a client's titles, tags, suggestions and autocomplete, and an app's agents working on their own) each use a model whose capability and cost match what the task needs, chosen on purpose and recorded in the home's `config/notes.md`; a background feature nobody needs is off (Open WebUI's titles use `vmodel-simple-chat`). Check the current settings in the documentation.
 
 ## `configurator`
 
