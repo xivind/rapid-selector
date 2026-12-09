@@ -332,6 +332,10 @@ Source: the first level 1 run of branch `configurator` in a cloud sandbox (fake 
 - **The request guard:** with `plugins`, `web_search_options`, `x_search_filter` and two `openrouter:` tools in the body, the upstream got none of them, only the function tool, and the pin with `zdr: true` (`tests/keys.bats`, decision 2026-12-07). Whether LiteLLM would forward them without the guard was not looked at.
 - **At start:** the configurator runs the status check at once and does not wait for the gateway (no `depends_on`, by design), so with both starting together it recorded "gateway unreachable: ConnectError"; the next run, within 15 minutes, or **Run now** replaces it.
 
+### Which name the admin UI shows, v1.110.4, on the host, 2026-12-10
+- **The Logs page shows the underlying model, not the vmodel:** after `vmodel-coding` was moved to `deepseek-v4.1-flash-1017`, opencode's calls were listed as `deepseek/deepseek-v4.1-flash-1017`. The name the client called is in each request's metadata, as `"original_model_group": "vmodel-coding"`. Two vmodels on the same model look alike in the Model column; only that field tells them apart.
+- **The Usage page and Grafana show the vmodel:** Usage by the name the client called, Grafana by `requested_model`. In Prometheus, the deployment metrics also carry `litellm_model_name` (the underlying model) and the spend and token metrics carry `model`.
+
 ## Open WebUI
 
 ### Checked in the docs, 2026-11-03
