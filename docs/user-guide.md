@@ -96,7 +96,7 @@ The virtual model keeps its name, so every client goes on calling it unchanged. 
    ```bash
    ./rapidselector.sh run-script scripts/try-key.sh vmodel-simple-agent vmodel-coding
    ```
-7. Note in `config/notes.md` what it does, its budget and limits, and what it promised: the model each background call or agent uses and why it fits the task, its cap on calls per run and its input bound, and no personal or work data.
+7. Note in the home's own notes (`config/notes.md` or the home's own repository) what it does, its budget and limits, and what it promised: the model each background call or agent uses and why it fits the task, its cap on calls per run and its input bound, and no personal or work data.
 
 **You should see:** the client's column in the grid and its row under Clients; from `try-key.sh`, `HTTP 200` with a cost above zero for a name it may call, and `HTTP 401` (or `403`) with `cost none` for one it may not.
 
