@@ -91,11 +91,12 @@ The virtual model keeps its name, so every client goes on calling it unchanged. 
 2. **Name:** lowercase letters, digits and `-`; the key is `key-<name>`.
 3. **Team:** Production (virtual models only, for clients in daily use) or Experiments (every name, for tests and comparisons). In Production, pick the virtual models it may call, at least one; for its background calls and agents (titles, summaries, agents working on their own), include a model that fits what each task needs, strong or cheap.
 4. **Budget** in USD a month, and its limits: requests and tokens (input plus output) a minute. The budget comes out of the team's; the field says how much is left.
-5. **Create client.** The key is shown once: **Copy key**, store it where the client keeps it (its own settings, `.env` or secrets-service), then **I've stored it**. The configurator keeps no copy.
-6. A first call with the key, on the cheapest virtual model it may call, and one on a name it may not call. Run this and paste the key when it asks (nothing shows):
+5. **Create client.** The key is shown once: **Copy key**, store it where the client keeps it, often on another machine (its own settings, its `.env` with `chmod 600`, or secrets-service), then **I've stored it**. The configurator keeps no copy.
+6. A first call with the key: first the cheapest virtual model the client may call, then one it may not. Run this on the gateway's host, in the rapid-selector folder, always through `./rapidselector.sh run-script` (never as `./scripts/try-key.sh`), and paste the key when it asks (nothing shows). The two names are examples: pick them from the client's list.
    ```bash
    ./rapidselector.sh run-script scripts/try-key.sh vmodel-simple-agent vmodel-coding
    ```
+   This proves the key works at the gateway, not that the client's machine can reach the gateway: the client's own first call proves that.
 7. Note in the home's own notes (`config/notes.md` or the home's own repository) what it does, its budget and limits, and what it promised: the model each background call or agent uses and why it fits the task, its cap on calls per run and its input bound, and no personal or work data.
 
 **You should see:** the client's column in the grid and its row under Clients; from `try-key.sh`, `HTTP 200` with a cost above zero for a name it may call, and `HTTP 401` (or `403`) with `cost none` for one it may not.

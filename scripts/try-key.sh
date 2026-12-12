@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# One tiny call per name with a client's key, which you paste and which never shows:
-# prints each name's HTTP status and the cost the gateway recorded.
-# Run:     ./rapidselector.sh run-script scripts/try-key.sh <name> [name...]
-#          (rapidselector.sh gives it RAPIDSELECTOR_LAN_ADDRESS and GATEWAY_PORT)
-# Cost:    a fraction of a cent for each name answered 200; a refused name costs nothing.
-# Exit:    0 the calls were made (read the lines), 2 no name or no key.
+# One tiny call per model with a client's key, which you paste and which never shows:
+# prints each model's HTTP status and the cost the gateway recorded.
+# Run:     ./rapidselector.sh run-script scripts/try-key.sh <model> [model...]
+#          on the gateway's host, in the rapid-selector folder; never as ./scripts/try-key.sh,
+#          since rapidselector.sh gives it RAPIDSELECTOR_LAN_ADDRESS and GATEWAY_PORT.
+#          One model is required and more may follow, e.g. vmodel-simple-agent vmodel-coding.
+# Cost:    a fraction of a cent for each model answered 200; a refused model costs nothing.
+# Exit:    0 the calls were made (read the lines), 2 no model, no key, or not run through rapidselector.sh.
 set -euo pipefail
 
-[ "$#" -ge 1 ] || { echo "usage: try-key.sh <name> [name...]" >&2; exit 2; }
+usage="./rapidselector.sh run-script scripts/try-key.sh <model> [model...], on the gateway's host"
+[ "$#" -ge 1 ] || { echo "usage: $usage" >&2; exit 2; }
+[ -n "${RAPIDSELECTOR_LAN_ADDRESS:-}" ] || { echo "no gateway address: run it through $usage" >&2; exit 2; }
 printf 'Paste the key, then press Enter (nothing shows): ' >&2
 IFS= read -rs key || true
 echo >&2

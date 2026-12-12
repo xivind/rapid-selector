@@ -8,7 +8,7 @@ Run every script from the repository on the host. Scripts that need secrets or s
 
 | Script | What it does | When | Secrets | Cost | Exit codes |
 |---|---|---|---|---|---|
-| `try-key.sh <name> [name...]` | One tiny call per name with a client's key, which you paste and which never shows; prints each name's HTTP status and recorded cost | After making a client's key, to see it call only its own names | the key you paste (and `RAPIDSELECTOR_LAN_ADDRESS`, `GATEWAY_PORT`) | a fraction of a cent per name answered 200 | 0, 2 no name or no key |
+| `try-key.sh <model> [model...]` | One tiny call per model with a client's key, which you paste and which never shows; prints each model's HTTP status and recorded cost. Run it through `./rapidselector.sh run-script`, on the gateway's host | After making a client's key, to see it call only its own models | the key you paste (and `RAPIDSELECTOR_LAN_ADDRESS`, `GATEWAY_PORT`, which `rapidselector.sh` gives it) | a fraction of a cent per model answered 200 | 0, 2 no model, no key, or not run through `rapidselector.sh` |
 | `lib.sh` | Loads the settings and secrets for `rapidselector.sh`; the only list of secret names. Sourced, not run | | | | 2, 3, 4 (below) |
 
 `./rapidselector.sh` itself: `update` pulls the images and rebuilds the configurator; `restart gateway` makes the gateway read the `config/gateway.yaml` the configurator wrote, which checked the rules before writing. Every command but `run-script` exits `2` when `config/gateway.yaml` is missing, naming the example to copy.

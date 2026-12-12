@@ -45,3 +45,13 @@ STUB
   [ "$status" -eq 2 ]
   [ ! -e "$CURL_LOG" ]
 }
+
+@test "run without rapidselector.sh it says how to run it, exits 2 and asks for no key" {
+  run bash -c 'unset RAPIDSELECTOR_LAN_ADDRESS; echo sk-secret-test-key | "$REPO/scripts/try-key.sh" vmodel-simple-agent'
+  echo "$output"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"./rapidselector.sh run-script scripts/try-key.sh"* ]]
+  [[ "$output" != *"unbound variable"* ]]
+  [[ "$output" != *"Paste the key"* ]]
+  [ ! -e "$CURL_LOG" ]
+}
