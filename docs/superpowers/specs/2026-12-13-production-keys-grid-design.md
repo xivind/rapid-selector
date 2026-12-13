@@ -48,7 +48,7 @@ Files: `configurator/templates/partials/grid.html`, `_grid` in `configurator/app
 - Test first: change `test_grid` so it expects only the production clients as columns (`open-webui`, `opencode` in its fixture) and only the virtual models as rows, with today's cell values; watch it fail; then change the code. A check that the page shows the three new headings and the new help line.
 - The configurator's whole test suite passes, with its 90% coverage floor (README, "For developers").
 - Look at the page in a browser through the devserver (`.venv/bin/python -m tests.devserver`, `http://127.0.0.1:8020`, password `test-password-not-real`, no cost), in both the light and the dark theme if the page has both, and at a narrow window width.
-- Level 1 (`tests/run.sh`) runs in a cloud sandbox with Docker before the merge, as for every configurator code change; it cannot run on the host.
+- Level 1 (`tests/run.sh`) is skipped for this change, by the owner's decision on 2026-12-13. The change touches only a template, `_grid`, a test and the user guide: nothing in the image build or in how the configurator talks to LiteLLM, and no level 1 test looks at the grid. The configurator's tests and the look in the browser cover what it can break. Say so in the merge commit.
 
 ## Left to the builder
 
