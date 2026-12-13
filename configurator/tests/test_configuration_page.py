@@ -97,15 +97,17 @@ def test_restart_shows_once_as_the_banner(page):
 
 
 def test_grid(page, seeded_with_opencode):
-    _, p = page()
-    cols = ["team-production", "open-webui", "opencode", "team-experiments", "system-tests"]
-    assert {c for _, c in p.cells} == set(cols) and {r for r, _ in p.cells} == set(ALL)
-    for name in ALL:
-        vmodel = name.startswith("vmodel-")
-        assert p.cells[(name, "team-production")] is vmodel
+    html, p = page()
+    vmodels = [n for n in ALL if n.startswith("vmodel-")]
+    assert list(dict.fromkeys(c for _, c in p.cells)) == ["open-webui", "opencode"]
+    assert {r for r, _ in p.cells} == set(vmodels)
+    for name in vmodels:
         assert p.cells[(name, "open-webui")] is (name in ("vmodel-simple-chat", "vmodel-advanced-chat"))
         assert p.cells[(name, "opencode")] is (name == "vmodel-coding")
-        assert p.cells[(name, "team-experiments")] and p.cells[(name, "system-tests")]
+    for text in ("Clients", "Virtual models available to production keys", "All clients"):
+        assert text in p.texts
+    assert "Production keys call one or more virtual models only; experiments keys call every model." in html
+    assert "Who can call what" not in html
 
 
 @pytest.fixture
@@ -324,7 +326,8 @@ def test_virtual_models_show_in_the_mockups_order_with_added_ones_after(page):
                                       + s.models))
     _, p = page()
     grid_rows = list(dict.fromkeys(row for row, _ in p.cells))
-    assert grid_rows == MOCKUP_ORDER + ["vmodel-added", "gpt-oss-120b@coreweave", "kimi-k3@deepinfra"]
-    models = [t for t in p.texts if t in grid_rows]
-    # The Models section repeats the names after the grid, in the same order.
-    assert models[len(grid_rows):] == grid_rows
+    assert grid_rows == MOCKUP_ORDER + ["vmodel-added"]
+    names = grid_rows + ["gpt-oss-120b@coreweave", "kimi-k3@deepinfra"]
+    models = [t for t in p.texts if t in names]
+    # The Models section lists every name after the grid, the virtual models in the grid's order.
+    assert models[len(grid_rows):] == names
