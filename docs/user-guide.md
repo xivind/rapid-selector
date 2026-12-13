@@ -87,7 +87,7 @@ The virtual model keeps its name, so every client goes on calling it unchanged. 
 
 **When:** something new calls the gateway: an app in a container, a Node-RED flow family of its own, an agent, a benchmark run. Every automated client gets its own key, cap, call limit per run and maximum input size (`CLAUDE.md`, principle 1; `docs/requirements.md`, programmatic access): the key gives the first two, and the client itself must keep the other two.
 
-1. **New client** on the "Who can call what" card.
+1. **New client** on the "Clients" card.
 2. **Name:** lowercase letters, digits and `-`; the key is `key-<name>`.
 3. **Team:** Production (virtual models only, for clients in daily use) or Experiments (every name, for tests and comparisons). In Production, pick the virtual models it may call, at least one; for its background calls and agents (titles, summaries, agents working on their own), include a model that fits what each task needs, strong or cheap.
 4. **Budget** in USD a month, and its limits: requests and tokens (input plus output) a minute. The budget comes out of the team's; the field says how much is left.
@@ -99,7 +99,7 @@ The virtual model keeps its name, so every client goes on calling it unchanged. 
    This proves the key works at the gateway, not that the client's machine can reach the gateway: the client's own first call proves that.
 7. Note in the home's own notes (`config/notes.md` or the home's own repository) what it does, its budget and limits, and what it promised: the model each background call or agent uses and why it fits the task, its cap on calls per run and its input bound, and no personal or work data.
 
-**You should see:** the client's column in the grid and its row under Clients; from `try-key.sh`, `HTTP 200` with a cost above zero for a name it may call, and `HTTP 401` (or `403`) with `cost none` for one it may not.
+**You should see:** a production client's column in the grid "Virtual models available to production keys", and every client's row under "All clients"; from `try-key.sh`, `HTTP 200` with a cost above zero for a name it may call, and `HTTP 401` (or `403`) with `cost none` for one it may not.
 
 **Cost:** nothing until it calls; the first call a fraction of a cent.
 
