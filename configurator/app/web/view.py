@@ -177,30 +177,13 @@ def _banners(s: Snapshot) -> list[str]:
 
 
 def _grid(s: Snapshot) -> dict:
-    prod = [c for c in s.clients if c.team == "production"]
-    exp = [c for c in s.clients if c.team == "experiments"]
-    cols = ([{"id": "team-production", "name": "Team production", "sub": "virtual only", "team": True, "edge": False}]
-            + [{"id": c.name, "name": display_name(c.name), "sub": SUBTITLE.get(c.name, "added client"),
-                "team": False, "edge": False, "client": c} for c in prod]
-            + [{"id": "team-experiments", "name": "Team experiments", "sub": "all models", "team": True, "edge": True}]
-            + [{"id": c.name, "name": display_name(c.name), "sub": SUBTITLE.get(c.name, "added client"),
-                "team": False, "edge": False, "client": c} for c in exp])
-
-    def on(m, col) -> bool:
-        if col["id"] == "team-production":
-            return m.kind == "vmodel"
-        if col["id"] == "team-experiments":
-            return True
-        c = col["client"]
-        return c.team == "experiments" or m.name in c.models
+    cols = [{"id": c.name, "name": display_name(c.name), "sub": SUBTITLE.get(c.name, "added client"), "client": c}
+            for c in s.clients if c.team == "production"]
 
     def row(m):
-        return {"name": m.name, "cells": [{"col": col["id"], "on": on(m, col), "team": col["team"],
-                                           "edge": col["edge"]} for col in cols]}
+        return {"name": m.name, "cells": [{"col": col["id"], "on": m.name in col["client"].models} for col in cols]}
 
-    models = shown_order(s.models)
-    return {"cols": cols, "vrows": [row(m) for m in models if m.kind == "vmodel"],
-            "mrows": [row(m) for m in models if m.kind == "experiment"]}
+    return {"cols": cols, "vrows": [row(m) for m in shown_order(s.models) if m.kind == "vmodel"]}
 
 
 # The page's order (the mockups): the chat virtual models, the agent ones and coding, then added virtual models
