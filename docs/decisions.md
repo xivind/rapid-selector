@@ -166,6 +166,11 @@ Updates 2026-11-12. A home's own notes on its settings (why a budget or limit is
 - **Why:** much of what comes next needs a strong model in the background, such as les-causeurs, where agents talk to each other; the cheapest model rules that out. What the old rule guarded against, spending nobody knows about, is kept by the choice being made on purpose and recorded.
 - **Bounds:** anything that runs automatically still gets its own key with a low cap, a limit on calls per run and a limit on input size (principle 1), and that is what bounds a strong background model. Open WebUI's titles stay on `vmodel-simple-chat`; its other background features are revisited separately (`roadmap.md`, parked options).
 
+### 2026-12-18: A tryout virtual model for testing new coding models
+- **Decision (owner):** a new coding model is tried behind a virtual model of its own, `vmodel-coding-tryout`, which the coding agent's key may call besides `vmodel-coding`. `vmodel-coding` stays the agent's default. When a model does well on real tasks, `vmodel-coding` is pointed at it; the tryout name stays for the next one.
+- **Why:** new models come often, and only real work shows whether one is good enough. Production keys may call only virtual models, so a model@host name cannot be tried from the agent, and pointing `vmodel-coding` itself at an untested model would put daily work at risk.
+- **Bounds:** both names share the key's budget, so a dear tryout can use up what daily work needs; the maximum loss is unchanged. The agent's background calls stay on `vmodel-coding`. Findings are kept per model@host, since the tryout name covers a new model each time. Steps: `docs/user-guide.md`, "Try a new model in daily work".
+
 ## Tested in practice
 
 What `CLAUDE.md` requires to be tested before a limit counts as working, and what was found. Dates are when it was seen; the host was a Pi 5 with 8 GB.

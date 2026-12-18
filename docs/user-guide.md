@@ -71,6 +71,17 @@ The virtual model keeps its name, so every client goes on calling it unchanged. 
 
 **Cost:** the test call. A day later, the reconciliation shows whether the new model's spend is recorded right.
 
+## Try a new model in daily work
+
+**When:** a new model looks promising, and you want to judge it on real tasks before a production client depends on it. The example is a coding agent on `vmodel-coding`, with `vmodel-coding-tryout` for the model on trial (`docs/decisions.md`, 2026-12-18).
+
+1. **Once:** [add the virtual model](#add-or-remove-a-virtual-model) `vmodel-coding-tryout` and give it to the agent's client. If the agent keeps its own model list, add the name there too, and leave `vmodel-coding` as the default and for background calls.
+2. **For each new model:** check its endpoints ([what to look at](#add-a-modelhost-name)), then [point](#point-a-virtual-model-at-another-model) `vmodel-coding-tryout` at it. If the agent sets its own context and output limits, check that they fit the new model and its max tokens.
+3. Pick `vmodel-coding-tryout` in the agent for a few real tasks, and note what you see on the Insights tab, under the model@host, not the virtual model's name.
+4. **If it is good enough:** point `vmodel-coding` at the same model and endpoint, with the same max tokens and reasoning effort as you tested. Check the agent's limits for `vmodel-coding` as well. The old model stays as a model@host name, to go back to.
+
+**Cost:** real work at the new model's prices, from the same key budget as `vmodel-coding`: a dear model can use up the month's budget for both. Watch the client's spend during the first tasks.
+
 ## Change a model's max tokens or reasoning effort
 
 **Edit** on its row. The model, host and prices stay; change those with **Change model** (a virtual model) or by adding a new model@host name. **Save**, then [restart the gateway](#restart-the-gateway-after-a-change).
