@@ -21,13 +21,15 @@ def test_empty_value_counts_as_missing(env):
 
 
 def test_defaults(env):
-    for name in ["CONFIGURATOR_CONFIG_DIR", "CONFIGURATOR_DATA_DIR", "CONFIGURATOR_PROVIDER_FACTS"]:
+    for name in ["CONFIGURATOR_CONFIG_DIR", "CONFIGURATOR_DATA_DIR", "CONFIGURATOR_PROVIDER_FACTS",
+                 "CONFIGURATOR_DOCS_DIR"]:
         del env[name]
     s = Settings.from_env(env)
     assert s.gateway_url == "http://gateway:4000"
     assert s.openrouter_url == "https://openrouter.ai/api/v1"
     assert s.config_dir == Path("/config")
     assert s.data_dir == Path("/data")
+    assert s.docs_dir == Path("/docs")
     assert s.provider_facts == Path("/docs/provider-facts.md")
     assert s.commit == "unknown"
     assert s.management_key is None

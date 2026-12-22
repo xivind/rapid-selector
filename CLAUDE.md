@@ -21,6 +21,7 @@ This file holds only what is always true: purpose, principles, architecture, ope
 | `README.md` | What it is, where to read what, first setup, everyday commands, the kill switch, and notes for developers |
 | `scripts/README.md` | Each operator script: what it does, when, and its exit codes |
 | `config/README.md` | Each home's own settings, and how to edit and apply them |
+| `docs/how-it-works.md` | The concept, the parts, what happens in a call and how the money is protected, for a newcomer; shown in the configurator's Docs tab, with the user guide |
 | `docs/requirements.md` | What each service must do |
 | `docs/roadmap.md` | Now (where we are and what is next), phases and parked options |
 | `docs/decisions.md` | Open questions and decisions, with date and reason, and what was tested in practice |

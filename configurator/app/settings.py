@@ -28,6 +28,7 @@ class Settings:
     openrouter_url: str = "https://openrouter.ai/api/v1"
     config_dir: Path = Path("/config")
     provider_facts: Path = Path("/docs/provider-facts.md")
+    docs_dir: Path = Path("/docs")
     data_dir: Path = Path("/data")
     commit: str = "unknown"
     lan_address: str | None = None
@@ -50,6 +51,7 @@ class Settings:
             openrouter_url=env.get("CONFIGURATOR_OPENROUTER_URL") or defaults["openrouter_url"].default,
             config_dir=Path(env.get("CONFIGURATOR_CONFIG_DIR") or defaults["config_dir"].default),
             provider_facts=Path(env.get("CONFIGURATOR_PROVIDER_FACTS") or defaults["provider_facts"].default),
+            docs_dir=Path(env.get("CONFIGURATOR_DOCS_DIR") or defaults["docs_dir"].default),
             data_dir=Path(env.get("CONFIGURATOR_DATA_DIR") or defaults["data_dir"].default),
             commit=env.get("RAPIDSELECTOR_COMMIT") or "unknown",
             lan_address=env.get("RAPIDSELECTOR_LAN_ADDRESS") or None,

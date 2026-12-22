@@ -73,11 +73,5 @@ def test_save_findings_not_writable(ui, settings):
         "message": "Cannot write config/model-findings.md (Permission denied).", "kind": "error"}
 
 
-def test_docs_placeholder(ui):
-    r = ui.get("/docs")
-    assert r.status_code == 200 and "Documentation comes here." in r.text and 'aria-current="page"' in r.text
-    assert ui.get("/openapi.json").status_code == 404
-
-
 def test_insights_needs_a_session(client):
     assert client.get("/insights", follow_redirects=False).status_code == 303

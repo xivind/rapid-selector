@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<title id="t">With a gateway</title>
+<desc id="d">Apps on the home network call LiteLLM, which calls OpenRouter, which passes each call to a model host. Dashed: local models, another model broker and a direct connection to a host are possible later.</desc>
+<rect width="1120" height="580" rx="20" fill="#0e1116"/>
+<rect x="20" y="20" width="540" height="500" rx="18" fill="#151a21" stroke="#29303a"/><text x="44" y="54" font-size="13" fill="#9ba5b2" font-weight="600" text-anchor="start">Home network</text>
+<rect x="600" y="20" width="500" height="500" rx="18" fill="#151a21" stroke="#29303a"/><text x="624" y="54" font-size="13" fill="#9ba5b2" font-weight="600" text-anchor="start">Internet</text>
+<path d="M200 132C260.0 132 260.0 237 320 237" fill="none" stroke="#86abff" stroke-width="2"/>
+<path d="M200 202C260.0 202 260.0 237 320 237" fill="none" stroke="#86abff" stroke-width="2"/>
+<path d="M200 272C260.0 272 260.0 237 320 237" fill="none" stroke="#86abff" stroke-width="2"/>
+<path d="M200 342C260.0 342 260.0 237 320 237" fill="none" stroke="#86abff" stroke-width="2"/>
+<path d="M500 237C565.0 237 565.0 237 630 237" fill="none" stroke="#b79cf5" stroke-width="3"/>
+<path d="M800 237C860.0 237 860.0 132 920 132" fill="none" stroke="#67c7e0" stroke-width="2"/>
+<path d="M800 237C860.0 237 860.0 202 920 202" fill="none" stroke="#67c7e0" stroke-width="2"/>
+<path d="M800 237C860.0 237 860.0 272 920 272" fill="none" stroke="#67c7e0" stroke-width="2"/>
+<path d="M800 237C860.0 237 860.0 342 920 342" fill="none" stroke="#67c7e0" stroke-width="2"/>
+<path d="M410 192V130Q410 82 458 82H860C900 82 890 120 920 124" fill="none" stroke="#5b6675" stroke-width="2" stroke-dasharray="5 6"/>
+<text x="770" y="72" font-size="12.5" fill="#9ba5b2" font-weight="400" text-anchor="middle">direct to a host</text>
+<path d="M500 262C565.0 262 565.0 420 630 420" fill="none" stroke="#5b6675" stroke-width="2" stroke-dasharray="5 6"/>
+<path d="M800 420C860.0 420 860.0 420 920 420" fill="none" stroke="#5b6675" stroke-width="2" stroke-dasharray="5 6"/>
+<path d="M410 282V385" stroke="#5b6675" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="50" y="109" width="150" height="46" rx="10" fill="#1c222b" stroke="#29303a" stroke-width="1.5"/><text x="125.0" y="137.0" font-size="15" fill="#e7eaef" font-weight="500" text-anchor="middle">Open WebUI</text>
+<rect x="50" y="179" width="150" height="46" rx="10" fill="#1c222b" stroke="#29303a" stroke-width="1.5"/><text x="125.0" y="207.0" font-size="15" fill="#e7eaef" font-weight="500" text-anchor="middle">Node-RED</text>
+<rect x="50" y="249" width="150" height="46" rx="10" fill="#1c222b" stroke="#29303a" stroke-width="1.5"/><text x="125.0" y="277.0" font-size="15" fill="#e7eaef" font-weight="500" text-anchor="middle">Coding agent</text>
+<rect x="50" y="319" width="150" height="46" rx="10" fill="#1c222b" stroke="#29303a" stroke-width="1.5"/><text x="125.0" y="347.0" font-size="15" fill="#e7eaef" font-weight="500" text-anchor="middle">Your own apps</text>
+<rect x="320" y="192" width="180" height="90" rx="10" fill="#1a2640" stroke="#86abff" stroke-width="1.5"/><text x="410.0" y="234.0" font-size="19" fill="#e7eaef" font-weight="600" text-anchor="middle">LiteLLM</text><text x="410.0" y="254.0" font-size="12.5" fill="#9ba5b2" font-weight="400" text-anchor="middle">the gateway</text>
+<rect x="320" y="385" width="180" height="70" rx="10" fill="none" stroke="#5b6675" stroke-width="1.5" stroke-dasharray="5 5"/><text x="410.0" y="417.0" font-size="15" fill="#9ba5b2" font-weight="600" text-anchor="middle">Local models</text><text x="410.0" y="437.0" font-size="12.5" fill="#9ba5b2" font-weight="400" text-anchor="middle">on our own hardware</text>
+<rect x="630" y="197" width="170" height="80" rx="10" fill="#231d38" stroke="#b79cf5" stroke-width="1.5"/><text x="715.0" y="234.0" font-size="17" fill="#e7eaef" font-weight="600" text-anchor="middle">OpenRouter</text><text x="715.0" y="254.0" font-size="12.5" fill="#9ba5b2" font-weight="400" text-anchor="middle">our choice of broker</text>
+<rect x="630" y="385" width="170" height="70" rx="10" fill="none" stroke="#5b6675" stroke-width="1.5" stroke-dasharray="5 5"/><text x="715.0" y="425.0" font-size="15" fill="#9ba5b2" font-weight="600" text-anchor="middle">Other model broker</text>
+<rect x="920" y="109" width="150" height="46" rx="10" fill="#11252d" stroke="#2f6577" stroke-width="1.5"/><text x="995.0" y="137.0" font-size="15" fill="#e7eaef" font-weight="500" text-anchor="middle">DeepInfra</text>
+<rect x="920" y="179" width="150" height="46" rx="10" fill="#11252d" stroke="#2f6577" stroke-width="1.5"/><text x="995.0" y="207.0" font-size="15" fill="#e7eaef" font-weight="500" text-anchor="middle">CoreWeave</text>
+<rect x="920" y="249" width="150" height="46" rx="10" fill="#11252d" stroke="#2f6577" stroke-width="1.5"/><text x="995.0" y="277.0" font-size="15" fill="#e7eaef" font-weight="500" text-anchor="middle">SiliconFlow</text>
+<rect x="920" y="319" width="150" height="46" rx="10" fill="#11252d" stroke="#2f6577" stroke-width="1.5"/><text x="995.0" y="347.0" font-size="15" fill="#e7eaef" font-weight="500" text-anchor="middle">Provider n</text>
+<rect x="920" y="397" width="150" height="46" rx="10" fill="none" stroke="#5b6675" stroke-width="1.5" stroke-dasharray="5 5"/><text x="995.0" y="425.0" font-size="15" fill="#9ba5b2" font-weight="500" text-anchor="middle">Provider n</text>
+<text x="125" y="400" font-size="12.5" fill="#9ba5b2" font-weight="400" text-anchor="middle">One key per app,</text>
+<text x="125" y="418" font-size="12.5" fill="#9ba5b2" font-weight="400" text-anchor="middle">each with a budget</text>
+<path d="M44 552H84" stroke="#86abff" stroke-width="3"/><text x="94" y="557" font-size="13" fill="#e7eaef" font-weight="500" text-anchor="start">Runs today</text>
+<path d="M204 552H244" stroke="#5b6675" stroke-width="2" stroke-dasharray="5 6"/><text x="254" y="557" font-size="13" fill="#9ba5b2" font-weight="500" text-anchor="start">Possible later</text>
+</svg>

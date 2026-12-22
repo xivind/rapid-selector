@@ -31,7 +31,7 @@ What each service must do. The principles in `CLAUDE.md` apply to all of them. H
 
 ## `configurator`
 
-Built by us (`configurator/`, Python and FastAPI), the one service of our own (`decisions.md`, 2026-12-06). It holds the configuration and keeps the gateway matching it; the design is in its spec until merged, the behaviour in its tests.
+Built by us (`configurator/`, Python and FastAPI), the one service of our own (`decisions.md`, 2026-12-06). It holds the configuration and keeps the gateway matching it; its behaviour is in its tests.
 
 - **The source of truth:** models, clients, budgets and settings in SQLite. It writes `config/gateway.yaml` and makes LiteLLM's teams, keys and budgets match, through LiteLLM's API. Applying twice changes nothing; after a failure halfway, a warning offers **Apply again**. Nothing is applied before the first **Apply**, so a new start never changes a running stack by itself.
 - **Fixed rules,** checked on the server before any change is saved, the same for the page and the API: one provider; named models only; one endpoint per name with fallbacks off, zero data retention and data collection denied; allowed hosts only; non-zero prices matching OpenRouter's live list, and no endpoint with a price the gateway cannot record; the cache-read price where the host caches; an output limit on every name; the global budget within the inference key's monthly limit; team budgets within the global; client budgets within their team's; production clients call virtual models only; every budget resets monthly; no prompts in the spend log. When something cannot be checked (OpenRouter's list unreachable), the change is refused.

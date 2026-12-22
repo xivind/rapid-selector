@@ -1,6 +1,6 @@
 # Vendored files
 
-Served from the container, so the page loads nothing from the internet (spec, principle 9). Downloaded once,
+Served from the container, so the page loads nothing from the internet. Downloaded once,
 2026-12-06, from the npm registry; the version is in each file name. To update: download the new package, replace
 the file, change the name and the references (`templates/base.html`, `static/css/configurator.css`), and this table.
 
