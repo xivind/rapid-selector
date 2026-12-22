@@ -10,11 +10,11 @@ from app.services.gatewayfile import write_atomic
 
 FINDINGS = "model-findings.md"
 EXAMPLE = "model-findings.example.md"
-_md = MarkdownIt("commonmark", {"html": False}).enable("table").enable("strikethrough")
+markdown = MarkdownIt("commonmark", {"html": False}).enable("table").enable("strikethrough")
 
 
 def render_markdown(text: str) -> str:
-    return _md.render(text)
+    return markdown.render(text)
 
 
 def has_findings(config_dir: Path) -> bool:
