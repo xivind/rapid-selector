@@ -87,7 +87,7 @@ At openrouter.ai, signed in.
   - zero data retention on for every group, with "ZDR only" under "All other models" and "Google";
   - under "Data Training", all four switches **off**: paid endpoints that train on request data, free endpoints that train on it, free endpoints that publish prompts, and "Allow 1% data discount in workspaces", the account's master switch for OpenRouter using inputs and outputs (each workspace would consent separately on top);
   - "Private Input & Output Logging" under Observability **off**;
-  - allowed providers: Cloudflare, CoreWeave, DeepInfra and SiliconFlow.
+  - allowed providers: the same as the allowed hosts in the configurator's settings.
 - **Don't change:** any of it without a decision of your own, noted with its reason in your home's notes (a host without zero data retention needs an explicit one, `CLAUDE.md` principle 4). A new provider also means new allowlist entries and the allowed hosts in the configurator's settings.
 
 ### O6. Account security
@@ -101,7 +101,7 @@ Do it once, with a real new model, so the steps are known before they are needed
 
 ### R1. Pick it
 
-- **Check first:** the model and host are not already in `config/gateway.yaml` under another name (the first pick on 2026-11-11 turned out to be what `summarise` pointed at), and the model is on OpenRouter with an endpoint at one of the four allowed providers that has zero data retention, not in the flex tier and without Safety Retention, and its prices at that host (input, output and, if the endpoint caches, cache read). If none qualifies, pick another model; a fifth provider is a decision of its own.
+- **Check first:** the model and host are not already in `config/gateway.yaml` under another name (the first pick on 2026-11-11 turned out to be what `summarise` pointed at), and the model is on OpenRouter with an endpoint at one of your allowed providers that has zero data retention, not in the flex tier and without Safety Retention, and its prices at that host (input, output and, if the endpoint caches, cache read). If none qualifies, pick another model; another provider is a decision of its own.
 - **Cost, flagged before anything runs:** the smoke test's one call to it, a fraction of a cent for a small model, and nothing more: experiment names cannot be called from Open WebUI.
 
 ### R2. Add it

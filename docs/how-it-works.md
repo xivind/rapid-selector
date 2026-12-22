@@ -38,7 +38,7 @@ The ports are the defaults; a home can choose others. Everything is reachable on
 - **Virtual model,** such as `vmodel-simple-chat`: a stable name for a kind of task. Apps call the name, and you decide which model answers. When a better or cheaper model comes along, you change it in one place and no app notices.
 - **Model@host name,** such as `gpt-oss-120b@coreweave`: one exact model at one exact host, for testing and comparing.
 - **Pinned host:** every name, of both kinds, points to one host, with no fallback to another. If the host is down, the call fails. That is on purpose: a call can never move to a dearer host, or to one that keeps your data.
-- **Client:** anything that calls the gateway, such as Open WebUI, Node-RED or an app. Each has one key, a monthly budget and a list of names it may call. Clients you add also get a limit on calls and tokens a minute.
+- **Client:** anything that calls the gateway, such as Open WebUI, Node-RED or an app. Each has one key, a monthly budget and a list of names it may call. Clients you add also get a limit on calls and tokens a minute. Tokens are the pieces of text, about a short word each, that models count and charge by.
 - **Team:** a group of clients with a shared budget. **Production** is for daily use and may call virtual models only. **Experiments** is for tests and may call every name.
 
 ## What happens in a call
@@ -52,21 +52,21 @@ The ports are the defaults; a home can choose others. Everything is reachable on
 
 ## How the money is protected
 
-The limits lie outside each other, so one failing does not open the door:
+There are three limits, so one failing does not open the door:
 
 1. **The prepaid balance at OpenRouter** is the most that can be lost. Automatic top-up is off, so keep the balance small.
 2. **The monthly limit on the gateway's OpenRouter key** is the actual monthly cap. OpenRouter enforces it, whatever our own software does.
-3. **Our own budgets in the gateway,** one for everything, one for each team and one for each client, are the lowest, so they normally stop a call first. They tell you which client spent what, but they are software of ours and never the only protection.
+3. **Our own budgets in the gateway,** one for everything, one for each team and one for each client, are set below the key's limit, so they normally stop a call before it does. They tell you which client spent what, but they are software of ours and never the only protection.
 
-None of them stops at the exact cent. OpenRouter counts a call when it is done, so calls already under way when a limit is reached are still charged. In our tests, the balance went about $0.19 below zero, and a very small key limit was passed by 86 percent when several calls ran at once.
+None of them stops at the exact cent. OpenRouter counts a call when it is done, so calls already under way when a limit is reached are still charged. In our tests, the balance went about $0.19 below zero, and a very small key limit was passed by at least 86 percent when several calls ran at once.
 
-Every price is kept with its model, and a wrong price would make the budgets count wrong. So the configurator compares the prices with OpenRouter's every hour, and warns when one has changed. With the optional management key, it also compares each day's recorded spend with what OpenRouter charged.
+Every price is kept with its model, and a wrong price would make the budgets count wrong. So the configurator compares the prices with OpenRouter's every hour, and warns when one has changed. With an optional second OpenRouter key, which can read the balance and usage but not call models, it also compares each day's recorded spend with what OpenRouter charged.
 
 ## Privacy
 
 - **Must never be sent:** anything from work, health data or other personal data, about you or anyone else. Log lines and other automatic input must be checked first. The promises below are no reason to relax this.
-- **At the model hosts:** only hosts that promise zero data retention are used, and a call fails rather than go to another. Keep prompt logging off in your OpenRouter account; the first setup says where.
-- **In the gateway:** a record of each call, with the time, client, model, tokens and cost, kept for 90 days. Not what was asked or answered.
+- **At the model hosts:** only hosts that promise zero data retention are used, and a call fails rather than go to another. Keep prompt logging off in your OpenRouter account; [the onboarding tour](onboarding.md#o5-privacy-and-providers) shows where.
+- **In the gateway:** a record of each call, with the time, client, model, tokens and cost, kept for 90 days unless you change it. Not what was asked or answered.
 - **In Open WebUI:** your chats, stored at home until you delete them. They are in its backups too.
 
 ## When something is wrong
