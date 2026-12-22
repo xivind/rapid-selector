@@ -4,10 +4,17 @@ A small, self-hosted gateway and lab for open-weight language models through Ope
 
 Everything goes through one gateway ([LiteLLM](https://docs.litellm.ai/)): only allowlisted models, each pinned to one OpenRouter host with zero data retention, budgets per team and key, and a spend log. Chat runs in [Open WebUI](https://docs.openwebui.com/). The models, clients, budgets and settings are kept in the **configurator**, a web page of our own that checks every change against fixed rules, writes the gateway's configuration and keeps its keys and budgets matching. The rules behind the design are in `CLAUDE.md`; requirements, decisions and dated facts are in `docs/`.
 
+[![Apps on the home network call LiteLLM, which calls OpenRouter, which passes each call to a model host](docs/images/with-gateway.svg)](docs/images/with-gateway.svg)
+
+Apps on the home network never talk to a model provider themselves. They call one gateway, LiteLLM, each with its own key and budget. The gateway sends the call to OpenRouter, a broker, which passes it to the one model host we have chosen for that model. Provider keys stay in one place, and so does the limit on what can be spent.
+
+OpenRouter is our choice; the dashed parts show what the same design leaves room for.
+
 ## Where to read what
 
 | When you want to | Read |
 |---|---|
+| Understand how it works | [`docs/how-it-works.md`](docs/how-it-works.md), also in the configurator's Docs tab |
 | Set it up on a new host | This README, "First setup" |
 | Prove that the limits, alerts and backups work, once on a new host | [`docs/test-procedures/initial-setup-walkthrough.md`](docs/test-procedures/initial-setup-walkthrough.md), alongside "First setup" |
 | Set up the configurator, or switch a home that runs on the scripts to it | [`docs/test-procedures/configurator-first-setup.md`](docs/test-procedures/configurator-first-setup.md) |

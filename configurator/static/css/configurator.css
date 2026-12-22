@@ -96,5 +96,6 @@ label:focus-within > .pill, button:focus-visible { outline: 2px solid var(--acce
 .docs-toc a { display: block; padding: 4px 0; }
 .docs-toc li a { color: var(--muted); }
 .docs-toc > a { font-weight: 600; color: var(--ink); }
+.docs th, .docs td { overflow-wrap: normal; } /* a narrow screen scrolls a table, not splits its words */
 @media (max-width: 900px) { .docs { grid-template-columns: minmax(0, 1fr); } .docs-toc { position: static; max-height: none; } }
 textarea.field { height: auto; min-height: 480px; padding: 12px; font: 13px/20px "JetBrains Mono", ui-monospace, monospace; resize: vertical; }
