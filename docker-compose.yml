@@ -128,7 +128,7 @@ services:
       GATEWAY_PORT: ${GATEWAY_PORT:-4000}
     volumes:
       - ./config:/config
-      - ./docs/provider-facts.md:/docs/provider-facts.md:ro
+      - ./docs:/docs:ro
       - configdata:/data
     ports:
       - "${RAPIDSELECTOR_LAN_ADDRESS:?set RAPIDSELECTOR_LAN_ADDRESS}:${CONFIGURATOR_PORT:-4020}:8000"

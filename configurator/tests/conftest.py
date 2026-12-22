@@ -29,6 +29,7 @@ def env(tmp_path):
         "CONFIGURATOR_CONFIG_DIR": str(tmp_path / "config"),
         "CONFIGURATOR_DATA_DIR": str(tmp_path / "data"),
         "CONFIGURATOR_PROVIDER_FACTS": str(tmp_path / "provider-facts.md"),
+        "CONFIGURATOR_DOCS_DIR": str(tmp_path / "docs"),
     }
 
 

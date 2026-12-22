@@ -40,6 +40,7 @@ def main(port: int = 8020) -> None:
         "CONFIGURATOR_CONFIG_DIR": str(root / "config"),
         "CONFIGURATOR_DATA_DIR": str(root / "data"),
         "CONFIGURATOR_PROVIDER_FACTS": str(root / "provider-facts.md"),
+        "CONFIGURATOR_DOCS_DIR": str(REPO / "docs"),
         "RAPIDSELECTOR_COMMIT": "devserver",
     })
     fake_or, fake_gw = FakeOpenRouter(), FakeLiteLLM()

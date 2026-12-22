@@ -3,12 +3,12 @@
 import json
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 
 from app.auth import require_session
 from app.errors import Refused
 from app.scheduler import TRIGGERS, run_job_now
-from app.services import config, insights
+from app.services import config, docs, insights
 from app.services.checks import LABELS
 from app.services.checks import latest
 from app.services.metrics import render_metrics
@@ -89,7 +89,15 @@ def insights_page(request: Request) -> HTMLResponse:
 
 @router.get("/docs", dependencies=[Depends(require_session)])
 def docs_page(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request, "docs.html", shell(request, "Docs"))
+    return templates.TemplateResponse(request, "docs.html", shell(request, "Docs") | {
+        "docs": docs.load_docs(request.app.state.settings.docs_dir)})
+
+
+@router.get("/images/{name}", dependencies=[Depends(require_session)])
+def drawing(request: Request, name: str) -> Response:
+    """The documents' drawings: images/<name> leads here from /docs, and to docs/images/ on GitHub."""
+    path = request.app.state.settings.docs_dir / "images" / name
+    return FileResponse(path) if path.is_file() else Response(status_code=404)
 
 
 @router.get("/fragments/insights/findings", dependencies=[Depends(require_session)])

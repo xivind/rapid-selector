@@ -1,7 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
+{% if docs %}
+<div class="docs">
+<nav class="card docs-toc" aria-label="Contents">
+{% for doc in docs %}
+<a href="#{{ doc.id }}">{{ doc.title }}</a>
+<ul>{% for id, text in doc.sections %}<li><a href="#{{ id }}">{{ text }}</a></li>{% endfor %}</ul>
+{% endfor %}
+</nav>
+<div style="display: flex; flex-direction: column; gap: 24px">
+{% for doc in docs %}
+<section id="{{ doc.id }}" class="card md" aria-label="{{ doc.title }}">{{ doc.html | safe }}</section>
+{% endfor %}
+</div>
+</div>
+{% else %}
 <section class="card" aria-label="Docs">
 <h2 style="margin: 0; font-size: 18px">Docs</h2>
-<p class="help">Documentation comes here.</p>
+<p class="help">The documents aren't mounted: <span class="mono">docs/</span> is read from <span class="mono">/docs</span> in the container.</p>
 </section>
+{% endif %}
 {% endblock %}
