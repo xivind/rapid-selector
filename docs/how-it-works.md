@@ -10,9 +10,7 @@ Without a gateway, every app deals with the providers itself:
 
 [![Without a gateway: each app holds its own provider keys and calls the providers directly](images/without-gateway.svg)](images/without-gateway.svg)
 
-Each app holds keys that can spend real money, each provider has its own bill, and nobody sees the whole. Changing a model means changing every app that uses it.
-
-With a gateway, they all go through one place:
+Each app holds keys that can spend real money, each provider has its own bill, and nobody sees the whole. Changing a model means changing every app that uses it. With a gateway, they all go through one place:
 
 [![With a gateway: apps call LiteLLM, which calls OpenRouter, which passes each call to one model host](images/with-gateway.svg)](images/with-gateway.svg)
 
