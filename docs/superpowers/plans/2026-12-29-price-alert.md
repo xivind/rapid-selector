@@ -37,7 +37,7 @@
 ## Task 2: On the host and in Grafana (after the merge; with the owner)
 
 - [ ] The owner updates the clone and rebuilds the configurator; `rapidselector_price_warnings` appears in Prometheus.
-- [ ] New rule "Rapid-selector: Price Changed", folder Alerts, group LLM: `max(last_over_time(rapidselector_price_warnings[3h]))`, reduce `last`, `> 0`, for 0s, no data = OK. The 3 hours carry it over a short outage.
-- [ ] "Cost Figures Stale": add `time() - max(rapidselector_prices_last_run_timestamp_seconds)`, stale above 10800 seconds, and name the price check in the description.
+- [ ] New rule "Rapid-selector: Price Changed", folder Alerts, group LLM: `max(last_over_time(rapidselector_price_warnings[3h]))`, reduce `last`, `> 0`, for 0s, no data = OK. The 3 hours carry it over a short outage. Its description: **Update price**, then restart the gateway; resolved means the configurator's price is right, not that the gateway has restarted.
+- [ ] "Cost Figures Stale": add `time() - max(rapidselector_prices_last_run_timestamp_seconds)`, stale above 10800 seconds; and `absent_over_time(rapidselector_price_warnings[3h]) or vector(0)`, above 0: the check runs but has not reached OpenRouter for 3 hours. Name both in the description.
 - [ ] Both recorded in the home's own repository.
 - [ ] Test the email, not only the firing (`docs/decisions.md`, D8).

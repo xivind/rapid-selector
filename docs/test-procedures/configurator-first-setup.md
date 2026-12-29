@@ -188,7 +188,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://<host>:4020/metrics
 curl -s http://<host>:4020/metrics | grep -c '^rapidselector_'
 ```
 
-**You should see:** a number above zero: the figures of the last checks. Without the management key, only `rapidselector_status_warnings` and the run times are there. Switch it off again unless your home scrapes it; pointing Prometheus at it belongs to your home's own repository.
+**You should see:** a number above zero: the figures of the last checks. Without the management key, only `rapidselector_status_warnings`, `rapidselector_price_warnings` and the run times are there. Switch it off again unless your home scrapes it; pointing Prometheus at it belongs to your home's own repository.
 
 ## 12. A backup of the configurator's database
 
