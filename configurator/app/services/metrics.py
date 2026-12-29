@@ -1,5 +1,6 @@
 """/metrics, from stored runs only: the names, help texts and order status.sh and reconcile.sh printed with
---prometheus, so Grafana's dashboard and alerts keep working. A figure not known is left out."""
+--prometheus, so Grafana's dashboard and alerts keep working; then the price check's. A figure not known is left
+out."""
 
 from app.storage.models import CheckRun
 
@@ -32,6 +33,14 @@ RECONCILE = [
 ]
 
 
+def _price_warnings(data: dict):
+    rows = data.get("rows")  # none when OpenRouter could not be reached: unknown, not 0
+    return None if rows is None else sum(1 for r in rows if r["verdict"] != "ok")
+
+
+PRICES = [("price_warnings", "Names whose endpoint or prices no longer match OpenRouter's live list.", _price_warnings)]
+
+
 def _lines(name: str, text: str, value) -> list[str]:
     return [f"# HELP rapidselector_{name} {text}", f"# TYPE rapidselector_{name} gauge", f"rapidselector_{name} {value}"]
 
@@ -47,10 +56,11 @@ def _run(run: CheckRun | None, figures, last_name: str, last_text: str) -> list[
     return out + _lines(last_name, last_text, int(run.ran_at.timestamp()))
 
 
-def render_metrics(status: CheckRun | None, reconcile: CheckRun | None) -> str:
+def render_metrics(status: CheckRun | None, prices: CheckRun | None, reconcile: CheckRun | None) -> str:
     if reconcile is not None and (reconcile.data or {}).get("not_set_up"):
         reconcile = None  # without a management key it does not run, as reconcile.sh exited 3
     lines = (_run(status, STATUS, "status_last_run_timestamp_seconds", "When the status check last ran, Unix time.")
              + _run(reconcile, RECONCILE, "reconcile_last_run_timestamp_seconds",
-                    "When the reconciliation last ran, Unix time."))
+                    "When the reconciliation last ran, Unix time.")
+             + _run(prices, PRICES, "prices_last_run_timestamp_seconds", "When the price check last ran, Unix time."))
     return "".join(line + "\n" for line in lines)
