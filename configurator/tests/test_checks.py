@@ -252,7 +252,9 @@ async def test_prices_drift_gives_update_price(ctx, seeded, fake_openrouter):
     assert (w.kind, w.action) == ("error", "update-price:kimi-k3@deepinfra")
     assert w.text == ("kimi-k3@deepinfra (deepinfra/mxfp4): price is now 0.000003 / 0.00001425 per token, "
                       "configured 0.00000285 / 0.00001425")
-    assert "rapidselector_price_warnings 1\n" in render_metrics(None, run, None)
+    metrics = render_metrics(None, run, None)
+    assert 'rapidselector_price_mismatch{model="kimi-k3@deepinfra"} 1\n' in metrics
+    assert metrics.count("rapidselector_price_mismatch{") == len(load_snapshot().models) and metrics.count("} 1\n") == 1
 
 
 async def test_prices_endpoint_gone(ctx, seeded, fake_openrouter):
@@ -269,7 +271,7 @@ async def test_prices_openrouter_down(ctx, seeded, fake_openrouter):
     assert not run.ok and run.error == "openrouter unreachable: ConnectError"
     assert [w.text for w in checks.warnings(ctx.clock())] == [
         "The price check could not reach OpenRouter at 2026-12-06 19:04 UTC."]
-    assert "price_warnings" not in render_metrics(None, run, None)
+    assert "price_mismatch" not in render_metrics(None, run, None)
 
 
 # Reconciliation, as the former tests/ops-logic.bats.

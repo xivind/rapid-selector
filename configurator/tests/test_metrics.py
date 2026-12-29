@@ -80,21 +80,20 @@ def price_rows(*verdicts):
     return {"rows": [{"name": f"m{i}", "endpoint": "deepinfra/fp8", "verdict": v} for i, v in enumerate(verdicts)]}
 
 
-def test_price_warnings_count_every_name_that_no_longer_matches():
+def test_each_name_says_whether_it_still_matches():
     data = price_rows("ok", "cache price is now 0.0000000029 per token, configured 0.00000000294",
                       "no zero data retention endpoint deepinfra/fp8 for a/b")
     assert render_metrics(None, run("prices", data), None).splitlines() == [
-        "# HELP rapidselector_price_warnings Names whose endpoint or prices no longer match OpenRouter's live list.",
-        "# TYPE rapidselector_price_warnings gauge",
-        "rapidselector_price_warnings 2",
+        "# HELP rapidselector_price_mismatch 1 if the name's endpoint or prices no longer match "
+        "OpenRouter's live list.",
+        "# TYPE rapidselector_price_mismatch gauge",
+        'rapidselector_price_mismatch{model="m0"} 0',
+        'rapidselector_price_mismatch{model="m1"} 1',
+        'rapidselector_price_mismatch{model="m2"} 1',
         "# HELP rapidselector_prices_last_run_timestamp_seconds When the price check last ran, Unix time.",
         "# TYPE rapidselector_prices_last_run_timestamp_seconds gauge",
         "rapidselector_prices_last_run_timestamp_seconds 1796583600",
     ]
-
-
-def test_prices_that_all_match_are_0():
-    assert "rapidselector_price_warnings 0\n" in render_metrics(None, run("prices", price_rows("ok", "ok")), None)
 
 
 def test_a_price_check_that_failed_shows_only_when_it_ran():
@@ -121,5 +120,5 @@ def test_route_on_needs_no_password_and_calls_nothing(client, fake_openrouter, f
     assert response.status_code == 200
     assert response.headers["content-type"] == "text/plain; version=0.0.4; charset=utf-8"
     assert "rapidselector_openrouter_balance_usd 34.81" in response.text
-    assert "rapidselector_price_warnings 1" in response.text
+    assert 'rapidselector_price_mismatch{model="m0"} 1' in response.text
     assert fake_openrouter.requests == [] and fake_litellm.requests == []
