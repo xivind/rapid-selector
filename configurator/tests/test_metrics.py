@@ -17,7 +17,7 @@ def run(check, data):
 
 
 def test_metrics_as_the_scripts_printed_them():
-    assert render_metrics(run("status", STATUS), run("reconcile", RECONCILE)).splitlines() == [
+    assert render_metrics(run("status", STATUS), None, run("reconcile", RECONCILE)).splitlines() == [
         "# HELP rapidselector_openrouter_balance_usd OpenRouter balance (credits minus usage), USD.",
         "# TYPE rapidselector_openrouter_balance_usd gauge",
         "rapidselector_openrouter_balance_usd 34.81",
@@ -60,24 +60,50 @@ def test_metrics_as_the_scripts_printed_them():
 
 def test_disabled_key_is_1():
     data = STATUS | {"key": STATUS["key"] | {"disabled": True}}
-    assert "rapidselector_openrouter_key_disabled 1" in render_metrics(run("status", data), None)
+    assert "rapidselector_openrouter_key_disabled 1" in render_metrics(run("status", data), None, None)
 
 
 def test_without_a_management_key_the_openrouter_figures_are_left_out():
     data = {"not_set_up": True, "balance_usd": None, "key": None, "management_key_days_left": None, "warnings": []}
-    text = render_metrics(run("status", data), run("reconcile", {"not_set_up": True}))
+    text = render_metrics(run("status", data), None, run("reconcile", {"not_set_up": True}))
     names = [line.split()[0] for line in text.splitlines() if not line.startswith("#")]
     assert names == ["rapidselector_status_warnings", "rapidselector_status_last_run_timestamp_seconds"]
 
 
 def test_a_reconciliation_that_failed_shows_only_when_it_ran():
-    text = render_metrics(None, run("reconcile", {"days": 7, "first": "x", "last": "y", "unreachable": ["gateway"]}))
+    text = render_metrics(None, None, run("reconcile", {"days": 7, "first": "x", "last": "y", "unreachable": ["gateway"]}))
     assert [line.split()[0] for line in text.splitlines() if not line.startswith("#")] == [
         "rapidselector_reconcile_window_days", "rapidselector_reconcile_last_run_timestamp_seconds"]
 
 
+def price_rows(*verdicts):
+    return {"rows": [{"name": f"m{i}", "endpoint": "deepinfra/fp8", "verdict": v} for i, v in enumerate(verdicts)]}
+
+
+def test_each_name_says_whether_it_still_matches():
+    data = price_rows("ok", "cache price is now 0.0000000029 per token, configured 0.00000000294",
+                      "no zero data retention endpoint deepinfra/fp8 for a/b")
+    assert render_metrics(None, run("prices", data), None).splitlines() == [
+        "# HELP rapidselector_price_mismatch 1 if the name's endpoint or prices no longer match "
+        "OpenRouter's live list.",
+        "# TYPE rapidselector_price_mismatch gauge",
+        'rapidselector_price_mismatch{model="m0"} 0',
+        'rapidselector_price_mismatch{model="m1"} 1',
+        'rapidselector_price_mismatch{model="m2"} 1',
+        "# HELP rapidselector_prices_last_run_timestamp_seconds When the price check last ran, Unix time.",
+        "# TYPE rapidselector_prices_last_run_timestamp_seconds gauge",
+        "rapidselector_prices_last_run_timestamp_seconds 1796583600",
+    ]
+
+
+def test_a_price_check_that_failed_shows_only_when_it_ran():
+    text = render_metrics(None, run("prices", {"unreachable": ["openrouter"]}), None)
+    assert [line.split()[0] for line in text.splitlines() if not line.startswith("#")] == [
+        "rapidselector_prices_last_run_timestamp_seconds"]
+
+
 def test_nothing_run_yet():
-    assert render_metrics(None, None) == ""
+    assert render_metrics(None, None, None) == ""
 
 
 def test_route_off_is_404(client):
@@ -89,8 +115,10 @@ def test_route_on_needs_no_password_and_calls_nothing(client, fake_openrouter, f
 
     save_snapshot(load_snapshot().replace(metrics_enabled=True))
     CheckRun.create(check="status", ran_at=AT, ok=False, data=STATUS)
+    CheckRun.create(check="prices", ran_at=AT, ok=False, data=price_rows("flex tier"))
     response = client.get("/metrics")
     assert response.status_code == 200
     assert response.headers["content-type"] == "text/plain; version=0.0.4; charset=utf-8"
     assert "rapidselector_openrouter_balance_usd 34.81" in response.text
+    assert 'rapidselector_price_mismatch{model="m0"} 1' in response.text
     assert fake_openrouter.requests == [] and fake_litellm.requests == []

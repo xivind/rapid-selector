@@ -24,7 +24,7 @@ PARTIALS = {"tiles", "warnings", "grid", "models", "budgets", "settings", "rules
 def metrics() -> Response:
     if not Setting.get().metrics_enabled:
         return Response(status_code=404)
-    return PlainTextResponse(render_metrics(latest("status"), latest("reconcile")),
+    return PlainTextResponse(render_metrics(latest("status"), latest("prices"), latest("reconcile")),
                              media_type="text/plain; version=0.0.4")
 
 
