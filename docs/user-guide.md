@@ -130,7 +130,7 @@ The limits must stay in this order (`CLAUDE.md`, principle 1), from the top down
 3. The two team budgets, adding up to no more than the global budget.
 4. The client budgets in a team, adding up to no more than the team's.
 
-**Edit budgets** on the Budgets card changes the global and the team budgets; a client's budget is changed with **Edit** on its row. A value that breaks the order is refused under its field. A change to the global budget needs a [gateway restart](#restart-the-gateway-after-a-change); the others reach the gateway at once. Raising a limit means more can be spent: flag it, and note it with the date and the reason in `config/notes.md`.
+**Edit budgets** on the Budgets card changes the global and the team budgets; a client's budget is changed with **Edit** on its row. A value that breaks the order is refused under its field. A change to the global budget needs a [gateway restart](#restart-the-gateway-after-a-change); the others reach the gateway at once. The monthly reset comes up to about 10 minutes after 00:00 UTC on the 1st, not at midnight sharp. Raising a limit means more can be spent: flag it, and note it with the date and the reason in `config/notes.md`.
 
 **Cost:** nothing by itself.
 

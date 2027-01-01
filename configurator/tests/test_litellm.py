@@ -29,7 +29,39 @@ async def test_ensure_team_creates_then_updates(litellm, fake_litellm):
     expected = {"team_id": "team-production", "team_alias": "team-production", "models": ["vmodel-coding"],
                 "max_budget": 6, "budget_duration": "30d"}
     assert _sent(fake_litellm, "/team/new") == [expected]
-    assert _sent(fake_litellm, "/team/update") == [expected | {"max_budget": 6.5}]
+    [update] = _sent(fake_litellm, "/team/update")
+    assert update["max_budget"] == 6.5 and update["models"] == ["vmodel-coding"]
+
+
+# A save between 00:00 UTC on the 1st and LiteLLM's reset job (every 10 minutes) moved the date a month on, so the
+# job found nothing due and last month's spend stayed (2027-01-01).
+async def test_changing_a_team_budget_keeps_its_reset_date(litellm, fake_litellm):
+    await litellm.ensure_team("team-production", Decimal(6), [])
+    fake_litellm.next_reset = "2027-02-01T00:00:00Z"
+    await litellm.ensure_team("team-production", Decimal(7), [])
+    team = fake_litellm.teams["team-production"]
+    assert (team["max_budget"], team["budget_reset_at"]) == (7, "2027-01-01T00:00:00Z")
+
+
+async def test_changing_a_key_budget_keeps_its_reset_date(litellm, fake_litellm):
+    for budget in (Decimal(10), Decimal(12)):
+        await litellm.ensure_key("key-opencode", key_value=KEY, key_hash=key_hash(KEY), team_id="team-production",
+                                 budget=budget, models=[], rpm=None, tpm=None)
+        fake_litellm.next_reset = "2027-02-01T00:00:00Z"
+    key = fake_litellm.keys[key_hash(KEY)]
+    assert (key["max_budget"], key["budget_reset_at"]) == (12, "2027-01-01T00:00:00Z")
+
+
+@pytest.mark.parametrize("changed", [{"budget_duration": "1m"}, {"budget_reset_at": None}])
+async def test_a_wrong_budget_period_or_no_reset_date_is_put_right(litellm, fake_litellm, changed):
+    for _ in range(2):
+        await litellm.ensure_team("team-production", Decimal(6), [])
+        await litellm.ensure_key("key-opencode", key_value=KEY, key_hash=key_hash(KEY), team_id="team-production",
+                                 budget=Decimal(2), models=[], rpm=None, tpm=None)
+        rows = (fake_litellm.teams["team-production"], fake_litellm.keys[key_hash(KEY)])
+        assert [(r["budget_duration"], r["budget_reset_at"]) for r in rows] == [("30d", "2027-01-01T00:00:00Z")] * 2
+        for row in rows:
+            row.update(changed)
 
 
 async def test_ensure_key_creates_with_the_scripts_payload(litellm, fake_litellm):

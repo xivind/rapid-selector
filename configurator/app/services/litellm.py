@@ -37,6 +37,14 @@ def _json_amount(d: Decimal):
     return int(d) if d == d.to_integral_value() else float(d)
 
 
+def _budget_period(row: dict) -> dict:
+    """The budget period to send for a team or key, only when LiteLLM's row lacks it: LiteLLM answers it by moving
+    the reset date a month on without clearing the spend, which skips a reset that is due but not yet done."""
+    if row.get("budget_duration") == BUDGET_DURATION and row.get("budget_reset_at"):
+        return {}
+    return {"budget_duration": BUDGET_DURATION}
+
+
 class LiteLLMClient:
     def __init__(self, base_url: str, master_key: str, transport: httpx2.BaseTransport | None = None,
                  timeout: float = 30):
@@ -95,18 +103,21 @@ class LiteLLMClient:
         return await self._get("/global/spend")
 
     async def ensure_team(self, team_id: str, budget: Decimal, models: list[str]) -> None:
+        found = await self._request("GET", "/team/info", params={"team_id": team_id}, allow=(404,))
+        exists = found.status_code != 404
         payload = {"team_id": team_id, "team_alias": team_id, "models": models, "max_budget": _json_amount(budget),
-                   "budget_duration": BUDGET_DURATION}
-        exists = (await self._request("GET", "/team/info", params={"team_id": team_id}, allow=(404,))).status_code != 404
+                   **_budget_period(found.json()["team_info"] if exists else {})}
         await self._post("/team/update" if exists else "/team/new", payload)
 
     async def ensure_key(self, alias: str, *, key_value: str | None, key_hash: str, team_id: str, budget: Decimal,
                          models: list[str], rpm: int | None, tpm: int | None) -> Literal["created", "updated", "missing"]:
-        exists = (await self._request("GET", "/key/info", params={"key": key_hash}, allow=(404,))).status_code != 404
+        found = await self._request("GET", "/key/info", params={"key": key_hash}, allow=(404,))
+        exists = found.status_code != 404
         if not exists and key_value is None:
             return "missing"
         payload = {"key": key_value if not exists else key_hash, "key_alias": alias, "team_id": team_id,
-                   "models": models, "max_budget": _json_amount(budget), "budget_duration": BUDGET_DURATION,
+                   "models": models, "max_budget": _json_amount(budget),
+                   **_budget_period(found.json()["info"] if exists else {}),
                    "rpm_limit": rpm, "tpm_limit": tpm, "allowed_routes": ALLOWED_ROUTES}
         await self._post("/key/update" if exists else "/key/generate", payload)
         return "updated" if exists else "created"

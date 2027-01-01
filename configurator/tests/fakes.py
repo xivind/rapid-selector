@@ -122,6 +122,7 @@ class FakeLiteLLM(_Fake):
         self.teams: dict[str, dict] = {}
         self.keys: dict[str, dict] = {}  # by hash
         self.models: list[dict] = []
+        self.next_reset = "2027-01-01T00:00:00Z"  # what a budget_duration in a request sets budget_reset_at to
         self.global_row = {"spend": 1.23, "max_budget": 10.0, "budget_reset_at": "2027-01-01T00:00:00Z"}
         self.activity_pages = [fixture("gateway-daily-activity.json")]
         self.chat_cost: str | None = "0.000047"
@@ -130,6 +131,10 @@ class FakeLiteLLM(_Fake):
 
     def body(self, request):
         return json.loads(request.content) if request.content else {}
+
+    def _with_reset_date(self, body):
+        """LiteLLM sets a new budget_reset_at whenever budget_duration is sent, and leaves the spend as it is."""
+        return body | ({"budget_reset_at": self.next_reset} if body.get("budget_duration") else {})
 
     def route(self, request, path, query):
         if path == "/health/readiness":
@@ -155,7 +160,7 @@ class FakeLiteLLM(_Fake):
                 return httpx2.Response(404, json={"detail": {"error": "Team not found"}})
             return httpx2.Response(200, json={"team_id": team["team_id"], "team_info": team})
         if path in ("/team/new", "/team/update"):
-            b = self.body(request)
+            b = self._with_reset_date(self.body(request))
             self.teams[b["team_id"]] = self.teams.get(b["team_id"], {}) | b
             return httpx2.Response(200, json=self.teams[b["team_id"]])
         if path == "/key/info":
@@ -164,7 +169,7 @@ class FakeLiteLLM(_Fake):
                 return httpx2.Response(404, json={"detail": {"error": "Key not found"}})
             return httpx2.Response(200, json={"key": k["token"], "info": k})
         if path in ("/key/generate", "/key/update"):
-            b = self.body(request)
+            b = self._with_reset_date(self.body(request))
             h = _hash(b["key"])
             if path == "/key/update" and h not in self.keys:
                 return httpx2.Response(404, json={"detail": {"error": "Key not found"}})
